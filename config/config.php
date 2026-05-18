@@ -1,0 +1,83 @@
+<?php
+// ============================================================
+// config.php — todas as constantes globais do projecto num só sítio
+// credenciais sensíveis vêm de config/secrets.php (local)
+// ou de variáveis de ambiente do servidor (produção)
+// ============================================================
+
+// carrega secrets.php se existir (dev local) — em produção usar env vars no servidor
+$_secretsFile = __DIR__ . '/secrets.php';
+if (file_exists($_secretsFile)) require_once $_secretsFile;
+unset($_secretsFile);
+
+// lê de secrets.php (constante) ou de variável de ambiente, com fallback
+function _env(string $secretConst, string $envKey, string $default = ''): string {
+    if (defined($secretConst)) return (string) constant($secretConst);
+    $v = getenv($envKey);
+    return ($v !== false && $v !== '') ? $v : $default;
+}
+
+// URLs e paths
+define('BASE_URL', _env('SECRET_BASE_URL', 'APP_BASE_URL', 'http://localhost/hexcore'));
+define('BASE_PATH', dirname(__DIR__)); // aponta para E:/xampp/htdocs/hexcore
+define('UPLOADS_PATH', BASE_PATH . '/uploads');
+define('UPLOADS_URL',  BASE_URL  . '/uploads');
+
+// sessão — nome personalizado para não colidir com outros projectos no XAMPP
+define('SESSION_NAME',     'hexcore_session');
+define('SESSION_LIFETIME', 86400); // 24h em segundos — depois disto o login expira
+
+// segurança — CSRF token e rate limiting de login
+define('CSRF_TOKEN_NAME',   'hexcore_csrf');
+define('LOGIN_MAX_ATTEMPTS', 5);  // 5 tentativas erradas e bloqueia
+define('LOGIN_BLOCK_MINUTES', 15); // fica bloqueado 15 minutos
+
+// upload de imagens — 5MB máximo, só imagens (sem PDFs ou executáveis)
+define('UPLOAD_MAX_SIZE',      5 * 1024 * 1024);
+define('UPLOAD_ALLOWED_TYPES', ['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+// PayPal Sandbox — para testar pagamentos sem dinheiro real
+// quando for para produção trocar PAYPAL_URL e PAYPAL_EMAIL para os reais
+define('PAYPAL_EMAIL',      _env('SECRET_PAYPAL_EMAIL', 'PAYPAL_EMAIL',  ''));
+define('PAYPAL_URL',        _env('SECRET_PAYPAL_URL',   'PAYPAL_URL',    'https://www.sandbox.paypal.com/cgi-bin/webscr'));
+define('PAYPAL_IPN_URL',    'https://ipnpb.sandbox.paypal.com/ipn'); // só para referência, não é chamado directamente
+define('PAYPAL_RETURN_URL', BASE_URL . '/checkout/sucesso');
+define('PAYPAL_CANCEL_URL', BASE_URL . '/checkout/cancelado');
+define('PAYPAL_NOTIFY_URL', BASE_URL . '/checkout/ipn'); // PayPal chama este URL a confirmar o pagamento
+define('PAYPAL_CURRENCY',   'EUR');
+
+// emails — Gmail SMTP via PHPMailer
+// App Password: Google Account → Segurança → Verificação 2 passos → Passwords de aplicações
+define('MAIL_FROM',      _env('SECRET_MAIL_FROM',      'MAIL_FROM',      ''));
+define('MAIL_FROM_NAME', 'HEXCORE');
+define('MAIL_SMTP_HOST', 'smtp.gmail.com');
+define('MAIL_SMTP_PORT', 587);
+define('MAIL_SMTP_USER', _env('SECRET_MAIL_SMTP_USER', 'MAIL_SMTP_USER', ''));
+define('MAIL_SMTP_PASS', _env('SECRET_MAIL_SMTP_PASS', 'MAIL_SMTP_PASS', ''));
+
+// quantos produtos mostrar por página na loja
+define('ITEMS_PER_PAGE', 12);
+
+// roles do sistema — por esta ordem de acesso crescente
+// cliente < trabalhador < gerente < admin
+define('ROLE_CLIENTE',     'cliente');
+define('ROLE_TRABALHADOR', 'trabalhador');
+define('ROLE_GERENTE',     'gerente');
+define('ROLE_ADMIN',       'admin');
+
+// IDs dos departamentos conforme a tabela departamentos na BD
+// se mudares a seed SQL tens de actualizar estes números
+define('DEPT_MARKETING', 1);
+define('DEPT_VENDAS',    2);
+define('DEPT_ARMAZEM',   3);
+define('DEPT_TECNICO',   4);
+
+// flash messages — guardar na sessão entre redirects
+function setFlash(string $type, string $msg): void {
+    $_SESSION['_flash'][] = ['type' => $type, 'msg' => $msg];
+}
+function getFlash(): array {
+    $msgs = $_SESSION['_flash'] ?? [];
+    unset($_SESSION['_flash']);
+    return $msgs;
+}

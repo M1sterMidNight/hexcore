@@ -1,0 +1,392 @@
+<?php
+// ============================================================
+// ContaController.php — área privada do cliente
+// tudo o que é /conta/* passa por aqui
+// todas as funções têm requireLogin() — sem login sem acesso
+// ============================================================
+
+class ContaController {
+
+    // dashboard da conta — resumo das últimas actividades
+    public function index(): void {
+        requireLogin();
+        $db  = getDB();
+        $uid = currentUserId();
+
+        // mostro só os últimos 5 de cada para o dashboard não ficar pesado
+        $encomendas = $db->prepare(
+            'SELECT * FROM encomendas WHERE user_id = ? ORDER BY created_at DESC LIMIT 5'
+        ); $encomendas->execute([$uid]); $encomendas = $encomendas->fetchAll();
+
+        $reparacoes = $db->prepare(
+            'SELECT * FROM reparacoes WHERE cliente_id = ? ORDER BY data_entrada DESC LIMIT 5'
+        ); $reparacoes->execute([$uid]); $reparacoes = $reparacoes->fetchAll();
+
+        $tickets = $db->prepare(
+            'SELECT * FROM tickets WHERE user_id = ? ORDER BY created_at DESC LIMIT 5'
+        ); $tickets->execute([$uid]); $tickets = $tickets->fetchAll();
+
+        $pageTitle = 'A minha conta';
+        require BASE_PATH . '/views/conta/index.php';
+    }
+
+    // listagem completa de encomendas com paginação
+    public function encomendas(): void {
+        requireLogin();
+        $db   = getDB();
+        $page = max(1, (int)($_GET['p'] ?? 1));
+        $per  = 10;
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM encomendas WHERE user_id = ?');
+        $stmt->execute([currentUserId()]);
+        $total      = (int)$stmt->fetchColumn();
+        $totalPages = max(1, ceil($total / $per));
+
+        $stmt = $db->prepare(
+            'SELECT * FROM encomendas WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?'
+        );
+        $stmt->execute([currentUserId(), $per, ($page - 1) * $per]);
+        $encomendas = $stmt->fetchAll();
+
+        $pageTitle = 'As minhas encomendas';
+        require BASE_PATH . '/views/conta/encomendas.php';
+    }
+
+    // detalhe de uma encomenda específica
+    // garanto que o user_id bate para não ver encomendas de outros
+    public function encomenda(string $id): void {
+        requireLogin();
+        $db  = getDB();
+        $enc = $db->prepare(
+            'SELECT * FROM encomendas WHERE id = ? AND user_id = ? LIMIT 1'
+        ); $enc->execute([(int)$id, currentUserId()]); $encomenda = $enc->fetch();
+        if (!$encomenda) redirect('/conta/encomendas');
+
+        $items = $db->prepare(
+            'SELECT ei.*, p.titulo, p.imagem_principal FROM encomendas_itens ei
+             JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
+        ); $items->execute([(int)$id]); $items = $items->fetchAll();
+
+        $pageTitle = 'Encomenda #' . $id;
+        require BASE_PATH . '/views/conta/encomenda.php';
+    }
+
+    // fatura de uma encomenda — faz download do PDF; só o dono consegue aceder
+    public function fatura(string $id): void {
+        requireLogin();
+        $db  = getDB();
+        $fat = $db->prepare(
+            'SELECT f.* FROM faturas f
+             JOIN encomendas e ON e.id = f.encomenda_id
+             WHERE f.encomenda_id = ? AND e.user_id = ? LIMIT 1'
+        ); $fat->execute([(int)$id, currentUserId()]); $fatura = $fat->fetch();
+        if (!$fatura) redirect('/conta/encomendas');
+
+        require_once BASE_PATH . '/includes/fatura.php';
+        $pdf      = gerarFaturaPdf($fatura);
+        $filename = 'fatura-HX-' . (int)$id . '.pdf';
+
+        if ($pdf) {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Length: ' . strlen($pdf));
+            header('Cache-Control: private, no-cache');
+            echo $pdf;
+            exit;
+        }
+
+        // fallback: FPDF não disponível — mostra HTML imprimível com aviso
+        $pdfFallback = true;
+        $pageTitle   = 'Fatura #' . $fatura['nr_fatura'];
+        require BASE_PATH . '/views/conta/fatura.php';
+    }
+
+    // lista de reparações do cliente
+    public function reparacoes(): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT * FROM reparacoes WHERE cliente_id = ? ORDER BY data_entrada DESC');
+        $stmt->execute([currentUserId()]);
+        $reparacoes = $stmt->fetchAll();
+        $pageTitle  = 'As minhas reparações';
+        require BASE_PATH . '/views/conta/reparacoes.php';
+    }
+
+    // detalhe de uma reparação
+    public function reparacao(string $id): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT * FROM reparacoes WHERE id = ? AND cliente_id = ? LIMIT 1');
+        $stmt->execute([(int)$id, currentUserId()]);
+        $reparacao = $stmt->fetch();
+        if (!$reparacao) redirect('/conta/reparacoes');
+        $pageTitle = 'Reparação #' . $id;
+        require BASE_PATH . '/views/conta/reparacao_detalhe.php';
+    }
+
+    // lista de tickets de suporte do cliente
+    public function tickets(): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT * FROM tickets WHERE user_id = ? ORDER BY created_at DESC');
+        $stmt->execute([currentUserId()]);
+        $tickets   = $stmt->fetchAll();
+        $pageTitle = 'Os meus tickets';
+        require BASE_PATH . '/views/conta/tickets.php';
+    }
+
+    // detalhe de um ticket
+    public function ticket(string $id): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT * FROM tickets WHERE id = ? AND user_id = ? LIMIT 1');
+        $stmt->execute([(int)$id, currentUserId()]);
+        $ticket = $stmt->fetch();
+        if (!$ticket) redirect('/conta/tickets');
+        $pageTitle = 'Ticket #' . $id;
+        require BASE_PATH . '/views/conta/ticket_detalhe.php';
+    }
+
+    // criar novo ticket de suporte
+    public function criarTicket(): void {
+        requireLogin();
+        $csrf = $_POST['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrf)) redirect('/conta/tickets');
+
+        $tipo      = $_POST['tipo']         ?? 'suporte';
+        $assunto   = trim($_POST['assunto']  ?? '');
+        $descricao = trim($_POST['descricao'] ?? '');
+        // encomenda_id é opcional; se fornecido, valida que pertence ao utilizador actual
+        $encIdRaw  = (int)($_POST['encomenda_id'] ?? 0);
+        $encId     = null;
+        if ($encIdRaw > 0) {
+            $chk = getDB()->prepare('SELECT id FROM encomendas WHERE id = ? AND user_id = ? LIMIT 1');
+            $chk->execute([$encIdRaw, currentUserId()]);
+            if ($chk->fetch()) $encId = $encIdRaw;
+        }
+
+        $tiposValidos = ['reclamacao', 'devolucao', 'suporte'];
+        if (!in_array($tipo, $tiposValidos) || empty($assunto) || empty($descricao)) {
+            redirect('/conta/tickets');
+        }
+
+        $db = getDB();
+        $db->prepare(
+            'INSERT INTO tickets (user_id, encomenda_id, tipo, assunto, descricao) VALUES (?, ?, ?, ?, ?)'
+        )->execute([currentUserId(), $encId, $tipo, $assunto, $descricao]);
+
+        redirect('/conta/tickets');
+    }
+
+    // página da wishlist — produtos guardados para comprar depois
+    public function wishlist(): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare(
+            'SELECT p.*, w.created_at AS adicionado_em,
+                    COALESCE(p.preco_promo, p.preco) AS preco_final
+             FROM wishlist w JOIN produtos p ON p.id = w.produto_id
+             WHERE w.user_id = ? ORDER BY w.created_at DESC'
+        );
+        $stmt->execute([currentUserId()]);
+        $produtos    = $stmt->fetchAll();
+        $wishlistIds = array_column($produtos, 'id'); // para o _product_card.php marcar os corações
+        $pageTitle   = 'Wishlist';
+        require BASE_PATH . '/views/conta/wishlist.php';
+    }
+
+    // AJAX — adicionar/remover da wishlist (toggle)
+    public function toggleWishlist(): void {
+        header('Content-Type: application/json');
+        if (!isLoggedIn()) {
+            // se não estiver logado devolvo o URL de login para o JS redirecionar
+            echo json_encode(['success' => false, 'redirect' => BASE_URL . '/login']); return;
+        }
+        $data   = json_decode(file_get_contents('php://input'), true) ?? [];
+        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $prodId = (int)($data['produto_id'] ?? 0);
+
+        if (!verifyCsrfToken($csrf) || !$prodId) {
+            echo json_encode(['success' => false]); return;
+        }
+
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT id FROM wishlist WHERE user_id = ? AND produto_id = ? LIMIT 1');
+        $stmt->execute([currentUserId(), $prodId]);
+        $exists = $stmt->fetch();
+
+        if ($exists) {
+            $db->prepare('DELETE FROM wishlist WHERE user_id = ? AND produto_id = ?')
+               ->execute([currentUserId(), $prodId]);
+            echo json_encode(['success' => true, 'in_wishlist' => false]);
+        } else {
+            // ON DUPLICATE KEY UPDATE para proteger contra race condition (duplo clique rápido)
+            $db->prepare('INSERT INTO wishlist (user_id, produto_id) VALUES (?, ?)
+                          ON DUPLICATE KEY UPDATE created_at = created_at')
+               ->execute([currentUserId(), $prodId]);
+            echo json_encode(['success' => true, 'in_wishlist' => true]);
+        }
+    }
+
+    // avaliações que o utilizador fez (todas, incluindo pendentes de aprovação)
+    public function avaliacoes(): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare(
+            'SELECT a.*, p.titulo AS produto_titulo, p.slug AS produto_slug, p.imagem_principal AS produto_img
+             FROM avaliacoes a JOIN produtos p ON p.id = a.produto_id
+             WHERE a.user_id = ? ORDER BY a.created_at DESC'
+        );
+        $stmt->execute([currentUserId()]);
+        $avaliacoes = $stmt->fetchAll();
+        $pageTitle  = 'As minhas avaliações';
+        require BASE_PATH . '/views/conta/avaliacoes.php';
+    }
+
+    // formulário de edição de perfil
+    public function editarForm(): void {
+        requireLogin();
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT * FROM utilizadores WHERE id = ? LIMIT 1');
+        $stmt->execute([currentUserId()]);
+        $userData  = $stmt->fetch();
+        $pageTitle = 'Editar perfil';
+        require BASE_PATH . '/views/conta/editar.php';
+    }
+
+    // processa apenas os dados pessoais (nome, morada, contacto, avatar)
+    public function editar(): void {
+        requireLogin();
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
+
+        $nome     = trim($_POST['nome']     ?? '');
+        $cidade   = trim($_POST['cidade']   ?? '');
+        $morada   = trim($_POST['morada']   ?? '');
+        $pais     = trim($_POST['pais']     ?? 'Portugal');
+        $contacto = trim($_POST['contacto'] ?? '');
+
+        if (strlen($nome) < 2) {
+            setFlash('error', 'Nome inválido.');
+            redirect('/conta/editar');
+        }
+
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT imagem FROM utilizadores WHERE id = ? LIMIT 1');
+        $stmt->execute([currentUserId()]);
+        $imagem = $stmt->fetchColumn();
+
+        if (!empty($_FILES['imagem']['tmp_name'])) {
+            $upload = $this->uploadImagem($_FILES['imagem']);
+            if ($upload['success']) $imagem = $upload['filename'];
+        }
+
+        $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, imagem=? WHERE id=?')
+           ->execute([$nome, $cidade, $morada, $pais, $contacto ?: null, $imagem, currentUserId()]);
+
+        $_SESSION['user']['nome']   = $nome;
+        $_SESSION['user']['imagem'] = $imagem;
+        auditLog('editar_perfil', 'utilizadores', currentUserId());
+        setFlash('success', 'Informações pessoais atualizadas.');
+        redirect('/conta/editar');
+    }
+
+    // altera a password — requer password atual + nova + confirmação
+    public function alterarPassword(): void {
+        requireLogin();
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
+
+        $passAtual    = $_POST['pass_atual']    ?? '';
+        $passNova     = $_POST['pass_nova']     ?? '';
+        $passConfirma = $_POST['pass_confirma'] ?? '';
+
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT password_hash FROM utilizadores WHERE id = ? LIMIT 1');
+        $stmt->execute([currentUserId()]);
+        $hash = $stmt->fetchColumn();
+
+        if (!password_verify($passAtual, $hash)) {
+            setFlash('error', 'Password atual incorreta.');
+            redirect('/conta/editar');
+        }
+        if (strlen($passNova) < 8) {
+            setFlash('error', 'A nova password deve ter pelo menos 8 caracteres.');
+            redirect('/conta/editar');
+        }
+        if (strlen($passNova) > 128) {
+            setFlash('error', 'A nova password é demasiado longa (máximo 128 caracteres).');
+            redirect('/conta/editar');
+        }
+        if ($passNova !== $passConfirma) {
+            setFlash('error', 'A confirmação da nova password não coincide.');
+            redirect('/conta/editar');
+        }
+
+        $db->prepare('UPDATE utilizadores SET password_hash=? WHERE id=?')
+           ->execute([password_hash($passNova, PASSWORD_BCRYPT), currentUserId()]);
+
+        auditLog('alterar_password', 'utilizadores', currentUserId());
+        setFlash('success', 'Password alterada com sucesso.');
+        redirect('/conta/editar');
+    }
+
+    // altera o email — requer password atual + novo email único
+    public function alterarEmail(): void {
+        requireLogin();
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
+
+        $passAtual = $_POST['pass_atual'] ?? '';
+        $novoEmail = strtolower(trim($_POST['novo_email'] ?? ''));
+
+        if (!filter_var($novoEmail, FILTER_VALIDATE_EMAIL)) {
+            setFlash('error', 'Endereço de email inválido.');
+            redirect('/conta/editar');
+        }
+
+        $db   = getDB();
+        $stmt = $db->prepare('SELECT password_hash, email FROM utilizadores WHERE id = ? LIMIT 1');
+        $stmt->execute([currentUserId()]);
+        $user = $stmt->fetch();
+
+        if (!password_verify($passAtual, $user['password_hash'])) {
+            setFlash('error', 'Password atual incorreta.');
+            redirect('/conta/editar');
+        }
+        if ($novoEmail === strtolower($user['email'])) {
+            setFlash('error', 'O novo email é igual ao atual.');
+            redirect('/conta/editar');
+        }
+
+        $existe = $db->prepare('SELECT COUNT(*) FROM utilizadores WHERE email = ? AND id != ?');
+        $existe->execute([$novoEmail, currentUserId()]);
+        if ($existe->fetchColumn() > 0) {
+            setFlash('error', 'Este email já está registado noutra conta.');
+            redirect('/conta/editar');
+        }
+
+        $db->prepare('UPDATE utilizadores SET email=?, email_verificado=0 WHERE id=?')
+           ->execute([$novoEmail, currentUserId()]);
+
+        $_SESSION['user']['email'] = $novoEmail;
+        auditLog('alterar_email', 'utilizadores', currentUserId());
+        setFlash('success', 'Email atualizado para ' . htmlspecialchars($novoEmail) . '.');
+        redirect('/conta/editar');
+    }
+
+    // upload de avatar — valida tipo MIME e tamanho, guarda em uploads/avatars/
+    private function uploadImagem(array $file): array {
+        if ($file['error'] !== UPLOAD_ERR_OK)         return ['success' => false];
+        if ($file['size'] > UPLOAD_MAX_SIZE)           return ['success' => false];
+        $mime = mime_content_type($file['tmp_name']);
+        if (!in_array($mime, UPLOAD_ALLOWED_TYPES))    return ['success' => false];
+
+        $mimeExt = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+        $ext  = $mimeExt[$mime] ?? 'jpg';
+        $name = bin2hex(random_bytes(8)) . '.' . $ext;
+        $dest = UPLOADS_PATH . '/avatars/' . $name;
+
+        if (!is_dir(UPLOADS_PATH . '/avatars')) mkdir(UPLOADS_PATH . '/avatars', 0755, true);
+        if (!move_uploaded_file($file['tmp_name'], $dest)) return ['success' => false];
+
+        return ['success' => true, 'filename' => 'avatars/' . $name];
+    }
+}

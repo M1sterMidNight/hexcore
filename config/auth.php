@@ -1,0 +1,223 @@
+<?php
+// ============================================================
+// auth.php — tudo o que tem a ver com sessões, login, roles e segurança
+// este ficheiro é o coração da autenticação — qualquer controller que
+// precise de saber "quem está logado" ou "tem acesso?" usa funções daqui
+// ============================================================
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+
+// arranca a sessão com as configurações de segurança definidas em config.php
+// httponly=true impede JS de aceder ao cookie (protecção XSS)
+// samesite=Strict impede que o cookie seja enviado em requests cross-site (protecção CSRF)
+function startSession(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_name(SESSION_NAME);
+        session_set_cookie_params([
+            'lifetime' => SESSION_LIFETIME,
+            'path'     => '/',
+            'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+            'httponly' => true,
+            'samesite' => 'Lax', // Strict bloqueia o cookie no redirect do PayPal → localhost
+        ]);
+        session_start();
+    }
+}
+
+// gera o CSRF token uma vez por sessão e reutiliza — se não existir cria um novo
+function generateCsrfToken(): string {
+    startSession();
+    if (empty($_SESSION[CSRF_TOKEN_NAME])) {
+        $_SESSION[CSRF_TOKEN_NAME] = bin2hex(random_bytes(32)); // 64 chars hex aleatórios
+    }
+    return $_SESSION[CSRF_TOKEN_NAME];
+}
+
+// verifica o CSRF token e aborta com 403 se inválido — nunca devolve false
+// chamada sem verificar o retorno é segura: em caso de falha a execução para aqui
+function verifyCsrfToken(string $token): bool {
+    startSession();
+    $valid = isset($_SESSION[CSRF_TOKEN_NAME]) && hash_equals($_SESSION[CSRF_TOKEN_NAME], $token);
+    if (!$valid) {
+        http_response_code(403);
+        exit('403 Forbidden – CSRF token inválido.');
+    }
+    // roda o token após cada uso — limita a janela de reutilização
+    $_SESSION[CSRF_TOKEN_NAME] = bin2hex(random_bytes(32));
+    return true;
+}
+
+// helper para meter directamente no HTML dos formulários
+// <input type="hidden" name="csrf_token" value="...">
+function csrfInput(): string {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(generateCsrfToken()) . '">';
+}
+
+// verifica apenas se há user_id na sessão — não valida o utilizador na BD
+function isLoggedIn(): bool {
+    startSession();
+    return !empty($_SESSION['user_id']);
+}
+
+// devolve o array completo do utilizador guardado na sessão (sem ir à BD)
+function currentUser(): ?array {
+    if (!isLoggedIn()) return null;
+    startSession();
+    return $_SESSION['user'] ?? null;
+}
+
+// atalho para obter só o ID — usado em quase todos os controllers
+function currentUserId(): ?int {
+    startSession();
+    return $_SESSION['user_id'] ?? null;
+}
+
+// atalho para o role — 'cliente', 'trabalhador', 'gerente' ou 'admin'
+function currentRole(): ?string {
+    return currentUser()['role'] ?? null;
+}
+
+// verifica se o utilizador tem um dos roles passados
+// uso: hasRole(ROLE_ADMIN, ROLE_GERENTE) — devolve true se tiver qualquer um deles
+function hasRole(string ...$roles): bool {
+    $role = currentRole();
+    return $role !== null && in_array($role, $roles, true);
+}
+
+// verifica se o utilizador pertence a um dos departamentos
+// uso: hasDept(DEPT_TECNICO, DEPT_ARMAZEM) — útil no painel para limitar secções
+function hasDept(int ...$depts): bool {
+    $dept = currentUser()['departamento_id'] ?? null;
+    return $dept !== null && in_array((int)$dept, $depts, true);
+}
+
+// para ser chamado no início de páginas privadas — se não estiver logado redireciona
+// guarda o URL actual para depois do login redirecionar de volta para onde estava
+function requireLogin(): void {
+    if (!isLoggedIn()) {
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        // só guarda se for um path local — rejeita URLs com protocolo ou // (open redirect)
+        if (str_starts_with($uri, '/') && !str_starts_with($uri, '//') && !str_contains($uri, '://')) {
+            $_SESSION['redirect_after_login'] = $uri;
+        }
+        redirect('/login');
+    }
+}
+
+// para ser chamado em páginas que exigem role específico
+// primeiro verifica login, depois verifica role — 403 se não tiver acesso
+function requireRole(string ...$roles): void {
+    requireLogin();
+    if (!hasRole(...$roles)) {
+        http_response_code(403);
+        include BASE_PATH . '/views/errors/403.php';
+        exit;
+    }
+}
+
+// qualquer trabalhador, gerente ou admin pode entrar no painel
+// clientes não entram mesmo que tentem ir directamente ao URL
+function requirePainel(): void {
+    requireLogin();
+    if (!hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN)) {
+        http_response_code(403);
+        include BASE_PATH . '/views/errors/403.php';
+        exit;
+    }
+}
+
+// chamado depois de validar as credenciais — regenera o ID da sessão para prevenir
+// session fixation (alguém que tivesse capturado o ID antigo fica com token inválido)
+function loginUser(array $user): void {
+    startSession();
+    session_regenerate_id(true); // IMPORTANTE: sempre regenerar após autenticação
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['user'] = [
+        'id'              => $user['id'],
+        'nome'            => $user['nome'],
+        'email'           => $user['email'],
+        'role'            => $user['role'],
+        'departamento_id' => $user['departamento_id'],
+        'imagem'          => $user['imagem'],
+        'email_verificado'=> (bool)($user['email_verificado'] ?? false),
+    ];
+}
+
+// limpa sessão, destrói-a e expira o cookie do browser
+function logoutUser(): void {
+    startSession();
+    $_SESSION = [];
+    session_destroy();
+    setcookie(SESSION_NAME, '', time() - 3600, '/'); // data no passado = o browser apaga o cookie
+}
+
+// redirect helper — aceita path ('/loja') ou URL completa ('http://...')
+function redirect(string $path): never {
+    $url = preg_match('#^https?://#', $path) ? $path : BASE_URL . $path;
+    header('Location: ' . $url);
+    exit;
+}
+
+// verifica se o email está bloqueado por demasiadas tentativas de login
+// se bloqueado_ate ainda for no futuro, devolve true
+function isRateLimited(string $email): bool {
+    $db = getDB();
+    $stmt = $db->prepare(
+        'SELECT login_tentativas, bloqueado_ate FROM utilizadores WHERE email = ? LIMIT 1'
+    );
+    $stmt->execute([$email]);
+    $row = $stmt->fetch();
+    if (!$row) return false;
+    if ($row['bloqueado_ate'] && new DateTime($row['bloqueado_ate']) > new DateTime()) {
+        return true; // prazo ainda não expirou
+    }
+    // prazo expirou — limpa o contador para não bloquear imediatamente no próximo erro
+    if ($row['bloqueado_ate']) {
+        $db->prepare('UPDATE utilizadores SET login_tentativas = 0, bloqueado_ate = NULL WHERE email = ?')
+           ->execute([$email]);
+    }
+    return false;
+}
+
+// regista uma tentativa falhada e bloqueia se atingiu o limite
+// o IF no SQL decide se actualiza bloqueado_ate — só bloqueia quando chega ao máximo
+function recordLoginFail(string $email): void {
+    $db = getDB();
+    $stmt = $db->prepare(
+        'UPDATE utilizadores SET login_tentativas = login_tentativas + 1,
+         bloqueado_ate = IF(login_tentativas + 1 >= ?, DATE_ADD(NOW(), INTERVAL ? MINUTE), bloqueado_ate)
+         WHERE email = ?'
+    );
+    $stmt->execute([LOGIN_MAX_ATTEMPTS, LOGIN_BLOCK_MINUTES, $email]);
+}
+
+// depois de um login bem-sucedido limpa o contador de tentativas
+function clearLoginFail(int $userId): void {
+    $db = getDB();
+    $db->prepare('UPDATE utilizadores SET login_tentativas = 0, bloqueado_ate = NULL WHERE id = ?')
+       ->execute([$userId]);
+}
+
+// regista uma acção no audit_log — qualquer operação sensível deve chamar isto
+// o try/catch garante que um erro no audit nunca quebra a operação principal
+// anterior/novo guardam o estado antes/depois para poder fazer auditoria completa
+function auditLog(string $acao, ?string $tabela = null, ?int $registoId = null, ?array $anterior = null, ?array $novo = null): void {
+    try {
+        $db = getDB();
+        $db->prepare(
+            'INSERT INTO audit_log (user_id, acao, tabela, registo_id, dados_anteriores, dados_novos, ip)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            currentUserId(),
+            $acao,
+            $tabela,
+            $registoId,
+            $anterior ? json_encode($anterior, JSON_UNESCAPED_UNICODE) : null,
+            $novo      ? json_encode($novo,      JSON_UNESCAPED_UNICODE) : null,
+            $_SERVER['REMOTE_ADDR'] ?? null,
+        ]);
+    } catch (Throwable) {
+        // audit nunca deve rebentar o fluxo normal — se falhar falha silenciosamente
+    }
+}

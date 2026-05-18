@@ -1,0 +1,262 @@
+<?php
+// ============================================================
+// index.php — o router central, TUDO passa por aqui
+// cada pedido HTTP entra aqui, eu descubro que URL é,
+// e despacho para o controller + método certo
+// ============================================================
+
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/auth.php';
+
+// headers de segurança — enviados em todos os pedidos
+header("X-Content-Type-Options: nosniff");
+header("X-Frame-Options: SAMEORIGIN");
+header("Referrer-Policy: strict-origin-when-cross-origin");
+header("Permissions-Policy: camera=(), microphone=(), geolocation=()");
+// CSP: permite scripts/estilos próprios + CDN jsdelivr (Bootstrap Icons); bloqueia tudo o resto
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'");
+
+startSession();
+
+// migração do carrinho de guest → utilizador logado
+// quando alguém adiciona coisas ao carrinho sem estar logado (guest)
+// e depois faz login, precisamos de mover esses itens para a conta dele
+// só fazemos isto uma vez por sessão (guest_cart_migrated) para não repetir
+if (isLoggedIn() && !empty($_SESSION['guest_cart_migrated'])) {
+    // já migrado nesta sessão, não faz nada
+} elseif (isLoggedIn() && isset($_SESSION['session_id_guest'])) {
+    migrateGuestCart($_SESSION['session_id_guest'], currentUserId());
+    $_SESSION['guest_cart_migrated'] = true;
+}
+
+// limpeza da URL — tiro o prefixo /hexcore (só existe em localhost, em produção não há)
+// e o trailing slash para normalizar — "/loja/" e "/loja" tratam igual
+$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$uri = str_replace('/hexcore', '', $uri);
+$uri = rtrim($uri, '/') ?: '/';
+
+$method = $_SERVER['REQUEST_METHOD']; // GET, POST, etc.
+
+// se alguém aceder /index.php diretamente, redirecionar para /
+if ($uri === '/index.php') {
+    header('Location: ' . BASE_URL . '/');
+    exit;
+}
+
+// tabela de rotas — formato: 'MÉTODO /caminho' => ['NomeController', 'nomeMetodo']
+// {id}, {slug}, {token} são parâmetros dinâmicos — vão parar ao método como argumentos
+$routes = [
+    // páginas públicas
+    'GET /'                          => ['HomeController',      'index'],
+    'GET /loja'                      => ['LojaController',      'index'],
+    'GET /loja/sugestoes'            => ['LojaController',      'sugestoes'],
+    'GET /loja/categoria/{slug}'              => ['LojaController', 'categoria'],
+    'GET /loja/categoria/{slug}/{subslug}'    => ['LojaController', 'subcategoria'],
+    'GET /produto/{slug}'             => ['ProdutoController',   'index'],
+    'GET /blog'                      => ['BlogController',      'index'],
+    'GET /blog/categoria/{slug}'     => ['BlogController',      'categoria'],
+    'GET /blog/{slug}'               => ['BlogController',      'post'],
+    'GET /contactos'                 => ['ContactosController', 'index'],
+    'POST /contactos'                => ['ContactosController', 'enviar'],
+
+    // autenticação
+    'GET /login'                     => ['AuthController',      'loginForm'],
+    'POST /login'                    => ['AuthController',      'login'],
+    'GET /registo'                   => ['AuthController',      'registoForm'],
+    'POST /registo'                  => ['AuthController',      'registo'],
+    'GET /logout'                    => ['AuthController',      'logout'],
+    'GET /recuperar-password'        => ['AuthController',      'recuperarForm'],
+    'POST /recuperar-password'       => ['AuthController',      'recuperar'],
+    'GET /recuperar-password/{token}'=> ['AuthController',      'resetForm'],
+    'POST /recuperar-password/reset' => ['AuthController',      'reset'],
+    'GET /verificar-email/{token}'   => ['AuthController',      'verificarEmail'],
+
+    // carrinho (funciona para guests e utilizadores logados)
+    'GET /carrinho'                  => ['CarrinhoController',  'index'],
+    'POST /carrinho/adicionar'       => ['CarrinhoController',  'adicionar'],
+    'POST /carrinho/atualizar'       => ['CarrinhoController',  'atualizar'],
+    'POST /carrinho/remover'         => ['CarrinhoController',  'remover'],
+    'GET /carrinho/count'            => ['CarrinhoController',  'count'],   // AJAX — devolve nº de itens
+
+    // checkout
+    'GET /checkout'                  => ['CheckoutController',  'index'],
+    'POST /checkout'                 => ['CheckoutController',  'processar'],
+    'POST /checkout/aplicar-desconto'=> ['CheckoutController',  'aplicarDesconto'],
+    'GET /checkout/sucesso'          => ['CheckoutController',  'sucesso'],   // PayPal redireciona para aqui
+    'GET /checkout/cancelado'        => ['CheckoutController',  'cancelado'], // PayPal redireciona para aqui
+    'POST /checkout/ipn'             => ['CheckoutController',  'ipn'],       // notificação PayPal (webhook)
+
+    // área do cliente (precisa de login)
+    'GET /conta'                     => ['ContaController',     'index'],
+    'GET /conta/encomendas'          => ['ContaController',     'encomendas'],
+    'GET /conta/encomenda/{id}'      => ['ContaController',     'encomenda'],
+    'GET /conta/fatura/{id}'         => ['ContaController',     'fatura'],
+    'GET /conta/reparacoes'          => ['ContaController',     'reparacoes'],
+    'GET /conta/reparacao/{id}'      => ['ContaController',     'reparacao'],
+    'GET /conta/tickets'             => ['ContaController',     'tickets'],
+    'GET /conta/ticket/{id}'         => ['ContaController',     'ticket'],
+    'POST /conta/ticket'             => ['ContaController',     'criarTicket'],
+    'GET /conta/wishlist'            => ['ContaController',     'wishlist'],
+    'POST /conta/wishlist/toggle'    => ['ContaController',     'toggleWishlist'], // AJAX
+    'GET /conta/avaliacoes'          => ['ContaController',     'avaliacoes'],
+    'GET /conta/editar'              => ['ContaController',     'editarForm'],
+    'POST /conta/editar'             => ['ContaController',     'editar'],
+    'POST /conta/editar/password'    => ['ContaController',     'alterarPassword'],
+    'POST /conta/editar/email'       => ['ContaController',     'alterarEmail'],
+
+    // reparações (página pública — cliente submete o pedido)
+    'GET /reparacoes'                => ['ReparacaoController', 'index'],
+    'POST /reparacoes'               => ['ReparacaoController', 'submeter'],
+    'POST /reparacoes/submeter'      => ['ReparacaoController', 'submeter'],
+
+    // painel interno (só admins)
+    'GET /painel'                              => ['PainelController', 'dashboard'],
+
+    // encomendas
+    'GET /painel/encomendas'                   => ['PainelController', 'encomendas'],
+    'GET /painel/encomenda/{id}'               => ['PainelController', 'encomenda'],
+    'POST /painel/encomenda/{id}/atualizar'    => ['PainelController', 'atualizarEncomenda'],
+
+    // stock
+    'GET /painel/stock'                        => ['PainelController', 'stock'],
+    'POST /painel/stock/atualizar'             => ['PainelController', 'atualizarStock'],
+
+    // produtos (CRUD)
+    'GET /painel/produtos'                     => ['PainelController', 'produtos'],
+    'GET /painel/produto/criar'                => ['PainelController', 'criarProdutoForm'],
+    'POST /painel/produto/guardar'             => ['PainelController', 'guardarProduto'],
+    'GET /painel/produto/{id}/editar'          => ['PainelController', 'editarProdutoForm'],
+    'POST /painel/produto/{id}/guardar'        => ['PainelController', 'guardarProduto'],
+    'POST /painel/produto/{id}/toggle'         => ['PainelController', 'toggleAtivoProduto'],
+
+    // reparações
+    'GET /painel/reparacoes'                   => ['PainelController', 'reparacoes'],
+    'GET /painel/reparacao/{id}'               => ['PainelController', 'reparacao'],
+    'POST /painel/reparacao/{id}/atualizar'    => ['PainelController', 'atualizarReparacao'],
+
+    // tickets de suporte
+    'GET /painel/tickets'                      => ['PainelController', 'tickets'],
+    'GET /painel/ticket/{id}'                  => ['PainelController', 'ticket'],
+    'POST /painel/ticket/{id}/responder'       => ['PainelController', 'responderTicket'],
+
+    // blog
+    'GET /painel/blog'                         => ['PainelController', 'blogPosts'],
+    'GET /painel/blog/criar'                   => ['PainelController', 'criarPostForm'],
+    'POST /painel/blog/guardar'                => ['PainelController', 'guardarPost'],
+    'GET /painel/blog/{id}/editar'             => ['PainelController', 'editarPostForm'],
+    'POST /painel/blog/{id}/guardar'           => ['PainelController', 'guardarPost'],
+
+    // avaliações de clientes
+    'GET /painel/avaliacoes'                   => ['PainelController', 'avaliacoes'],
+    'POST /painel/avaliacao/{id}/aprovar'      => ['PainelController', 'aprovarAvaliacao'],
+    'POST /painel/avaliacao/{id}/eliminar'     => ['PainelController', 'eliminarAvaliacao'],
+
+    // utilizadores
+    'GET /painel/utilizadores'                 => ['PainelController', 'utilizadores'],
+    'GET /painel/utilizador/{id}/editar'       => ['PainelController', 'editarUtilizador'],
+    'POST /painel/utilizador/{id}/guardar'     => ['PainelController', 'guardarUtilizador'],
+
+    // restock — pedidos de reabastecimento
+    'GET /painel/restock'                      => ['PainelController', 'restock'],
+    'GET /painel/restock/criar'                => ['PainelController', 'criarRestockForm'],
+    'POST /painel/restock/guardar'             => ['PainelController', 'guardarRestock'],
+    'POST /painel/restock/{id}/aprovar'        => ['PainelController', 'aprovarRestock'],
+    'POST /painel/restock/{id}/receber'        => ['PainelController', 'receberRestock'],
+    'POST /painel/restock/{id}/cancelar'       => ['PainelController', 'cancelarRestock'],
+
+    // social media — gestão de posts
+    'GET /painel/social'                       => ['PainelController', 'socialPosts'],
+    'GET /painel/social/criar'                 => ['PainelController', 'criarSocialForm'],
+    'POST /painel/social/guardar'              => ['PainelController', 'guardarSocial'],
+    'GET /painel/social/{id}/editar'           => ['PainelController', 'editarSocialForm'],
+    'POST /painel/social/{id}/guardar'         => ['PainelController', 'guardarSocial'],
+    'POST /painel/social/{id}/eliminar'        => ['PainelController', 'eliminarSocial'],
+
+    // outras secções do painel
+    'GET /painel/relatorios'                   => ['PainelController', 'relatorios'],
+    'GET /painel/configuracoes'                => ['PainelController', 'configuracoes'],
+    'POST /painel/configuracoes/guardar'       => ['PainelController', 'guardarConfiguracoes'],
+    'GET /painel/audit'                        => ['PainelController', 'auditLog'],
+    'GET /painel/newsletter'                   => ['PainelController', 'newsletter'],
+    'POST /painel/newsletter/enviar'           => ['PainelController', 'enviarNewsletter'],
+
+    // AJAX avulso
+    'POST /avaliacao'                          => ['ProdutoController',  'submitAvaliacao'],
+    'POST /newsletter'                         => ['NewsletterController', 'subscrever'],
+];
+
+// dispatch — percorro todas as rotas e tento fazer match com a URL atual
+// os {param} são convertidos em regex para capturar o valor dinâmico
+$params  = [];
+$matched = null;
+
+foreach ($routes as $pattern => $handler) {
+    [$routeMethod, $routePath] = explode(' ', $pattern, 2);
+    if ($routeMethod !== $method) continue;
+
+    // transforma {slug} / {id} / {token} em grupos de captura regex
+    $regex = preg_replace('/\{[^}]+\}/', '([^/]+)', $routePath);
+    $regex = '#^' . $regex . '$#';
+
+    if (preg_match($regex, $uri, $matches)) {
+        array_shift($matches); // tiro o match completo, só quero os grupos
+        $params  = $matches;
+        $matched = $handler;
+        break;
+    }
+}
+
+// nenhuma rota bateu → 404
+if ($matched === null) {
+    http_response_code(404);
+    include __DIR__ . '/views/errors/404.php';
+    exit;
+}
+
+// carrego o controller e chamo o método com os parâmetros capturados
+[$controllerName, $action] = $matched;
+$controllerFile = __DIR__ . '/controllers/' . $controllerName . '.php';
+
+if (!file_exists($controllerFile)) {
+    http_response_code(500);
+    die('Controller não encontrado: ' . htmlspecialchars($controllerName));
+}
+
+require_once $controllerFile;
+$controller = new $controllerName();
+$controller->$action(...$params); // os {params} da URL chegam aqui como argumentos
+
+
+// função auxiliar: migrar carrinho de guest
+// quando o utilizador faz login, os itens que adicionou como guest
+// têm de passar para a sua conta
+// se o mesmo produto já existir na conta, soma as quantidades
+// se não existir, simplesmente associa à conta
+function migrateGuestCart(string $sessionId, int $userId): void {
+    $db = getDB();
+
+    // busco todos os itens do guest (sem user_id)
+    $st = $db->prepare('SELECT * FROM carrinho WHERE session_id = ? AND user_id IS NULL');
+    $st->execute([$sessionId]);
+    $guestItems = $st->fetchAll();
+
+    foreach ($guestItems as $item) {
+        // o produto já está no carrinho da conta? (variante_id pode ser NULL — uso <=> para comparar com NULL)
+        $exists = $db->prepare('SELECT id FROM carrinho WHERE user_id = ? AND produto_id = ? AND variante_id <=> ?');
+        $exists->execute([$userId, $item['produto_id'], $item['variante_id']]);
+
+        if ($exists->fetch()) {
+            // já existe → somo a quantidade
+            $db->prepare('UPDATE carrinho SET qt = qt + ? WHERE user_id = ? AND produto_id = ? AND variante_id <=> ?')
+               ->execute([$item['qt'], $userId, $item['produto_id'], $item['variante_id']]);
+        } else {
+            // não existe → associo este registo à conta
+            $db->prepare('UPDATE carrinho SET user_id = ?, session_id = NULL WHERE id = ?')
+               ->execute([$userId, $item['id']]);
+        }
+    }
+
+    // limpo o que sobrou do guest
+    $db->prepare('DELETE FROM carrinho WHERE session_id = ? AND user_id IS NULL')->execute([$sessionId]);
+}

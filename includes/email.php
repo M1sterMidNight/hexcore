@@ -1,0 +1,247 @@
+<?php
+// ============================================================
+// includes/email.php — envio de emails via PHPMailer + Gmail SMTP
+// credenciais em config/config.php (MAIL_SMTP_*)
+// ficheiros PHPMailer em includes/phpmailer/ (sem Composer)
+// ============================================================
+
+require_once __DIR__ . '/phpmailer/Exception.php';
+require_once __DIR__ . '/phpmailer/PHPMailer.php';
+require_once __DIR__ . '/phpmailer/SMTP.php';
+
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+// função base — todas as outras chamam esta
+// $attachment = ['content' => string, 'filename' => 'fatura.pdf'] ou null
+function sendMail(string $to, string $subject, string $body, bool $isHtml = true, ?array $attachment = null): bool {
+    $mail = new PHPMailer(true); // true = lança excepções em vez de return false silencioso
+    try {
+        $mail->isSMTP();
+        $mail->Host       = MAIL_SMTP_HOST;
+        $mail->SMTPAuth   = true;
+        $mail->Username   = MAIL_SMTP_USER;
+        $mail->Password   = MAIL_SMTP_PASS;
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS; // porta 587
+        $mail->Port       = MAIL_SMTP_PORT;
+        $mail->CharSet    = 'UTF-8';
+
+        $mail->setFrom(MAIL_FROM, MAIL_FROM_NAME);
+        $mail->addAddress($to);
+
+        if ($attachment) {
+            $mail->addStringAttachment($attachment['content'], $attachment['filename'], 'base64', 'application/pdf');
+        }
+
+        $mail->isHTML($isHtml);
+        $mail->Subject = $subject;
+        $mail->Body    = $body;
+
+        // versão texto simples para clientes de email que não renderizam HTML
+        if ($isHtml) {
+            $mail->AltBody = strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $body));
+        }
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log('Email error: ' . $mail->ErrorInfo);
+        return false;
+    }
+}
+
+// email com o link de recuperação de password
+// token válido 1h — gerado em AuthController::recuperar()
+function sendPasswordRecovery(string $to, string $nome, string $token): bool {
+    $link    = BASE_URL . '/recuperar-password/' . $token;
+    $subject = 'Recuperação de password — HEXCORE';
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>Recebemos um pedido de recuperação de password para a tua conta.</p>
+      <p>Clica no botão abaixo para definir uma nova password.
+         O link é válido durante <strong>1 hora</strong>.</p>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Redefinir password
+        </a>
+      </p>
+      <p style="color:#666;font-size:.85rem;">
+        Se não pediste isto, ignora este email — a tua password não será alterada.
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// email de confirmação enviado ao cliente após pagamento confirmado
+function sendOrderConfirmation(string $to, string $nome, int $encId, float $total): bool {
+    $link    = BASE_URL . '/conta/encomenda/' . $encId;
+    $subject = "Encomenda #HX-$encId confirmada — HEXCORE";
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>O teu pagamento foi recebido e a encomenda
+         <strong>#HX-' . $encId . '</strong> está confirmada.</p>
+      <p><strong>Total pago:</strong> ' . number_format($total, 2, ',', '.') . '€</p>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver encomenda
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// confirmação de encomenda com a fatura em anexo PDF (ou inline HTML se FPDF não estiver instalado)
+function sendOrderConfirmationWithInvoice(string $to, string $nome, int $encId, ?array $fatura): bool {
+    $link    = BASE_URL . '/conta/encomenda/' . $encId;
+    $subject = "Encomenda #HX-$encId confirmada — HEXCORE";
+
+    $attachment = null;
+    $extraBody  = '';
+
+    if ($fatura) {
+        require_once __DIR__ . '/fatura.php';
+        $pdf = gerarFaturaPdf($fatura);
+        if ($pdf) {
+            $attachment = ['content' => $pdf, 'filename' => "fatura-HX-$encId.pdf"];
+            $extraBody  = '<p style="color:#555;font-size:.9rem;">A fatura referente a esta compra segue em anexo a este email (PDF).</p>';
+        } else {
+            // fallback: FPDF não instalado — inclui HTML da fatura no corpo
+            $extraBody = '<hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">'
+                       . gerarFaturaHtml($fatura);
+        }
+    }
+
+    $body = '
+    <div style="font-family:sans-serif;max-width:700px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>O teu pagamento foi recebido e a encomenda
+         <strong>#HX-' . $encId . '</strong> está confirmada.</p>
+      ' . $extraBody . '
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver encomenda
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body, true, $attachment);
+}
+
+// notifica o cliente quando o suporte responde ao ticket
+function sendTicketReply(string $to, string $nome, int $ticketId, string $resposta): bool {
+    $link    = BASE_URL . '/conta/ticket/' . $ticketId;
+    $subject = "Resposta ao teu ticket #$ticketId — HEXCORE";
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>A nossa equipa respondeu ao teu ticket <strong>#' . $ticketId . '</strong>:</p>
+      <blockquote style="border-left:3px solid #00E5FF;padding:.8rem 1.2rem;
+                         background:#f5f5f5;margin:1rem 0;border-radius:0 8px 8px 0;">
+        ' . nl2br(htmlspecialchars($resposta)) . '
+      </blockquote>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver ticket
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// email de verificação de conta enviado após o registo
+function sendEmailVerificacao(string $to, string $nome, string $token): bool {
+    $link    = BASE_URL . '/verificar-email/' . $token;
+    $subject = 'Confirma o teu email — HEXCORE';
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>, bem-vindo(a)!</p>
+      <p>Clica no botão abaixo para confirmar o teu endereço de email e activar a conta.</p>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Confirmar email
+        </a>
+      </p>
+      <p style="color:#666;font-size:.85rem;">Se não criaste uma conta na HEXCORE, ignora este email.</p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// envia a newsletter a um único destinatário
+// chamada em loop pelo controller para cada subscritor
+function sendNewsletter(string $to, string $assunto, string $corpo): bool {
+    $body = '
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1.5rem;">HEXCORE</h2>
+      ' . $corpo . '
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $assunto, $body);
+}
+
+// notifica o cliente quando o estado da reparação muda
+function sendReparacaoUpdate(string $to, string $nome, int $repId, string $novoEstado): bool {
+    $link        = BASE_URL . '/conta/reparacao/' . $repId;
+    $subject     = "Actualização da tua reparação #REP-$repId — HEXCORE";
+    $estadoLabel = ucwords(str_replace('_', ' ', $novoEstado));
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>O estado da tua reparação <strong>#REP-' . $repId . '</strong> foi actualizado para:</p>
+      <p style="text-align:center;margin:1.5rem 0;">
+        <span style="background:#00E5FF;color:#000;padding:.5rem 1.2rem;border-radius:6px;
+                     font-weight:700;font-size:1.1rem;">' . htmlspecialchars($estadoLabel) . '</span>
+      </p>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#111;color:#00E5FF;border:1px solid #00E5FF;padding:.8rem 1.8rem;
+                  border-radius:8px;text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver detalhes
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}

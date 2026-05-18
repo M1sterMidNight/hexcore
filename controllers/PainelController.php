@@ -1,0 +1,1011 @@
+<?php
+require_once BASE_PATH . '/config/auth.php';
+require_once BASE_PATH . '/config/db.php';
+
+// ============================================================
+// PainelController.php — painel de administração interno
+// TUDO do /painel/* passa por aqui
+// sistema de roles: trabalhador < gerente < admin
+// checkAccess() controla quem pode ver o quê
+// ============================================================
+
+class PainelController {
+
+    private function db() { return getDB(); }
+
+    // helpers
+
+    // verifica se tem acesso ao painel com role mínimo necessário
+    // hierarquia: trabalhador < gerente < admin — um admin passa em qualquer checkAccess
+    private function checkAccess(string $minRole = ROLE_TRABALHADOR): void {
+        requirePainel();
+        $hierarchy = [ROLE_TRABALHADOR => 1, ROLE_GERENTE => 2, ROLE_ADMIN => 3];
+        $userLevel = $hierarchy[currentRole()] ?? 0;
+        $minLevel  = $hierarchy[$minRole]      ?? 1;
+        if ($userLevel < $minLevel) {
+            http_response_code(403);
+            require BASE_PATH . '/views/errors/403.php';
+            exit;
+        }
+    }
+
+    // helper para renderizar views do painel com layout completo (header + footer)
+    // o extract($data) injeta as variáveis directamente no scope da view
+    private function render(string $view, array $data = []): void {
+        extract($data);
+        require BASE_PATH . '/views/painel/layout/header.php';
+        require BASE_PATH . "/views/painel/{$view}.php";
+        require BASE_PATH . '/views/painel/layout/footer.php';
+    }
+
+    // helper para respostas JSON (AJAX do painel)
+    private function json(mixed $data): void {
+        header('Content-Type: application/json');
+        echo json_encode($data);
+        exit;
+    }
+
+    // dashboard
+
+    public function dashboard(): void {
+        $this->checkAccess();
+        $db = $this->db();
+
+        // KPIs do dia — os números grandes no topo do dashboard
+        $stats = [];
+        $stats['vendas_hoje']        = $db->query("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE DATE(created_at)=CURDATE() AND status='pago'")->fetchColumn();
+        $stats['encomendas_hoje']    = $db->query("SELECT COUNT(*) FROM encomendas WHERE DATE(created_at)=CURDATE()")->fetchColumn();
+        $stats['clientes_total']     = $db->query("SELECT COUNT(*) FROM utilizadores WHERE role='cliente'")->fetchColumn();
+        $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+        $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
+        $stats['stock_baixo']        = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn();
+
+        // dados para o gráfico de vendas dos últimos 7 dias
+        $vendasSemana = $db->query("
+            SELECT DATE(created_at) AS dia, COALESCE(SUM(total),0) AS total
+            FROM encomendas WHERE created_at >= DATE_SUB(CURDATE(),INTERVAL 6 DAY) AND status='pago'
+            GROUP BY DATE(created_at) ORDER BY dia
+        ")->fetchAll();
+
+        // últimas 10 encomendas para a tabela de actividade recente
+        $recenteEncomendas = $db->query("
+            SELECT e.id, e.total, e.status, e.created_at, u.nome
+            FROM encomendas e JOIN utilizadores u ON e.user_id=u.id
+            ORDER BY e.created_at DESC LIMIT 10
+        ")->fetchAll();
+
+        $this->render('dashboard', compact('stats', 'vendasSemana', 'recenteEncomendas'));
+    }
+
+    // encomendas
+
+    public function encomendas(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $status = $_GET['status'] ?? '';
+        $q      = trim($_GET['q'] ?? '');
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 20;
+
+        // filtros dinâmicos — por status e por pesquisa de nome/email/id
+        $where  = '1=1';
+        $params = [];
+        if ($status) { $where .= ' AND e.status=?'; $params[] = $status; }
+        if ($q) {
+            $where .= ' AND (u.nome LIKE ? OR u.email LIKE ? OR e.id=?)';
+            $params = array_merge($params, ["%$q%", "%$q%", is_numeric($q) ? (int)$q : 0]);
+        }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM encomendas e JOIN utilizadores u ON e.user_id=u.id WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = (int)ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("
+            SELECT e.*, u.nome, u.email
+            FROM encomendas e JOIN utilizadores u ON e.user_id=u.id
+            WHERE $where ORDER BY e.created_at DESC LIMIT $limit OFFSET $offset
+        ");
+        $st->execute($params);
+        $encomendas = $st->fetchAll();
+
+        $this->render('encomendas/index', compact('encomendas', 'total', 'totalPaginas', 'p', 'status', 'q'));
+    }
+
+    public function encomenda(int $id): void {
+        $this->checkAccess();
+        $db  = $this->db();
+        $enc = $db->prepare("SELECT e.*, u.nome, u.email, u.contacto FROM encomendas e JOIN utilizadores u ON e.user_id=u.id WHERE e.id=?");
+        $enc->execute([$id]);
+        $encomenda = $enc->fetch();
+        if (!$encomenda) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+
+        $itens = $db->prepare("SELECT ei.id, ei.produto_id, ei.quantidade, ei.preco_unit, p.titulo, p.imagem_principal FROM encomendas_itens ei JOIN produtos p ON ei.produto_id=p.id WHERE ei.encomenda_id=?");
+        $itens->execute([$id]);
+        $itens = $itens->fetchAll();
+
+        $this->render('encomendas/detalhe', compact('encomenda', 'itens'));
+    }
+
+    // mudar o status de uma encomenda (pendente → pago → processando → enviado → entregue)
+    public function atualizarEncomenda(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $status     = $_POST['status'] ?? '';
+        $statusVals = ['pendente', 'pago', 'processando', 'enviado', 'entregue', 'cancelado', 'reembolsado'];
+        if (!in_array($status, $statusVals)) { redirect(BASE_URL . "/painel/encomenda/$id"); return; }
+        $db = $this->db();
+        $db->prepare("UPDATE encomendas SET status=? WHERE id=?")->execute([$status, $id]);
+        auditLog('encomenda_status', 'encomendas', $id);
+        redirect(BASE_URL . "/painel/encomenda/$id");
+    }
+
+    // stock / produtos
+
+    // gestão de stock — listagem com filtro de "stock baixo"
+    public function stock(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $q      = trim($_GET['q'] ?? '');
+        $filtro = $_GET['filtro'] ?? '';
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 25;
+
+        $where  = 'p.ativo=1';
+        $params = [];
+        if ($q)              { $where .= ' AND (p.titulo LIKE ? OR p.sku LIKE ?)'; $params = array_merge($params, ["%$q%", "%$q%"]); }
+        if ($filtro === 'baixo') { $where .= ' AND p.stock <= p.stock_minimo'; }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM produtos p WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = (int)ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("SELECT p.id,p.titulo,p.sku,p.stock,p.stock_minimo,p.preco,p.imagem_principal,c.titulo AS cat FROM produtos p LEFT JOIN categorias c ON p.categoria_id=c.id WHERE $where ORDER BY p.stock ASC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $produtos = $st->fetchAll();
+
+        $this->render('stock/index', compact('produtos', 'total', 'totalPaginas', 'p', 'q', 'filtro'));
+    }
+
+    // AJAX — actualizar stock de um produto (set directo ou incremento)
+    public function atualizarStock(): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $id   = (int)($_POST['produto_id'] ?? 0);
+        $qt   = (int)($_POST['quantidade'] ?? 0);
+        $tipo = $_POST['tipo'] ?? 'set'; // 'set' = valor absoluto | 'add' = soma
+        $db   = $this->db();
+        if ($tipo === 'add') {
+            $db->prepare("UPDATE produtos SET stock=stock+? WHERE id=?")->execute([$qt, $id]);
+        } else {
+            $db->prepare("UPDATE produtos SET stock=? WHERE id=?")->execute([$qt, $id]);
+        }
+        $novoStock = $db->prepare("SELECT stock FROM produtos WHERE id=?");
+        $novoStock->execute([$id]);
+        auditLog('stock_update', 'produtos', $id);
+        $this->json(['ok' => true, 'stock' => (int)$novoStock->fetchColumn()]);
+    }
+
+    // produtos (CRUD)
+
+    // listagem de produtos do painel com pesquisa e filtro por categoria
+    public function produtos(): void {
+        $this->checkAccess();
+        $db    = $this->db();
+        $q     = trim($_GET['q'] ?? '');
+        $cat   = (int)($_GET['cat'] ?? 0);
+        $p     = max(1, (int)($_GET['p'] ?? 1));
+        $limit = 20;
+
+        $where  = '1=1';
+        $params = [];
+        if ($q)   { $where .= ' AND (p.titulo LIKE ? OR p.sku LIKE ?)'; $params = array_merge($params, ["%$q%", "%$q%"]); }
+        if ($cat) { $where .= ' AND p.categoria_id=?'; $params[] = $cat; }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM produtos p WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("SELECT p.*,c.titulo AS cat FROM produtos p LEFT JOIN categorias c ON p.categoria_id=c.id WHERE $where ORDER BY p.created_at DESC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $produtos   = $st->fetchAll();
+        $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+
+        $this->render('produtos/index', compact('produtos', 'total', 'totalPaginas', 'p', 'q', 'cat', 'categorias'));
+    }
+
+    // formulário de criação de produto — só gerentes e acima
+    public function criarProdutoForm(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $categorias = $this->db()->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+        $this->render('produtos/form', ['produto' => null, 'categorias' => $categorias, 'errors' => []]);
+    }
+
+    // formulário de edição — carrega dados existentes
+    public function editarProdutoForm(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+        $st = $db->prepare("SELECT * FROM produtos WHERE id=?"); $st->execute([$id]);
+        $produto = $st->fetch();
+        if (!$produto) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+
+        $variantes = $db->prepare("SELECT * FROM produto_variantes WHERE produto_id=? ORDER BY nome,valor");
+        $variantes->execute([$id]);
+        $variantes  = $variantes->fetchAll();
+        $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+
+        $this->render('produtos/form', ['produto' => $produto, 'variantes' => $variantes, 'categorias' => $categorias, 'errors' => []]);
+    }
+
+    // guarda produto — serve tanto para criar ($id=null) como para editar ($id=int)
+    public function guardarProduto(?int $id = null): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $titulo       = trim($_POST['titulo']    ?? '');
+        $descricao    = trim($_POST['descricao'] ?? '');
+        $preco        = str_replace(',', '.', $_POST['preco'] ?? '0');
+        $preco_promo  = $_POST['preco_promo'] ? str_replace(',', '.', $_POST['preco_promo']) : null;
+        $stock        = (int)($_POST['stock']         ?? 0);
+        $stock_min    = (int)($_POST['stock_minimo']  ?? 5);
+        $sku          = trim($_POST['sku']            ?? '');
+        $categoria_id = (int)($_POST['categoria_id'] ?? 0);
+        $ativo        = isset($_POST['ativo'])    ? 1 : 0;
+        $destaque     = isset($_POST['destaque']) ? 1 : 0;
+        $promo_inicio = $_POST['promo_inicio'] ?: null;
+        $promo_fim    = $_POST['promo_fim']    ?: null;
+
+        if (!$titulo)                                     $errors[] = 'Título obrigatório.';
+        if (!is_numeric($preco) || $preco < 0)            $errors[] = 'Preço inválido.';
+
+        // gera slug único a partir do título
+        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));
+        $slug     = $slugBase;
+        $i        = 2;
+        while (true) {
+            $st = $db->prepare('SELECT id FROM produtos WHERE slug = ? AND id != ?');
+            $st->execute([$slug, $id ?? 0]);
+            if (!$st->fetch()) break;
+            $slug = $slugBase . '-' . $i++;
+        }
+
+        // upload das imagens — principal + até 4 adicionais
+        require_once BASE_PATH . '/includes/upload.php';
+        $uploadErr = null;
+        $imagem    = handleUpload('imagem',  'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
+        $uploadErr = null;
+        $imagem2   = handleUpload('imagem2', 'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
+        $uploadErr = null;
+        $imagem3   = handleUpload('imagem3', 'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
+        $uploadErr = null;
+        $imagem4   = handleUpload('imagem4', 'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
+        $uploadErr = null;
+        $imagem5   = handleUpload('imagem5', 'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
+
+        if ($errors) {
+            $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+            $produto    = $id ? ['id' => $id] + $_POST : null;
+            $this->render('produtos/form', compact('produto', 'categorias', 'errors'));
+            return;
+        }
+
+        if ($id) {
+            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?";
+            $params = [$titulo, $slug, $descricao, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim];
+            if ($imagem)  { $sql .= ",imagem_principal=?"; $params[] = $imagem; }
+            if ($imagem2) { $sql .= ",imagem2=?"; $params[] = $imagem2; }
+            if ($imagem3) { $sql .= ",imagem3=?"; $params[] = $imagem3; }
+            if ($imagem4) { $sql .= ",imagem4=?"; $params[] = $imagem4; }
+            if ($imagem5) { $sql .= ",imagem5=?"; $params[] = $imagem5; }
+            $sql .= " WHERE id=?"; $params[] = $id;
+            $db->prepare($sql)->execute($params);
+            auditLog('produto_edit', 'produtos', $id);
+        } else {
+            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $slug, $descricao, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim]);
+            $id = $db->lastInsertId();
+            auditLog('produto_create', 'produtos', (int)$id);
+        }
+        redirect(BASE_URL . "/painel/produto/$id/editar");
+    }
+
+    // ativar/desativar produto com um clique (toggle)
+    public function toggleAtivoProduto(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $this->db()->prepare("UPDATE produtos SET ativo=NOT ativo WHERE id=?")->execute([$id]);
+        redirect(BASE_URL . '/painel/produtos');
+    }
+
+    // reparações
+
+    public function reparacoes(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $status = $_GET['status'] ?? '';
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 20;
+
+        $where  = '1=1';
+        $params = [];
+        if ($status) { $where .= ' AND r.status=?'; $params[] = $status; }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM reparacoes r WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("SELECT r.*, u.nome AS cliente FROM reparacoes r LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE $where ORDER BY r.data_entrada DESC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $reparacoes = $st->fetchAll();
+
+        $this->render('reparacoes/index', compact('reparacoes', 'total', 'totalPaginas', 'p', 'status'));
+    }
+
+    public function reparacao(int $id): void {
+        $this->checkAccess();
+        $db = $this->db();
+        $st = $db->prepare("SELECT r.*, u.nome AS cliente, u.email FROM reparacoes r LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE r.id=?");
+        $st->execute([$id]);
+        $reparacao = $st->fetch();
+        if (!$reparacao) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+        $this->render('reparacoes/detalhe', compact('reparacao'));
+    }
+
+    // actualizar diagnóstico, orçamento e status de uma reparação
+    public function atualizarReparacao(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db          = $this->db();
+        $statusRep   = ['pendente','em_analise','aguarda_pecas','em_reparacao','pronto','entregue','cancelado','sem_reparacao'];
+        $status      = in_array($_POST['status'] ?? '', $statusRep, true) ? $_POST['status'] : 'em_analise';
+        $diagnostico = trim($_POST['diagnostico']    ?? '');
+        $orcamento   = $_POST['orcamento'] ? (float)str_replace(',', '.', $_POST['orcamento']) : null;
+        $tracking    = trim($_POST['tracking_devolucao'] ?? '');
+
+        $db->prepare("UPDATE reparacoes SET status=?,diagnostico=?,orcamento=?,tracking_devolucao=? WHERE id=?")
+           ->execute([$status, $diagnostico, $orcamento, $tracking, $id]);
+        auditLog('reparacao_update', 'reparacoes', $id);
+
+        // notifica o cliente por email quando o estado muda
+        if ($status) {
+            $cli = $db->prepare("SELECT u.email, u.nome FROM reparacoes r JOIN utilizadores u ON u.id=r.cliente_id WHERE r.id=? LIMIT 1");
+            $cli->execute([$id]);
+            if ($row = $cli->fetch()) {
+                require_once BASE_PATH . '/includes/email.php';
+                sendReparacaoUpdate($row['email'], $row['nome'], $id, $status);
+            }
+        }
+
+        redirect(BASE_URL . "/painel/reparacao/$id");
+    }
+
+    // tickets de suporte
+
+    public function tickets(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $status = $_GET['status'] ?? '';
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 20;
+
+        $where  = '1=1';
+        $params = [];
+        if ($status) { $where .= ' AND t.status=?'; $params[] = $status; }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM tickets t WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("SELECT t.*, u.nome AS cliente FROM tickets t LEFT JOIN utilizadores u ON t.user_id=u.id WHERE $where ORDER BY t.created_at DESC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $tickets = $st->fetchAll();
+
+        $this->render('tickets/index', compact('tickets', 'total', 'totalPaginas', 'p', 'status'));
+    }
+
+    public function ticket(int $id): void {
+        $this->checkAccess();
+        $db = $this->db();
+        $st = $db->prepare("SELECT t.*, u.nome AS cliente, u.email FROM tickets t LEFT JOIN utilizadores u ON t.user_id=u.id WHERE t.id=?");
+        $st->execute([$id]);
+        $ticket = $st->fetch();
+        if (!$ticket) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+        $this->render('tickets/detalhe', compact('ticket'));
+    }
+
+    // responder a um ticket e mudar o seu status
+    public function responderTicket(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $resposta      = trim($_POST['resposta'] ?? '');
+        $statusTicket  = ['aberto','em_analise','resolvido','fechado'];
+        $status        = in_array($_POST['status'] ?? '', $statusTicket, true) ? $_POST['status'] : 'em_analise';
+        $db       = $this->db();
+        // atribuído_a = quem respondeu (para saber qual trabalhador tratou)
+        $db->prepare("UPDATE tickets SET resposta=?,status=?,atribuido_a=? WHERE id=?")
+           ->execute([$resposta, $status, currentUserId(), $id]);
+
+        // notificar o cliente por email se houver resposta
+        if ($resposta) {
+            $tk = $db->prepare("SELECT t.id, u.email, u.nome FROM tickets t JOIN utilizadores u ON t.user_id=u.id WHERE t.id=? LIMIT 1");
+            $tk->execute([$id]);
+            if ($row = $tk->fetch()) {
+                require_once BASE_PATH . '/includes/email.php';
+                sendTicketReply($row['email'], $row['nome'], $id, $resposta);
+            }
+        }
+
+        auditLog('ticket_resposta', 'tickets', $id);
+        redirect(BASE_URL . "/painel/ticket/$id");
+    }
+
+    // blog
+
+    public function blogPosts(): void {
+        $this->checkAccess();
+        $db    = $this->db();
+        $p     = max(1, (int)($_GET['p'] ?? 1));
+        $limit = 20;
+
+        $total        = (int)$db->query("SELECT COUNT(*) FROM blog_posts")->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $posts = $db->prepare("SELECT bp.*,u.nome AS autor, bc.nome AS categoria FROM blog_posts bp LEFT JOIN utilizadores u ON bp.autor_id=u.id LEFT JOIN blog_categorias bc ON bp.cat_id=bc.id ORDER BY bp.created_at DESC LIMIT $limit OFFSET $offset");
+        $posts->execute();
+        $posts = $posts->fetchAll();
+
+        $this->render('blog/index', compact('posts', 'total', 'totalPaginas', 'p'));
+    }
+
+    public function criarPostForm(): void {
+        $this->checkAccess();
+        $categorias = $this->db()->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
+        $this->render('blog/form', ['post' => null, 'categorias' => $categorias, 'errors' => []]);
+    }
+
+    public function editarPostForm(int $id): void {
+        $this->checkAccess();
+        $db = $this->db();
+        $st = $db->prepare("SELECT * FROM blog_posts WHERE id=?"); $st->execute([$id]);
+        $post = $st->fetch();
+        if (!$post) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+        $categorias = $db->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
+        $this->render('blog/form', compact('post', 'categorias', 'errors'));
+    }
+
+    // guarda post — cria ou edita conforme $id
+    public function guardarPost(?int $id = null): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db       = $this->db();
+        $titulo   = trim($_POST['titulo']   ?? '');
+        $resumo   = trim($_POST['resumo']   ?? '');
+        // strip_tags com allowlist — remove <script> e event handlers; mantém formatação rich text
+        $conteudo = strip_tags(
+            $_POST['conteudo'] ?? '',
+            '<p><br><h1><h2><h3><h4><ul><ol><li><strong><em><b><i><u><a><img><blockquote><pre><code><table><thead><tbody><tr><td><th><hr><figure><figcaption>'
+        );
+        $slug     = trim($_POST['slug']     ?? '');
+        $cat_id   = $_POST['categoria_id']  ?: null;
+        $status   = isset($_POST['publicado']) ? 'publicado' : 'rascunho';
+        $errors   = [];
+
+        if (!$titulo) $errors[] = 'Título obrigatório.';
+
+        // se não preencher o slug, gero automaticamente a partir do título
+        if (!$slug) $slug = strtolower(preg_replace('/[^a-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)));
+
+        // imagem de destaque do post — handleUpload() cria a subpasta /blog se não existir
+        require_once BASE_PATH . '/includes/upload.php';
+        $imagem = handleUpload('imagem', 'blog');
+
+        if ($errors) {
+            $categorias = $db->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
+            $post       = $id ? ['id' => $id] + $_POST : null;
+            $this->render('blog/form', compact('post', 'categorias', 'errors'));
+            return;
+        }
+
+        if ($id) {
+            $sql    = "UPDATE blog_posts SET titulo=?,resumo=?,conteudo=?,slug=?,cat_id=?,status=?";
+            $params = [$titulo, $resumo, $conteudo, $slug, $cat_id, $status];
+            if ($imagem) { $sql .= ",imagem_destaque=?"; $params[] = $imagem; }
+            // só defino a data de publicação na primeira vez que publica
+            if ($status === 'publicado') { $sql .= ",published_at=COALESCE(published_at,NOW())"; }
+            $sql .= " WHERE id=?"; $params[] = $id;
+            $db->prepare($sql)->execute($params);
+        } else {
+            $db->prepare("INSERT INTO blog_posts (titulo,resumo,conteudo,slug,cat_id,autor_id,status,imagem_destaque,published_at) VALUES (?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $resumo, $conteudo, $slug, $cat_id, currentUserId(), $status, $imagem, $status === 'publicado' ? date('Y-m-d H:i:s') : null]);
+            $id = $db->lastInsertId();
+        }
+        auditLog('blog_post_save', 'blog_posts', (int)$id);
+        redirect(BASE_URL . '/painel/blog');
+    }
+
+    // avaliações
+
+    // moderação de avaliações — pendentes, aprovadas ou todas
+    public function avaliacoes(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $filtro = $_GET['filtro'] ?? 'pendente';
+        $where  = $filtro === 'pendente' ? 'a.aprovado=0' : ($filtro === 'aprovado' ? 'a.aprovado=1' : '1=1');
+        $avs    = $db->query("SELECT a.*,u.nome AS cliente,p.titulo AS produto FROM avaliacoes a JOIN utilizadores u ON a.user_id=u.id JOIN produtos p ON a.produto_id=p.id WHERE $where ORDER BY a.created_at DESC")->fetchAll();
+        $this->render('avaliacoes/index', compact('avs', 'filtro'));
+    }
+
+    public function aprovarAvaliacao(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $this->db()->prepare("UPDATE avaliacoes SET aprovado=1 WHERE id=?")->execute([$id]);
+        redirect(BASE_URL . '/painel/avaliacoes');
+    }
+
+    public function eliminarAvaliacao(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $this->db()->prepare("DELETE FROM avaliacoes WHERE id=?")->execute([$id]);
+        redirect(BASE_URL . '/painel/avaliacoes');
+    }
+
+    // utilizadores
+
+    // gestão de utilizadores — só gerentes e acima
+    public function utilizadores(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db     = $this->db();
+        $q      = trim($_GET['q'] ?? '');
+        $role   = $_GET['role']    ?? '';
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 25;
+
+        $where  = '1=1';
+        $params = [];
+        if ($q)    { $where .= ' AND (nome LIKE ? OR email LIKE ?)'; $params = array_merge($params, ["%$q%", "%$q%"]); }
+        if ($role) { $where .= ' AND role=?'; $params[] = $role; }
+
+        $total = $db->prepare("SELECT COUNT(*) FROM utilizadores WHERE $where");
+        $total->execute($params);
+        $total        = (int)$total->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $st = $db->prepare("SELECT id,nome,email,role,ativo,created_at FROM utilizadores WHERE $where ORDER BY created_at DESC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $utilizadores = $st->fetchAll();
+
+        $this->render('utilizadores/index', compact('utilizadores', 'total', 'totalPaginas', 'p', 'q', 'role'));
+    }
+
+    public function editarUtilizador(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+        $st = $db->prepare("SELECT * FROM utilizadores WHERE id=?"); $st->execute([$id]);
+        $user = $st->fetch();
+        if (!$user) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+        $departamentos = $db->query("SELECT * FROM departamentos ORDER BY nome")->fetchAll();
+        $this->render('utilizadores/editar', compact('user', 'departamentos', 'errors'));
+    }
+
+    // só muda role, ativo e departamento — não mexe em passwords
+    public function guardarUtilizador(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db      = $this->db();
+        $rolesValidos = [ROLE_CLIENTE, ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN];
+        $role    = in_array($_POST['role'] ?? '', $rolesValidos, true) ? $_POST['role'] : ROLE_CLIENTE;
+        $ativo   = isset($_POST['ativo'])    ? 1 : 0;
+        $dept_id = $_POST['departamento_id'] ?: null;
+        $db->prepare("UPDATE utilizadores SET role=?,ativo=?,departamento_id=? WHERE id=?")->execute([$role, $ativo, $dept_id, $id]);
+        auditLog('user_edit', 'utilizadores', $id);
+        redirect(BASE_URL . '/painel/utilizadores');
+    }
+
+    // relatórios
+
+    // relatórios de vendas com filtro de datas — só gerentes e acima
+    public function relatorios(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db  = $this->db();
+        $de  = $_GET['de']  ?? date('Y-m-01'); // primeiro dia do mês actual por omissão
+        $ate = $_GET['ate'] ?? date('Y-m-t');  // último dia do mês actual por omissão
+
+        // vendas por dia para o gráfico
+        $vendasPorDia = $db->prepare("SELECT DATE(created_at) AS dia, COUNT(*) AS total_enc, SUM(total) AS receita FROM encomendas WHERE status IN('pago','enviado','entregue') AND DATE(created_at) BETWEEN ? AND ? GROUP BY dia ORDER BY dia");
+        $vendasPorDia->execute([$de, $ate]);
+        $vendasPorDia = $vendasPorDia->fetchAll();
+
+        // top 10 produtos mais vendidos no período
+        $topProdutos = $db->prepare("SELECT p.titulo, SUM(ei.quantidade) AS vendas, SUM(ei.preco_unit*ei.quantidade) AS receita FROM encomendas_itens ei JOIN produtos p ON ei.produto_id=p.id JOIN encomendas e ON ei.encomenda_id=e.id WHERE e.status IN('pago','enviado','entregue') AND DATE(e.created_at) BETWEEN ? AND ? GROUP BY p.id ORDER BY vendas DESC LIMIT 10");
+        $topProdutos->execute([$de, $ate]);
+        $topProdutos = $topProdutos->fetchAll();
+
+        $totalReceita = array_sum(array_column($vendasPorDia, 'receita'));
+        $totalEnc     = array_sum(array_column($vendasPorDia, 'total_enc'));
+
+        $this->render('relatorios/index', compact('vendasPorDia', 'topProdutos', 'totalReceita', 'totalEnc', 'de', 'ate'));
+    }
+
+    // configurações
+
+    // configurações do site guardadas na tabela 'configuracoes' (chave-valor)
+    // só admins podem ver e mudar
+    public function configuracoes(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        $db      = $this->db();
+        // FETCH_KEY_PAIR devolve ['chave' => 'valor', ...] directamente
+        $configs = $db->query("SELECT chave, valor FROM configuracoes ORDER BY chave")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+        $this->render('configuracoes/index', compact('configs'));
+    }
+
+    public function guardarConfiguracoes(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+        // whitelist explícita — só estas chaves podem ser escritas na tabela configuracoes
+        $chavesPermitidas = [
+            'site_nome', 'site_descricao', 'email_contacto', 'telefone', 'morada',
+            'envio_custo', 'envio_gratis_acima',
+            'social_instagram', 'social_facebook', 'social_twitter', 'social_youtube',
+            'modo_manutencao', 'registos_abertos',
+        ];
+        foreach ($chavesPermitidas as $chave) {
+            $valor = $_POST[$chave] ?? null;
+            if ($valor === null) continue;
+            $db->prepare("INSERT INTO configuracoes (chave,valor) VALUES (?,?) ON DUPLICATE KEY UPDATE valor=?")->execute([$chave, $valor, $valor]);
+        }
+        auditLog('config_save', 'configuracoes');
+        redirect(BASE_URL . '/painel/configuracoes?saved=1');
+    }
+
+    // audit log
+
+    // registo de todas as acções importantes no sistema — só admins
+    public function auditLog(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        $db    = $this->db();
+        $p     = max(1, (int)($_GET['p'] ?? 1));
+        $limit = 50;
+
+        $total        = (int)$db->query("SELECT COUNT(*) FROM audit_log")->fetchColumn();
+        $totalPaginas = ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $logs = $db->prepare("SELECT al.*,u.nome FROM audit_log al LEFT JOIN utilizadores u ON al.user_id=u.id ORDER BY al.created_at DESC LIMIT $limit OFFSET $offset");
+        $logs->execute();
+        $logs = $logs->fetchAll();
+
+        $this->render('audit/index', compact('logs', 'total', 'totalPaginas', 'p'));
+    }
+
+    // newsletter
+
+    // lista de subscritores da newsletter — só gerentes e acima
+    public function newsletter(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db          = $this->db();
+        $subscribers = $db->query("SELECT * FROM newsletter WHERE ativo=1 ORDER BY created_at DESC")->fetchAll();
+        $this->render('newsletter/index', compact('subscribers'));
+    }
+
+    // envia a newsletter a todos os subscritores activos
+    public function enviarNewsletter(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+
+        $assunto = trim($_POST['assunto'] ?? '');
+        $corpo   = trim($_POST['corpo']   ?? '');
+
+        if (!$assunto || !$corpo) {
+            $subscribers = $db->query("SELECT * FROM newsletter WHERE ativo=1 ORDER BY created_at DESC")->fetchAll();
+            $errors = ['O assunto e o corpo são obrigatórios.'];
+            $this->render('newsletter/index', compact('subscribers', 'errors'));
+            return;
+        }
+
+        $subscribers = $db->query("SELECT email FROM newsletter WHERE ativo=1")->fetchAll();
+
+        require_once BASE_PATH . '/includes/email.php';
+        $enviados = 0;
+        $falhas   = 0;
+        foreach ($subscribers as $sub) {
+            sendNewsletter($sub['email'], $assunto, nl2br(htmlspecialchars($corpo))) ? $enviados++ : $falhas++;
+        }
+
+        auditLog('newsletter_enviar', 'newsletter', null, null, ['assunto' => $assunto, 'enviados' => $enviados]);
+        redirect(BASE_URL . '/painel/newsletter?enviados=' . $enviados . '&falhas=' . $falhas);
+    }
+
+    // restock
+
+    // lista de pedidos de reabastecimento com paginação e filtro por estado
+    public function restock(): void {
+        $this->checkAccess();
+        $db     = $this->db();
+        $statusValidos = ['', 'pendente', 'aprovado', 'recebido', 'cancelado'];
+        $status = in_array($_GET['status'] ?? '', $statusValidos) ? ($_GET['status'] ?? '') : '';
+        $p      = max(1, (int)($_GET['p'] ?? 1));
+        $limit  = 20;
+
+        $where  = $status ? 'WHERE rp.status = ?' : '';
+        $params = $status ? [$status] : [];
+
+        $countSt = $db->prepare("SELECT COUNT(*) FROM restock_pedidos rp $where");
+        $countSt->execute($params);
+        $total        = (int)$countSt->fetchColumn();
+        $totalPaginas = (int)ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $pedidos = $db->prepare(
+            "SELECT rp.*, p.titulo, p.stock AS stock_atual
+             FROM restock_pedidos rp
+             JOIN produtos p ON p.id = rp.produto_id
+             $where
+             ORDER BY rp.criado_em DESC
+             LIMIT $limit OFFSET $offset"
+        );
+        $pedidos->execute($params);
+        $pedidos = $pedidos->fetchAll();
+
+        $this->render('restock/index', compact('pedidos', 'total', 'totalPaginas', 'p', 'status'));
+    }
+
+    // formulário para criar novo pedido de restock
+    public function criarRestockForm(): void {
+        $this->checkAccess();
+        $db      = $this->db();
+        $produtos = $db->query(
+            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE ativo=1 ORDER BY titulo"
+        )->fetchAll();
+        $errors  = [];
+        $this->render('restock/form', compact('produtos', 'errors'));
+    }
+
+    // guarda um novo pedido de restock submetido pelo formulário
+    public function guardarRestock(): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $produtoId          = (int)($_POST['produto_id'] ?? 0);
+        $qtPedida           = (int)($_POST['qt_pedida'] ?? 0);
+        $precoUnitario      = (float)($_POST['preco_unitario'] ?? 0);
+        $fornecedor         = trim($_POST['fornecedor'] ?? '');
+        $dataEntregaEstimada = trim($_POST['data_entrega_estimada'] ?? '');
+
+        if (!$produtoId) $errors[] = 'Selecciona um produto.';
+        if ($qtPedida < 1) $errors[] = 'A quantidade tem de ser pelo menos 1.';
+
+        if ($errors) {
+            $produtos = $db->query(
+                "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE ativo=1 ORDER BY titulo"
+            )->fetchAll();
+            $this->render('restock/form', compact('produtos', 'errors'));
+            return;
+        }
+
+        $total = ($precoUnitario > 0) ? round($qtPedida * $precoUnitario, 2) : null;
+
+        $db->prepare(
+            "INSERT INTO restock_pedidos (produto_id, qt_pedida, preco_unitario, total, fornecedor, data_entrega_estimada, status, criado_por)
+             VALUES (?, ?, ?, ?, ?, ?, 'pendente', ?)"
+        )->execute([
+            $produtoId,
+            $qtPedida,
+            $precoUnitario ?: null,
+            $total,
+            $fornecedor ?: null,
+            $dataEntregaEstimada ?: null,
+            currentUserId(),
+        ]);
+
+        auditLog('restock_criar', 'restock_pedidos', (int)$db->lastInsertId());
+        redirect(BASE_URL . '/painel/restock?saved=1');
+    }
+
+    // gerente aprova um pedido pendente
+    public function aprovarRestock(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+
+        $db->prepare(
+            "UPDATE restock_pedidos SET status='aprovado', aprovado_por=?, aprovado_em=NOW() WHERE id=? AND status='pendente'"
+        )->execute([currentUserId(), $id]);
+
+        auditLog('restock_aprovar', 'restock_pedidos', $id);
+        redirect(BASE_URL . '/painel/restock');
+    }
+
+    // armazém marca como recebido — incrementa o stock do produto automaticamente
+    public function receberRestock(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+
+        // lê o pedido para saber a quantidade e o produto
+        $pedido = $db->prepare("SELECT * FROM restock_pedidos WHERE id=? AND status='aprovado' LIMIT 1");
+        $pedido->execute([$id]);
+        $pedido = $pedido->fetch();
+
+        if (!$pedido) {
+            redirect(BASE_URL . '/painel/restock');
+            return;
+        }
+
+        // marca como recebido e actualiza o stock do produto numa transacção
+        $db->beginTransaction();
+        $db->prepare(
+            "UPDATE restock_pedidos SET status='recebido', recebido_em=NOW() WHERE id=?"
+        )->execute([$id]);
+        $db->prepare(
+            "UPDATE produtos SET stock = stock + ? WHERE id=?"
+        )->execute([$pedido['qt_pedida'], $pedido['produto_id']]);
+        $db->commit();
+
+        auditLog('restock_receber', 'restock_pedidos', $id);
+        redirect(BASE_URL . '/painel/restock');
+    }
+
+    // cancela um pedido pendente
+    public function cancelarRestock(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+
+        $db->prepare(
+            "UPDATE restock_pedidos SET status='cancelado' WHERE id=? AND status='pendente'"
+        )->execute([$id]);
+
+        auditLog('restock_cancelar', 'restock_pedidos', $id);
+        redirect(BASE_URL . '/painel/restock');
+    }
+
+    // social media
+
+    // lista de posts sociais com paginação e filtro por plataforma
+    public function socialPosts(): void {
+        $this->checkAccess();
+        $db         = $this->db();
+        $plataformasValidas = ['', 'instagram', 'tiktok', 'x', 'facebook'];
+        $plataforma = in_array($_GET['plataforma'] ?? '', $plataformasValidas) ? ($_GET['plataforma'] ?? '') : '';
+        $p          = max(1, (int)($_GET['p'] ?? 1));
+        $limit      = 20;
+
+        $where  = $plataforma ? 'WHERE sp.plataforma = ?' : '';
+        $params = $plataforma ? [$plataforma] : [];
+
+        $countSt = $db->prepare("SELECT COUNT(*) FROM social_posts sp $where");
+        $countSt->execute($params);
+        $total        = (int)$countSt->fetchColumn();
+        $totalPaginas = (int)ceil($total / $limit);
+        $offset       = ($p - 1) * $limit;
+
+        $posts = $db->prepare(
+            "SELECT sp.*, u.nome AS criado_por
+             FROM social_posts sp
+             LEFT JOIN utilizadores u ON u.id = sp.user_id
+             $where
+             ORDER BY sp.created_at DESC
+             LIMIT $limit OFFSET $offset"
+        );
+        $posts->execute();
+        $posts = $posts->fetchAll();
+
+        $this->render('social/index', compact('posts', 'total', 'totalPaginas', 'p', 'plataforma'));
+    }
+
+    // formulário para criar post social
+    public function criarSocialForm(): void {
+        $this->checkAccess();
+        $post   = null;
+        $errors = [];
+        $this->render('social/form', compact('post', 'errors'));
+    }
+
+    // formulário para editar post social existente
+    public function editarSocialForm(int $id): void {
+        $this->checkAccess();
+        $post = $this->db()->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
+        $post->execute([$id]);
+        $post   = $post->fetch() ?: null;
+        $errors = [];
+        if (!$post) { redirect(BASE_URL . '/painel/social'); return; }
+        $this->render('social/form', compact('post', 'errors'));
+    }
+
+    // guarda um post social (criação ou edição)
+    public function guardarSocial(?int $id = null): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $plataforma      = trim($_POST['plataforma'] ?? '');
+        $status          = trim($_POST['status'] ?? 'rascunho');
+        $titulo          = trim($_POST['titulo'] ?? '');
+        $legenda         = trim($_POST['legenda'] ?? '');
+        $urlPost         = trim($_POST['url_post'] ?? '');
+        $dataPublicacao  = trim($_POST['data_publicacao'] ?? '');
+
+        $plataformasValidas = ['instagram', 'tiktok', 'x', 'facebook'];
+        $statusValidos      = ['rascunho', 'programado', 'publicado'];
+
+        if (!in_array($plataforma, $plataformasValidas)) $errors[] = 'Plataforma inválida.';
+        if (!in_array($status, $statusValidos))           $errors[] = 'Estado inválido.';
+        if (!$titulo)                                     $errors[] = 'O título é obrigatório.';
+        if (!$legenda)                                    $errors[] = 'A legenda é obrigatória.';
+        if ($status === 'programado' && !$dataPublicacao) $errors[] = 'Data de publicação obrigatória para posts programados.';
+
+        // upload da imagem se enviada
+        $imagem = null;
+        if (!empty($_FILES['imagem']['name'])) {
+            require_once BASE_PATH . '/includes/upload.php';
+            $uploadErr = null;
+            $imagem    = handleUpload('imagem', 'social', $uploadErr);
+            if ($uploadErr) $errors[] = $uploadErr;
+        }
+
+        if ($errors) {
+            // re-renderiza com os erros
+            $post = $id ? ($db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1")->execute([$id]) ? null : null) : null;
+            if ($id) {
+                $st = $db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
+                $st->execute([$id]);
+                $post = $st->fetch() ?: null;
+            }
+            $this->render('social/form', compact('post', 'errors'));
+            return;
+        }
+
+        if ($id) {
+            // edição — só actualiza imagem se foi enviada nova
+            $imgSql   = $imagem ? ', imagem=?' : '';
+            $imgParam = $imagem ? [$imagem] : [];
+            $params   = array_merge([$plataforma, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null], $imgParam, [$id]);
+            $db->prepare(
+                "UPDATE social_posts SET plataforma=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?$imgSql WHERE id=?"
+            )->execute($params);
+            auditLog('social_editar', 'social_posts', $id);
+        } else {
+            $db->prepare(
+                "INSERT INTO social_posts (plataforma,status,titulo,legenda,url_post,data_publicacao,imagem,user_id)
+                 VALUES (?,?,?,?,?,?,?,?)"
+            )->execute([
+                $plataforma, $status, $titulo, $legenda,
+                $urlPost ?: null, $dataPublicacao ?: null,
+                $imagem, currentUserId(),
+            ]);
+            auditLog('social_criar', 'social_posts', (int)$db->lastInsertId());
+        }
+
+        redirect(BASE_URL . '/painel/social?saved=1');
+    }
+
+    // elimina um post social
+    public function eliminarSocial(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        $db = $this->db();
+
+        $db->prepare("DELETE FROM social_posts WHERE id=?")->execute([$id]);
+
+        auditLog('social_eliminar', 'social_posts', $id);
+        redirect(BASE_URL . '/painel/social');
+    }
+}

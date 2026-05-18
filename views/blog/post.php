@@ -1,0 +1,104 @@
+<?php
+// ============================================================
+// blog/post.php — artigo individual do blog
+// variáveis vindas do BlogController::post():
+//   $post       — row do post (titulo, slug, conteudo HTML, imagem_destaque, etc.)
+//   $relacionados — array de posts da mesma categoria para a sidebar
+// ============================================================
+require BASE_PATH . '/views/layouts/header.php'; ?>
+
+<div class="container-xxl py-4 px-3 px-lg-4">
+  <div class="row g-4">
+
+    <!-- conteúdo do artigo -->
+    <div class="col-12 col-lg-8">
+
+      <!-- breadcrumb -->
+      <nav style="font-size:.85rem;margin-bottom:1.5rem;">
+        <a href="<?= BASE_URL ?>">Home</a> &rsaquo;
+        <a href="<?= BASE_URL ?>/blog">Blog</a> &rsaquo;
+        <span class="text-muted"><?= htmlspecialchars($post['titulo']) ?></span>
+      </nav>
+
+      <!-- imagem de destaque do artigo -->
+      <?php if ($post['imagem_destaque']): ?>
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;aspect-ratio:16/7;">
+        <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($post['imagem_destaque']) ?>"
+             alt="<?= htmlspecialchars($post['titulo']) ?>"
+             style="width:100%;height:100%;object-fit:cover;">
+      </div>
+      <?php endif; ?>
+
+      <!-- meta: categoria, data, autor -->
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <?php if ($post['cat_nome']): ?>
+        <span class="hx-badge hx-badge-accent"><?= htmlspecialchars($post['cat_nome']) ?></span>
+        <?php endif; ?>
+        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-calendar3"></i> <?= date('d \d\e F \d\e Y', strtotime($post['published_at'])) ?></span>
+        <?php if ($post['autor_nome']): ?>
+        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-person-circle"></i> <?= htmlspecialchars($post['autor_nome']) ?></span>
+        <?php endif; ?>
+      </div>
+
+      <h1 style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2;margin-bottom:1.5rem;">
+        <?= htmlspecialchars($post['titulo']) ?>
+      </h1>
+
+      <!-- conteúdo HTML do artigo — foi sanitizado no insert pelo painel admin -->
+      <div class="hx-blog-content" style="line-height:1.8;font-size:1rem;">
+        <?= $post['conteudo'] /* HTML sanitizado na inserção via PainelController */ ?>
+      </div>
+
+      <div class="hx-divider my-4"></div>
+
+      <!-- botões de partilha nas redes sociais -->
+      <div class="d-flex align-items-center gap-3">
+        <span class="text-muted" style="font-size:.85rem;">Partilhar:</span>
+        <a href="https://twitter.com/intent/tweet?url=<?= urlencode(BASE_URL.'/blog/'.$post['slug']) ?>&text=<?= urlencode($post['titulo']) ?>" target="_blank" rel="noopener" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;font-size:.85rem;"><i class="bi bi-twitter-x"></i></a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=<?= urlencode(BASE_URL.'/blog/'.$post['slug']) ?>" target="_blank" rel="noopener" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;font-size:.85rem;"><i class="bi bi-facebook"></i></a>
+        <a href="https://wa.me/?text=<?= urlencode($post['titulo'].' '.BASE_URL.'/blog/'.$post['slug']) ?>" target="_blank" rel="noopener" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;font-size:.85rem;"><i class="bi bi-whatsapp"></i></a>
+      </div>
+    </div>
+
+    <!-- sidebar: artigos relacionados -->
+    <div class="col-12 col-lg-4">
+      <?php if (!empty($relacionados)): ?>
+      <div class="hx-card p-4">
+        <h5 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Artigos relacionados</h5>
+        <?php foreach ($relacionados as $r): ?>
+        <div class="d-flex gap-3 mb-4">
+          <?php if ($r['imagem_destaque']): ?>
+          <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($r['imagem_destaque']) ?>"
+               alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;">
+          <?php else: ?>
+          <div style="width:64px;height:64px;background:var(--surface2);border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-image" style="color:var(--text-dim);font-size:1.4rem;"></i>
+          </div>
+          <?php endif; ?>
+          <div>
+            <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($r['slug']) ?>" style="font-weight:600;font-size:.85rem;line-height:1.4;"><?= htmlspecialchars($r['titulo']) ?></a>
+            <p class="text-muted mb-0" style="font-size:.75rem;"><?= date('d/m/Y', strtotime($r['published_at'])) ?></p>
+          </div>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+    </div>
+  </div>
+</div>
+
+<!-- estilos para o conteúdo HTML do artigo — tipografia do blog -->
+<style>
+.hx-blog-content h2,.hx-blog-content h3{font-family:'Rajdhani',sans-serif;font-weight:700;margin-top:2rem;margin-bottom:.8rem;}
+.hx-blog-content p{margin-bottom:1.2rem;}
+.hx-blog-content img{max-width:100%;border-radius:8px;margin:1rem 0;}
+.hx-blog-content ul,.hx-blog-content ol{padding-left:1.5rem;margin-bottom:1.2rem;}
+.hx-blog-content li{margin-bottom:.4rem;}
+.hx-blog-content blockquote{border-left:3px solid var(--accent);padding:.8rem 1.2rem;margin:1.5rem 0;background:var(--surface2);border-radius:0 8px 8px 0;font-style:italic;}
+.hx-blog-content pre{background:var(--surface2);border-radius:8px;padding:1rem;overflow-x:auto;font-size:.85rem;margin:1.2rem 0;}
+.hx-blog-content code{background:var(--surface2);padding:.1rem .4rem;border-radius:4px;font-size:.85rem;}
+.hx-blog-content pre code{background:none;padding:0;}
+.hx-blog-content a{color:var(--accent);}
+</style>
+
+<?php require BASE_PATH . '/views/layouts/footer.php'; ?>

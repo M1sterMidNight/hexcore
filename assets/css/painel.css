@@ -1,0 +1,302 @@
+/* painel.css — estilos exclusivos do backoffice
+   reutiliza as variáveis CSS do style.css (--bg, --accent, etc.)
+   carregado só nas páginas dentro de /painel — não afecta o site público */
+
+/* Layout principal — sidebar fixa à esquerda + área de conteúdo à direita */
+.pnl-wrapper {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* Sidebar com scroll próprio para não afectar o conteúdo principal */
+.pnl-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 200;
+  /* transition para o slide-in mobile */
+  transition: transform .25s ease;
+}
+
+/* pnl-main ocupa o espaço restante depois da sidebar de 240px */
+.pnl-main {
+  flex: 1;
+  margin-left: 240px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Cabeçalho da sidebar com o logo */
+.pnl-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.pnl-logo {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: .05em;
+}
+
+/* span é a parte colorida do logo — "HX" branco + "CORE" accent */
+.pnl-logo span { color: var(--accent); }
+
+.pnl-sidebar-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: .2rem;
+}
+
+/* Bloco com avatar e nome do utilizador logado */
+.pnl-user-info {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Avatar com as iniciais do nome — gerado em PHP no header.php */
+.pnl-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: .9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pnl-user-name { font-weight: 600; font-size: .85rem; margin: 0; }
+.pnl-user-role { font-size: .75rem; color: var(--text-dim); margin: 0; }
+
+/* Navegação da sidebar */
+.pnl-nav {
+  padding: .75rem .75rem;
+  flex: 1;
+}
+
+/* Labels de secção — ex: "Vendas", "Armazém" — texto muito pequeno em maiúsculas */
+.pnl-nav-label {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: .65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--text-dim);
+  margin: 1rem 0 .3rem .5rem;
+}
+
+.pnl-nav-item {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .75rem;
+  border-radius: 7px;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: .88rem;
+  font-weight: 500;
+  transition: background .15s, color .15s;
+  margin-bottom: 1px;
+}
+
+.pnl-nav-item:hover { background: var(--surface2); color: var(--text); }
+/* item activo usa um fundo accent semi-transparente — efeito subtil */
+.pnl-nav-item.active { background: rgba(0,229,255,.12); color: var(--accent); }
+[data-theme="light"] .pnl-nav-item.active { background: rgba(0,102,204,.1); color: var(--accent); }
+
+/* Topbar sticky — fica no topo do conteúdo ao fazer scroll */
+.pnl-topbar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.pnl-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+/* pnl-menu-btn só aparece em mobile (abaixo de 991px) */
+.pnl-menu-btn { display: none; }
+
+/* Badges de alerta na topbar — stock baixo e tickets abertos */
+.pnl-topbar-badge {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .85rem;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: .3rem .5rem;
+  border-radius: 6px;
+  transition: background .15s;
+}
+
+.pnl-topbar-badge:hover { background: var(--surface2); }
+.pnl-topbar-badge span { font-size: .75rem; font-weight: 700; color: var(--text); }
+
+/* Área de conteúdo das páginas do painel */
+.pnl-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.pnl-page-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 800;
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+/* Cards do painel — sem o hover transform das hx-card públicas, mais neutros */
+.pnl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pnl-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .9rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.pnl-card-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0;
+}
+
+/* Stat cards do dashboard — ícone + label + valor */
+.pnl-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+}
+
+/* Quadrado com fundo colorido semi-transparente para o ícone do KPI */
+.pnl-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.pnl-stat-label {
+  font-size: .75rem;
+  color: var(--text-dim);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.pnl-stat-value {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: 1.4rem;
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* Items de alerta rápido no dashboard — links com ícone + texto + seta */
+.pnl-alert-item {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .6rem .8rem;
+  border-radius: 8px;
+  font-size: .88rem;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  transition: border-color .15s;
+}
+
+.pnl-alert-item:hover { border-color: var(--accent); color: var(--text); }
+/* quando há stock baixo o item fica com borda avermelhada */
+.pnl-alert-item.danger { border-color: rgba(255,107,107,.4); }
+.pnl-alert-item.danger i:first-child { color: #ff6b6b; }
+
+/* Linha vermelha subtil nas tabelas para indicar stock em alerta */
+.pnl-row-danger td { background: rgba(255,107,107,.04); }
+/* valor do stock em negrito; classe danger fica vermelho */
+.pnl-stock-val { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+.pnl-stock-val.danger { color: #ff6b6b; }
+
+/* Responsividade — abaixo de 991px a sidebar é um drawer escondido */
+@media (max-width: 991px) {
+  /* sidebar começa fora do ecrã à esquerda */
+  .pnl-sidebar {
+    transform: translateX(-100%);
+  }
+  /* ao adicionar .open (pelo painel.js) desliza para dentro */
+  .pnl-sidebar.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0,0,0,.4);
+  }
+  /* sem a sidebar fixa, o main ocupa a largura toda */
+  .pnl-main {
+    margin-left: 0;
+  }
+  .pnl-menu-btn { display: flex; }
+  .pnl-content { padding: 1rem; }
+}
+
+/* Overlay escuro por cima do conteúdo quando a sidebar mobile está aberta
+   criado dinamicamente pelo painel.js e removido ao fechar */
+.pnl-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 199;
+}
+
+.pnl-overlay.show { display: block; }
