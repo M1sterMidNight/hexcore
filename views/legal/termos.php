@@ -44,7 +44,7 @@
 
     <section>
       <h5 style="font-family:'Rajdhani',sans-serif;color:var(--accent);">8. Lei Aplicável</h5>
-      <p>Os presentes Termos e Condições regem-se pela legislação portuguesa em vigor.</p>
+      <p>Os presentes Termos e Condições regem-se pela legislação portuguesa em vigor. Qualquer litígio será submetido aos tribunais competentes da comarca de Aveiro, sem prejuízo do disposto na legislação de defesa do consumidor.</p>
     </section>
 
     <div style="padding:.75rem 1rem;background:rgba(0,229,255,.06);border-left:3px solid var(--accent);border-radius:4px;font-size:.82rem;color:var(--text-muted);">
