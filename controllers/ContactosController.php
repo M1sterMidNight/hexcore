@@ -32,7 +32,7 @@ class ContactosController {
         $db = getDB();
         $db->prepare(
             'INSERT INTO emails_log (destinatario, assunto, template, status) VALUES (?, ?, "contacto", "enviado")'
-        )->execute(['contacto@hexcore.pt', $assunto]);
+        )->execute([MAIL_FROM, $assunto]);
 
         $success   = true;
         $pageTitle = 'Contactos';

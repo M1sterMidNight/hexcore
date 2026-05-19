@@ -40,16 +40,28 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <input type="text" name="morada" class="hx-input" value="<?= htmlspecialchars($userData['morada'] ?? '') ?>">
               </div>
             </div>
+            <div class="col-5">
+              <div class="hx-form-group">
+                <label class="hx-label">Código Postal</label>
+                <input type="text" name="codigo_postal" class="hx-input" value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>" placeholder="0000-000">
+              </div>
+            </div>
             <div class="col-7">
               <div class="hx-form-group">
                 <label class="hx-label">Cidade</label>
                 <input type="text" name="cidade" class="hx-input" value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>">
               </div>
             </div>
-            <div class="col-5">
+            <div class="col-6">
               <div class="hx-form-group">
                 <label class="hx-label">País</label>
                 <input type="text" name="pais" class="hx-input" value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hx-form-group">
+                <label class="hx-label">NIF</label>
+                <input type="text" name="nif" class="hx-input" value="<?= htmlspecialchars($userData['nif'] ?? '') ?>" placeholder="000000000" maxlength="9">
               </div>
             </div>
             <div class="col-12">

@@ -948,3 +948,19 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
   height: 14px;
   flex-shrink: 0;
 }
+
+/* Checkout — opções de entrega */
+.hx-entrega-option {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.hx-entrega-option:hover { border-color: var(--accent); background: rgba(0,229,255,.04); }
+.hx-entrega-option input[type="radio"] { margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; }
+.hx-entrega-option:has(input:checked) { border-color: var(--accent); background: rgba(0,229,255,.07); }
+.hx-entrega-content { flex: 1; min-width: 0; }

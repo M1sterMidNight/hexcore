@@ -9,18 +9,19 @@ class CheckoutController {
 
     // página de checkout — mostra resumo + formulário de morada
     public function index(): void {
-        requireLogin(); // checkout requer conta
+        requireLogin();
         $db    = getDB();
         $items = $this->getCartItems($db);
 
-        if (empty($items)) redirect('/carrinho'); // carrinho vazio → volta para trás
+        if (empty($items)) redirect('/carrinho');
 
-        $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto = (float)($_SESSION['checkout_desconto'] ?? 0);
-        $total    = max(0, $subtotal - $desconto);
-        $user     = currentUser();
+        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
+        $afterDiscount = max(0, $subtotal - $desconto);
+        $portes        = $afterDiscount < PORTES_GRATIS_ACIMA ? PORTES_VALOR : 0.0;
+        $total         = $afterDiscount + $portes;
+        $user          = currentUser();
 
-        // pré-preencho a morada com o que o utilizador tem no perfil
         $userData = $db->prepare('SELECT * FROM utilizadores WHERE id = ? LIMIT 1');
         $userData->execute([$user['id']]);
         $userData = $userData->fetch();
@@ -41,29 +42,36 @@ class CheckoutController {
         $items = $this->getCartItems($db);
         if (empty($items)) redirect('/carrinho');
 
+        $tipoEntrega = in_array($_POST['tipo_entrega'] ?? '', ['envio','levantamento'])
+                       ? $_POST['tipo_entrega'] : 'envio';
         $morada   = trim($_POST['morada']   ?? '');
         $cidade   = trim($_POST['cidade']   ?? '');
         $pais     = trim($_POST['pais']     ?? 'Portugal');
         $contacto = trim($_POST['contacto'] ?? '');
         $notas    = trim($_POST['notas']    ?? '');
 
-        if (empty($morada) || empty($cidade)) {
+        if ($tipoEntrega === 'envio' && (empty($morada) || empty($cidade))) {
             setFlash('error', 'Preenche a morada e a cidade antes de continuar.');
             redirect('/checkout');
         }
 
-        $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto = (float)($_SESSION['checkout_desconto'] ?? 0);
-        $total    = max(0.01, $subtotal - $desconto); // mínimo 0.01€ para o PayPal aceitar
-        $codigo   = $_SESSION['checkout_codigo'] ?? null;
+        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
+        $afterDiscount = max(0, $subtotal - $desconto);
+        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $total         = max(0.01, $afterDiscount + $portes);
+        $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
         // crio a encomenda como "pendente" — só passa a "pago" quando o PayPal confirmar
         $db->prepare(
-            'INSERT INTO encomendas (user_id, subtotal, desconto, total, codigo_desconto,
-             status, morada_entrega, cidade, pais, contacto, notas)
-             VALUES (?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?)'
-        )->execute([currentUserId(), $subtotal, $desconto, $total, $codigo,
-                    $morada, $cidade, $pais, $contacto ?: null, $notas ?: null]);
+            'INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto,
+             status, tipo_entrega, morada_entrega, cidade, pais, contacto, notas)
+             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?)'
+        )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
+                    $tipoEntrega,
+                    $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                    $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
+                    $pais, $contacto ?: null, $notas ?: null]);
 
         $encId = (int)$db->lastInsertId();
 
@@ -110,6 +118,9 @@ class CheckoutController {
 
         if ($desconto > 0) {
             $fields["discount_amount_cart"] = number_format($desconto, 2, '.', '');
+        }
+        if ($portes > 0) {
+            $fields["shipping_1"] = number_format($portes, 2, '.', '');
         }
 
         // form que se submete automaticamente por JavaScript

@@ -76,7 +76,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             <div>
               <p class="hx-label mb-0">Email</p>
-              <a href="mailto:suporte@hexcore.pt" style="font-size:.9rem;">suporte@hexcore.pt</a>
+              <a href="mailto:<?= MAIL_FROM ?>" style="font-size:.9rem;"><?= MAIL_FROM ?></a>
             </div>
           </div>
           <div class="d-flex gap-3 align-items-start">

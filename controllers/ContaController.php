@@ -259,11 +259,13 @@ class ContaController {
         requireLogin();
         if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
 
-        $nome     = trim($_POST['nome']     ?? '');
-        $cidade   = trim($_POST['cidade']   ?? '');
-        $morada   = trim($_POST['morada']   ?? '');
-        $pais     = trim($_POST['pais']     ?? 'Portugal');
-        $contacto = trim($_POST['contacto'] ?? '');
+        $nome         = trim($_POST['nome']          ?? '');
+        $cidade       = trim($_POST['cidade']        ?? '');
+        $morada       = trim($_POST['morada']        ?? '');
+        $pais         = trim($_POST['pais']          ?? 'Portugal');
+        $contacto     = trim($_POST['contacto']      ?? '');
+        $nif          = preg_replace('/\D/', '', $_POST['nif'] ?? '');
+        $codigoPostal = trim($_POST['codigo_postal'] ?? '');
 
         if (strlen($nome) < 2) {
             setFlash('error', 'Nome inválido.');
@@ -280,8 +282,8 @@ class ContaController {
             if ($upload['success']) $imagem = $upload['filename'];
         }
 
-        $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, imagem=? WHERE id=?')
-           ->execute([$nome, $cidade, $morada, $pais, $contacto ?: null, $imagem, currentUserId()]);
+        $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, nif=?, codigo_postal=?, imagem=? WHERE id=?')
+           ->execute([$nome, $cidade, $morada, $pais, $contacto ?: null, $nif ?: null, $codigoPostal ?: null, $imagem, currentUserId()]);
 
         $_SESSION['user']['nome']   = $nome;
         $_SESSION['user']['imagem'] = $imagem;

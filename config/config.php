@@ -58,6 +58,12 @@ define('MAIL_SMTP_PASS', _env('SECRET_MAIL_SMTP_PASS', 'MAIL_SMTP_PASS', ''));
 // quantos produtos mostrar por página na loja
 define('ITEMS_PER_PAGE', 12);
 
+// portes de envio
+define('PORTES_VALOR',        3.99);   // valor cobrado abaixo do mínimo
+define('PORTES_GRATIS_ACIMA', 150.00); // envio grátis acima deste valor
+define('LOJA_MORADA',         'Rua da Tecnologia, 42, 3810-000 Aveiro');
+define('IVA_TAXA',            0.23);   // 23% — já incluído no preço
+
 // roles do sistema — por esta ordem de acesso crescente
 // cliente < trabalhador < gerente < admin
 define('ROLE_CLIENTE',     'cliente');
