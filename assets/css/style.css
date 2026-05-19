@@ -923,3 +923,28 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 @media (max-width: 480px) {
   .hx-slider { height: 220px; }
 }
+
+/* Filtros da loja */
+.hx-filter-toggle {
+  background: none;
+  border: none;
+  padding: .35rem 0;
+  cursor: pointer;
+  color: var(--text-base);
+  width: 100%;
+}
+.hx-filter-toggle:hover .hx-label { color: var(--accent); }
+
+.hx-check-label {
+  cursor: pointer;
+  padding: .15rem .1rem;
+  border-radius: 4px;
+  transition: background .15s;
+}
+.hx-check-label:hover { background: var(--surface-2); }
+.hx-check-label input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}

@@ -1,86 +1,52 @@
 'use strict';
-// loja.js — comportamentos específicos da página /loja
-// carregado só nesta página via $extraJs[] no LojaController
-// complementa o main.js sem duplicar nada
 
-// sidebar de filtros mobile — toggle ao clicar no botão "Filtros"
-// o botão usa onclick="...classList.toggle('d-none')" inline
-// aqui só tratamos do close ao aplicar os filtros em mobile
+// Accordion de filtros — abre/fecha cada secção
+(function initFilterAccordion() {
+  document.querySelectorAll('.hx-filter-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id    = btn.dataset.target;
+      const panel = document.getElementById(id);
+      const icon  = document.getElementById('icon-' + id);
+      if (!panel) return;
+      const open = panel.style.display !== 'none';
+      panel.style.display = open ? 'none' : 'block';
+      if (icon) icon.className = open ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+    });
+  });
+})();
+
+// Mobile: fecha a sidebar ao aplicar filtros
 (function initMobileFilters() {
-  const form = document.getElementById('filter-form');
-  if (!form) return;
-
-  // ao submeter o form em mobile fecha a sidebar para dar espaço ao grid
-  form.addEventListener('submit', () => {
-    const sidebar = document.getElementById('mobile-filters');
-    sidebar?.classList.add('d-none');
+  document.getElementById('filter-form')?.addEventListener('submit', () => {
+    document.getElementById('mobile-filters')?.classList.add('d-none');
   });
 })();
 
-// filtros que submetem o form automaticamente ao mudar valor
-// categoria, promo e destaque mudam a listagem sem precisar de clicar "Aplicar"
-(function initAutoSubmitFilters() {
-  const form = document.getElementById('filter-form');
-  if (!form) return;
-
-  // checkboxes de promoção e destaque submetem logo ao clicar
-  form.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-    cb.addEventListener('change', () => form.submit());
-  });
-
-  // ordenação também submete imediatamente ao seleccionar
-  const sortSelect = form.querySelector('select[name="sort"]');
-  sortSelect?.addEventListener('change', () => form.submit());
-})();
-
-// contagem de resultados activos no botão de filtros mobile
-// ex: "Filtros (2)" quando há 2 filtros activos
+// Badge no botão de filtros mobile — mostra quantos filtros estão ativos
 (function updateFilterBadge() {
-  const params    = new URLSearchParams(window.location.search);
-  const active    = ['cat', 'pmin', 'pmax', 'promo', 'destaque'].filter(k => params.has(k) && params.get(k));
-  const filterBtn = document.querySelector('.btn-hex[onclick*="mobile-filters"]');
-  if (!filterBtn) return;
+  const params  = new URLSearchParams(window.location.search);
+  const marcas  = params.getAll('marca[]').length  || params.getAll('marca%5B%5D').length;
+  const disps   = params.getAll('disp[]').length   || params.getAll('disp%5B%5D').length;
+  const outros  = ['pmin','pmax','promo','destaque'].filter(k => params.has(k) && params.get(k)).length;
+  const total   = (marcas > 0 ? 1 : 0) + (disps > 0 ? 1 : 0) + outros;
 
-  if (active.length) {
-    filterBtn.innerHTML = `<i class="bi bi-funnel-fill"></i> Filtros (${active.length})`;
-    filterBtn.style.color = 'var(--accent)';
-  }
+  const btn = document.querySelector('.btn-hex[onclick*="mobile-filters"]');
+  if (!btn || !total) return;
+  btn.innerHTML = `<i class="bi bi-funnel-fill"></i> Filtros (${total})`;
+  btn.style.color = 'var(--accent)';
 })();
 
-// lazy load progressivo das imagens do grid de produtos
-// IntersectionObserver — troca data-src por src quando o card entra no viewport
+// Lazy load de imagens do grid de produtos
 (function initLazyImages() {
   const imgs = document.querySelectorAll('#products-grid img[data-src]');
   if (!imgs.length) return;
-
   const obs = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (!e.isIntersecting) return;
-      const img = e.target;
-      img.src = img.dataset.src;
-      img.removeAttribute('data-src');
-      obs.unobserve(img);
+      e.target.src = e.target.dataset.src;
+      e.target.removeAttribute('data-src');
+      obs.unobserve(e.target);
     });
-  }, { rootMargin: '100px' }); // começa a carregar 100px antes de ser visível
-
+  }, { rootMargin: '100px' });
   imgs.forEach(img => obs.observe(img));
-})();
-
-// URL live update — actualiza o URL sem recarregar ao mudar o preço
-// assim o utilizador pode copiar o link com o filtro de preço já activo
-(function initPriceInputs() {
-  const form  = document.getElementById('filter-form');
-  const pmin  = form?.querySelector('input[name="pmin"]');
-  const pmax  = form?.querySelector('input[name="pmax"]');
-  if (!pmin || !pmax) return;
-
-  // debounce para não submeter a cada tecla
-  let timer;
-  const debounced = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => form.submit(), 600); // espera 600ms depois da última tecla
-  };
-
-  pmin.addEventListener('input', debounced);
-  pmax.addEventListener('input', debounced);
 })();
