@@ -78,6 +78,10 @@
 
     <div class="hx-footer-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
       <span>&copy; <?= date('Y') ?> HEXCORE — Projeto Escolar CNW</span>
+      <span class="d-flex gap-3">
+        <a href="<?= BASE_URL ?>/termos" style="font-size:.8rem;color:var(--text-dim);">Termos e Condições</a>
+        <a href="<?= BASE_URL ?>/privacidade" style="font-size:.8rem;color:var(--text-dim);">Privacidade</a>
+      </span>
       <span>Feito com <i class="bi bi-heart-fill" style="color:var(--danger)"></i> em Aveiro</span>
     </div>
   </div>
