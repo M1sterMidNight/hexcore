@@ -77,15 +77,58 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </label>
           </div>
 
+          <!-- Filtro por marca -->
+          <?php if (!empty($marcasDB)): ?>
+          <div class="hx-divider my-3"></div>
+          <div class="mb-3">
+            <p class="hx-label">Marca</p>
+            <div style="max-height:160px;overflow-y:auto;" class="d-flex flex-column gap-1">
+              <?php foreach ($marcasDB as $m): ?>
+              <label class="d-flex align-items-center gap-2 cursor-pointer" style="font-size:.85rem;">
+                <input type="checkbox" name="marca[]" value="<?= htmlspecialchars($m) ?>"
+                       <?= in_array($m, $marcasFiltro) ? 'checked' : '' ?>>
+                <?= htmlspecialchars($m) ?>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </div>
+          <?php endif; ?>
+
+          <div class="hx-divider my-3"></div>
+
+          <!-- Filtro por disponibilidade -->
+          <div class="mb-3">
+            <p class="hx-label">Disponibilidade</p>
+            <?php $dispOpcoes = [
+              'em_stock'      => 'Em stock',
+              '3_5_dias'      => '3-5 dias úteis',
+              'por_encomenda' => 'Por encomenda',
+              'em_transito'   => 'Em trânsito',
+              'esgotado'      => 'Esgotado',
+            ]; ?>
+            <div class="d-flex flex-column gap-1">
+              <?php foreach ($dispOpcoes as $val => $label): ?>
+              <label class="d-flex align-items-center gap-2 cursor-pointer" style="font-size:.85rem;">
+                <input type="checkbox" name="disp[]" value="<?= $val ?>"
+                       <?= in_array($val, $dispFiltro) ? 'checked' : '' ?>>
+                <?= $label ?>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </div>
+
+          <div class="hx-divider my-3"></div>
+
           <!-- Ordenação — as chaves aqui têm de bater com o $orderMap do LojaController -->
           <div class="mb-3">
             <p class="hx-label">Ordenar por</p>
             <select name="sort" class="hx-input" style="height:36px;font-size:.85rem;">
-              <option value="novidade"   <?= $sort==='novidade'   ?'selected':''?>>Mais recentes</option>
-              <option value="preco_asc"  <?= $sort==='preco_asc'  ?'selected':''?>>Preço: menor</option>
-              <option value="preco_desc" <?= $sort==='preco_desc' ?'selected':''?>>Preço: maior</option>
-              <option value="avaliacao"  <?= $sort==='avaliacao'  ?'selected':''?>>Melhor avaliação</option>
-              <option value="nome"       <?= $sort==='nome'       ?'selected':''?>>Nome A-Z</option>
+              <option value="novidade"      <?= $sort==='novidade'      ?'selected':''?>>Mais recentes</option>
+              <option value="mais_vendidos" <?= $sort==='mais_vendidos' ?'selected':''?>>Mais vendidos</option>
+              <option value="preco_asc"     <?= $sort==='preco_asc'     ?'selected':''?>>Preço: menor</option>
+              <option value="preco_desc"    <?= $sort==='preco_desc'    ?'selected':''?>>Preço: maior</option>
+              <option value="avaliacao"     <?= $sort==='avaliacao'     ?'selected':''?>>Melhor avaliação</option>
+              <option value="nome"          <?= $sort==='nome'          ?'selected':''?>>Nome A-Z</option>
             </select>
           </div>
 

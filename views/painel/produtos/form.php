@@ -117,6 +117,16 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <input type="checkbox" name="destaque" <?= ($produto['destaque'] ?? 0) ? 'checked' : '' ?> style="width:18px;height:18px;">
           <span>Em destaque na homepage</span>
         </label>
+        <div class="hx-form-group mb-3">
+          <label class="hx-label">Disponibilidade</label>
+          <select name="disponibilidade" class="hx-input" style="height:36px;font-size:.85rem;">
+            <option value="em_stock"      <?= ($produto['disponibilidade'] ?? 'em_stock') === 'em_stock'      ? 'selected' : '' ?>>Em stock</option>
+            <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
+            <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>
+            <option value="em_transito"   <?= ($produto['disponibilidade'] ?? '') === 'em_transito'   ? 'selected' : '' ?>>Em trânsito</option>
+            <option value="esgotado"      <?= ($produto['disponibilidade'] ?? '') === 'esgotado'      ? 'selected' : '' ?>>Esgotado</option>
+          </select>
+        </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100"><i class="bi bi-floppy"></i> Guardar produto</button>
       </div>
 

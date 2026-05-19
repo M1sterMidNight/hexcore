@@ -114,6 +114,7 @@ CREATE TABLE `produtos` (
   `promo_fim`           date          DEFAULT NULL,
   `stock`               int(11)       NOT NULL DEFAULT 0,
   `stock_minimo`        int(11)       NOT NULL DEFAULT 5,
+  `disponibilidade`     enum('em_stock','3_5_dias','por_encomenda','esgotado','em_transito') NOT NULL DEFAULT 'em_stock',
   `sku`                 varchar(100)  DEFAULT NULL,
   `imagem_principal`    varchar(255)  DEFAULT NULL,
   `imagem2`             varchar(255)  DEFAULT NULL,

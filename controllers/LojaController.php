@@ -78,17 +78,20 @@ class LojaController {
 
     // ── query partilhada por index / categoria / subcategoria ─────
     private function buildListing(PDO $db, array $force): array {
-        $q        = trim($_GET['q']       ?? '');
-        $catId    = $force['catId']    ?? (int)($_GET['cat']  ?? 0);
-        $subcatId = $force['subcatId'] ?? (int)($_GET['subcat'] ?? 0);
-        $precoMin = (float)($_GET['pmin'] ?? 0);
-        $precoMax = (float)($_GET['pmax'] ?? 9999);
-        $sort     = $_GET['sort']  ?? 'novidade';
-        $promo    = !empty($_GET['promo']);
-        $destaque = !empty($_GET['destaque']);
-        $page     = max(1, (int)($_GET['p'] ?? 1));
-        $perPage  = ITEMS_PER_PAGE;
-        $offset   = ($page - 1) * $perPage;
+        $q             = trim($_GET['q']    ?? '');
+        $catId         = $force['catId']    ?? (int)($_GET['cat']    ?? 0);
+        $subcatId      = $force['subcatId'] ?? (int)($_GET['subcat'] ?? 0);
+        $precoMin      = (float)($_GET['pmin'] ?? 0);
+        $precoMax      = (float)($_GET['pmax'] ?? 9999);
+        $sort          = $_GET['sort']  ?? 'novidade';
+        $promo         = !empty($_GET['promo']);
+        $destaque      = !empty($_GET['destaque']);
+        $page          = max(1, (int)($_GET['p'] ?? 1));
+        $perPage       = ITEMS_PER_PAGE;
+        $offset        = ($page - 1) * $perPage;
+        $marcasFiltro  = array_filter((array)($_GET['marca'] ?? []));
+        $dispFiltro    = array_filter((array)($_GET['disp']  ?? []));
+        $dispValidos   = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
 
         $where  = ['p.ativo = 1'];
         $params = [];
@@ -104,13 +107,25 @@ class LojaController {
         if ($destaque) { $where[] = 'p.destaque = 1'; }
         if ($precoMin) { $where[] = 'COALESCE(p.preco_promo, p.preco) >= ?'; $params[] = $precoMin; }
         if ($precoMax < 9999) { $where[] = 'COALESCE(p.preco_promo, p.preco) <= ?'; $params[] = $precoMax; }
+        if ($marcasFiltro) {
+            $ph = implode(',', array_fill(0, count($marcasFiltro), '?'));
+            $where[] = "p.marca IN ($ph)";
+            $params  = array_merge($params, array_values($marcasFiltro));
+        }
+        $dispFiltro = array_values(array_intersect($dispFiltro, $dispValidos));
+        if ($dispFiltro) {
+            $ph = implode(',', array_fill(0, count($dispFiltro), '?'));
+            $where[] = "p.disponibilidade IN ($ph)";
+            $params  = array_merge($params, $dispFiltro);
+        }
 
         $orderMap = [
-            'novidade'   => 'p.created_at DESC',
-            'preco_asc'  => 'preco_final ASC',
-            'preco_desc' => 'preco_final DESC',
-            'avaliacao'  => 'rating_avg DESC',
-            'nome'       => 'p.titulo ASC',
+            'novidade'       => 'p.created_at DESC',
+            'preco_asc'      => 'preco_final ASC',
+            'preco_desc'     => 'preco_final DESC',
+            'avaliacao'      => 'rating_avg DESC',
+            'nome'           => 'p.titulo ASC',
+            'mais_vendidos'  => 'total_vendido DESC',
         ];
         $orderBy  = $orderMap[$sort] ?? 'p.created_at DESC';
         $whereStr = implode(' AND ', $where);
@@ -124,15 +139,23 @@ class LojaController {
             "SELECT p.*, c.titulo AS cat_titulo,
                     COALESCE(p.preco_promo, p.preco) AS preco_final,
                     COALESCE(AVG(a.rating), 0) AS rating_avg,
-                    COUNT(DISTINCT a.id) AS rating_count
+                    COUNT(DISTINCT a.id) AS rating_count,
+                    COALESCE(SUM(ei.quantidade), 0) AS total_vendido
              FROM produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
+             LEFT JOIN encomendas_itens ei ON ei.produto_id = p.id
+             LEFT JOIN encomendas en ON en.id = ei.encomenda_id AND en.status IN ('pago','enviado','entregue')
              WHERE $whereStr GROUP BY p.id ORDER BY $orderBy
              LIMIT $perPage OFFSET $offset"
         );
         $stmtProd->execute($params);
         $produtos = $stmtProd->fetchAll();
+
+        // marcas disponíveis para o filtro (só das que têm produtos ativos)
+        $marcasDB = $db->query(
+            'SELECT DISTINCT marca FROM produtos WHERE ativo = 1 AND marca IS NOT NULL AND marca != "" ORDER BY marca ASC'
+        )->fetchAll(PDO::FETCH_COLUMN);
 
         // categorias com contagem
         $categorias = $db->query(
@@ -166,7 +189,7 @@ class LojaController {
         return compact(
             'q', 'catId', 'subcatId', 'precoMin', 'precoMax', 'sort', 'promo', 'destaque',
             'page', 'totalPages', 'total', 'produtos', 'categorias', 'subcategorias',
-            'precoMaxDB', 'wishlistIds'
+            'precoMaxDB', 'wishlistIds', 'marcasDB', 'marcasFiltro', 'dispFiltro'
         );
     }
 }
