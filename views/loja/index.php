@@ -116,14 +116,14 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             </div></div>
 
-          <?php $precoOpen = $precoMin > 0 || $precoMax < 9999;
+          <?php $precoOpen = $precoMin > 0 || $precoMax !== null;
                 filterSection('fs-preco', 'Preço (€)', 0, $precoOpen); ?>
             <div class="d-flex gap-2 align-items-center">
               <input type="number" name="pmin" class="hx-input" placeholder="Mín"
                      value="<?= $precoMin ?: '' ?>" min="0" style="height:34px;font-size:.82rem;">
               <span class="text-muted">—</span>
               <input type="number" name="pmax" class="hx-input" placeholder="Máx"
-                     value="<?= $precoMax < 9999 ? $precoMax : '' ?>" min="0" style="height:34px;font-size:.82rem;">
+                     value="<?= $precoMax !== null ? $precoMax : '' ?>" min="0" style="height:34px;font-size:.82rem;">
             </div>
             </div></div>
 
@@ -199,7 +199,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             $baseUrl = $baseHref . '?' . http_build_query(array_filter([
               'q'        => $q,
               'pmin'     => $precoMin ?: null,
-              'pmax'     => $precoMax < 9999 ? $precoMax : null,
+              'pmax'     => $precoMax,
               'sort'     => $sort !== 'novidade' ? $sort : null,
               'promo'    => $promo ? 1 : null,
               'destaque' => $destaque ? 1 : null,

@@ -82,7 +82,7 @@ class LojaController {
         $catId         = $force['catId']    ?? (int)($_GET['cat']    ?? 0);
         $subcatId      = $force['subcatId'] ?? (int)($_GET['subcat'] ?? 0);
         $precoMin      = isset($_GET['pmin']) && $_GET['pmin'] !== '' ? (float)$_GET['pmin'] : 0;
-        $precoMax      = isset($_GET['pmax']) && $_GET['pmax'] !== '' ? (float)$_GET['pmax'] : 9999;
+        $precoMax      = isset($_GET['pmax']) && $_GET['pmax'] !== '' ? (float)$_GET['pmax'] : null;
         $sort          = $_GET['sort']  ?? 'novidade';
         $promo         = !empty($_GET['promo']);
         $destaque      = !empty($_GET['destaque']);
@@ -106,7 +106,7 @@ class LojaController {
         if ($promo)    { $where[] = 'p.preco_promo IS NOT NULL AND (p.promo_fim IS NULL OR p.promo_fim >= CURDATE())'; }
         if ($destaque) { $where[] = 'p.destaque = 1'; }
         if ($precoMin) { $where[] = 'COALESCE(p.preco_promo, p.preco) >= ?'; $params[] = $precoMin; }
-        if ($precoMax < 9999) { $where[] = 'COALESCE(p.preco_promo, p.preco) <= ?'; $params[] = $precoMax; }
+        if ($precoMax !== null) { $where[] = 'COALESCE(p.preco_promo, p.preco) <= ?'; $params[] = $precoMax; }
         if ($marcasFiltro) {
             $ph = implode(',', array_fill(0, count($marcasFiltro), '?'));
             $where[] = "p.marca IN ($ph)";
