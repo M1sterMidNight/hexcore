@@ -38,4 +38,14 @@ class ContactosController {
         $pageTitle = 'Contactos';
         require BASE_PATH . '/views/contactos/index.php';
     }
+
+    public function termos(): void {
+        $pageTitle = 'Termos e Condições';
+        require BASE_PATH . '/views/legal/termos.php';
+    }
+
+    public function privacidade(): void {
+        $pageTitle = 'Política de Privacidade';
+        require BASE_PATH . '/views/legal/privacidade.php';
+    }
 }

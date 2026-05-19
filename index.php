@@ -59,6 +59,8 @@ $routes = [
     'GET /blog/{slug}'               => ['BlogController',      'post'],
     'GET /contactos'                 => ['ContactosController', 'index'],
     'POST /contactos'                => ['ContactosController', 'enviar'],
+    'GET /termos'                    => ['ContactosController', 'termos'],
+    'GET /privacidade'               => ['ContactosController', 'privacidade'],
 
     // autenticação
     'GET /login'                     => ['AuthController',      'loginForm'],
