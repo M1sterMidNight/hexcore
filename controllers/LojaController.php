@@ -81,8 +81,8 @@ class LojaController {
         $q             = trim($_GET['q']    ?? '');
         $catId         = $force['catId']    ?? (int)($_GET['cat']    ?? 0);
         $subcatId      = $force['subcatId'] ?? (int)($_GET['subcat'] ?? 0);
-        $precoMin      = (float)($_GET['pmin'] ?? 0);
-        $precoMax      = (float)($_GET['pmax'] ?? 9999);
+        $precoMin      = isset($_GET['pmin']) && $_GET['pmin'] !== '' ? (float)$_GET['pmin'] : 0;
+        $precoMax      = isset($_GET['pmax']) && $_GET['pmax'] !== '' ? (float)$_GET['pmax'] : 9999;
         $sort          = $_GET['sort']  ?? 'novidade';
         $promo         = !empty($_GET['promo']);
         $destaque      = !empty($_GET['destaque']);
