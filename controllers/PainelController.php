@@ -865,12 +865,24 @@ class PainelController {
             redirect(BASE_URL . '/painel/utilizadores');
             return;
         }
+        $db = $this->db();
         try {
-            $this->db()->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
-            auditLog('user_eliminado', 'utilizadores', $id);
-            setFlash('success', 'Utilizador eliminado.');
+            $db->beginTransaction();
+            // apagar pela ordem certa para respeitar as foreign keys RESTRICT
+            $db->prepare("DELETE FROM tickets WHERE user_id=?")->execute([$id]);
+            $db->prepare("DELETE FROM encomendas WHERE user_id=?")->execute([$id]);
+            $db->prepare("DELETE FROM reparacoes WHERE cliente_id=?")->execute([$id]);
+            $db->prepare("DELETE FROM blog_posts WHERE autor_id=?")->execute([$id]);
+            $db->prepare("DELETE FROM restock_pedidos WHERE criado_por=?")->execute([$id]);
+            // o DELETE do utilizador faz CASCADE em: avaliacoes, wishlist, carrinho, social_posts
+            // e SET NULL em: audit_log, reparacoes.tecnico_id, tickets.atribuido_a, restock.aprovado_por
+            $db->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
+            $db->commit();
+            auditLog('user_eliminado_total', 'utilizadores', $id);
+            setFlash('success', 'Utilizador e todos os dados associados eliminados com sucesso.');
         } catch (Throwable $e) {
-            setFlash('error', 'Não é possível eliminar este utilizador porque tem registos associados (encomendas, tickets, etc.). Desativa a conta em vez de a eliminar.');
+            $db->rollBack();
+            setFlash('error', 'Erro inesperado ao eliminar utilizador.');
         }
         redirect(BASE_URL . '/painel/utilizadores');
     }
