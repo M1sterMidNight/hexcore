@@ -10,7 +10,7 @@
     <span><?= htmlspecialchars($produto['titulo']) ?></span>
   </nav>
 
-  <div class="row g-4 g-xl-5" style="align-items:flex-start;">
+  <div class="row g-4 g-xl-5">
 
     <!-- ── COLUNA ESQUERDA: galeria + âncoras + secções ───────────── -->
     <div class="col-12 col-lg-8">
@@ -40,7 +40,7 @@
           <?php endif; ?>
         </div>
         <?php endif; ?>
-        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="aspect-ratio:1/1;">
+        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="height:500px;">
           <img id="main-img" src="<?= $galleryImgs[0] ?? '' ?>" alt="<?= htmlspecialchars($produto['titulo']) ?>"
                style="width:100%;height:100%;object-fit:contain;padding:.5rem;transition:opacity .2s;">
           <?php if (count($galleryImgs) > 1): ?>
@@ -212,8 +212,8 @@
     </div><!-- /col-lg-8 -->
 
     <!-- ── COLUNA DIREITA: painel de compra sticky ────────────────── -->
-    <div class="col-12 col-lg-4">
-      <div style="position:sticky;top:calc(var(--nav-h) + 1rem);">
+    <div class="col-12 col-lg-4" style="position:sticky;top:calc(var(--nav-h) + 1rem);align-self:flex-start;">
+      <div>
 
         <!-- mini imagem — aparece quando a galeria sai do viewport -->
         <div id="mini-img-wrap" style="display:none;margin-bottom:1rem;">
