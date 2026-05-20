@@ -19,11 +19,37 @@ class NewsletterController {
         }
 
         $db    = getDB();
-        $token = bin2hex(random_bytes(24)); // token único para cancelamento
+        $token = bin2hex(random_bytes(24));
         try {
-            $db->prepare("INSERT IGNORE INTO newsletter (email, token_cancelamento) VALUES (?, ?)")
-               ->execute([$email, $token]);
-        } catch (PDOException $e) {}
+            $st = $db->prepare("INSERT IGNORE INTO newsletter (email, token_cancelamento) VALUES (?, ?)");
+            $st->execute([$email, $token]);
+            $novo = $st->rowCount() > 0; // false se o email já estava subscrito
+        } catch (PDOException $e) { $novo = false; }
+
+        if ($novo) {
+            require_once BASE_PATH . '/includes/email.php';
+            $cancelLink = BASE_URL . '/newsletter/cancelar/' . $token;
+            $corpo = '
+            <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:2rem;">
+              <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 .5rem;">Bem-vindo à newsletter HEXCORE!</h2>
+              <p style="color:#aaa;font-size:.85rem;margin:0 0 1.5rem;">Subscrição confirmada para <strong style="color:#fff;">' . htmlspecialchars($email) . '</strong></p>
+              <p style="font-size:.92rem;line-height:1.7;color:#ccc;">
+                Obrigado por te subscreveres! Vais receber as nossas novidades, promoções exclusivas e lançamentos de produtos em primeira mão.
+              </p>
+              <div style="margin:1.5rem 0;padding:1rem 1.2rem;background:#111;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;">
+                <p style="margin:0;font-size:.85rem;color:#aaa;">
+                  Não foste tu a subscrever?
+                  <a href="' . $cancelLink . '" style="color:#00E5FF;">Cancela aqui a subscrição</a>.
+                </p>
+              </div>
+              <p style="color:#666;font-size:.75rem;margin:1.5rem 0 0;">© HEXCORE · ' . date('Y') . '</p>
+            </div>';
+            sendMail($email, 'Subscrição confirmada — HEXCORE Newsletter', $corpo);
+            try {
+                $db->prepare('INSERT INTO emails_log (destinatario, assunto, template, status) VALUES (?, ?, "newsletter_boas_vindas", "enviado")')
+                   ->execute([$email, 'Subscrição confirmada — HEXCORE Newsletter']);
+            } catch (PDOException $e) {}
+        }
 
         if ($isAjax) { header('Content-Type: application/json'); echo json_encode(['success' => true, 'message' => 'Subscrito com sucesso!']); exit; }
         redirect(BASE_URL . '/?newsletter=ok');
