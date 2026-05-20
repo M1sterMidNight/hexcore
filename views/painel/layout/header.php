@@ -21,6 +21,7 @@
 <link href="<?= BASE_URL ?>/assets/css/painel.css" rel="stylesheet">
 <!-- CSRF token para pedidos AJAX feitos pelo painel.js -->
 <meta name="csrf-token" content="<?= generateCsrfToken() ?>">
+<script>window.BASE_URL = '<?= BASE_URL ?>';</script>
 </head>
 <body>
 <div class="pnl-wrapper">

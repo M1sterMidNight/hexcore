@@ -204,7 +204,17 @@ function sendEmailVerificacao(string $to, string $nome, string $token): bool {
 
 // envia a newsletter a um único destinatário
 // chamada em loop pelo controller para cada subscritor
+// inclui automaticamente o link de cancelamento (obrigatório por RGPD)
 function sendNewsletter(string $to, string $assunto, string $corpo): bool {
+    // busca o token de cancelamento para este email
+    $db    = getDB();
+    $token = $db->prepare('SELECT token_cancelamento FROM newsletter WHERE email = ? LIMIT 1');
+    $token->execute([$to]);
+    $row   = $token->fetch();
+    $cancelLink = $row && $row['token_cancelamento']
+        ? BASE_URL . '/newsletter/cancelar/' . $row['token_cancelamento']
+        : BASE_URL . '/newsletter/cancelar/invalid';
+
     $body = '
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:2rem;">
       <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1.5rem;">HEXCORE</h2>
@@ -212,6 +222,10 @@ function sendNewsletter(string $to, string $assunto, string $corpo): bool {
       <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
       <p style="color:#aaa;font-size:.75rem;text-align:center;">
         HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+      <p style="color:#ccc;font-size:.72rem;text-align:center;margin-top:.5rem;">
+        Não queres receber mais emails?
+        <a href="' . $cancelLink . '" style="color:#aaa;">Cancelar subscrição</a>
       </p>
     </div>';
     return sendMail($to, $assunto, $body);
@@ -309,6 +323,23 @@ function sendAlertaStockBaixo(string $produto, int $stockAtual, int $stockMinimo
       <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
     </div>';
     sendDeptAlert(DEPT_ARMAZEM, "Stock baixo: $produto", $corpo);
+}
+
+function sendAlertaNovaReparacao(int $repId, string $tipo, string $marca, string $modelo): void {
+    $link  = BASE_URL . '/painel/reparacao/' . $repId;
+    $corpo = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:Rajdhani,sans-serif;color:#00E5FF;margin:0 0 1rem;">Nova Reparação - HEXCORE</h2>
+      <p>Foi submetido um novo pedido de reparação.</p>
+      <table style="width:100%;border-collapse:collapse;margin:1rem 0;font-size:.92rem;">
+        <tr style="background:#f5f5f5;"><td style="padding:.5rem .8rem;color:#888;">Referência</td><td style="padding:.5rem .8rem;font-weight:700;">#REP-' . $repId . '</td></tr>
+        <tr><td style="padding:.5rem .8rem;color:#888;">Dispositivo</td><td style="padding:.5rem .8rem;">' . htmlspecialchars($tipo) . '</td></tr>
+        <tr style="background:#f5f5f5;"><td style="padding:.5rem .8rem;color:#888;">Marca / Modelo</td><td style="padding:.5rem .8rem;">' . htmlspecialchars($marca) . ' ' . htmlspecialchars($modelo) . '</td></tr>
+      </table>
+      <p style="text-align:center;margin:1.5rem 0;"><a href="' . $link . '" style="background:#00E5FF;color:#000;padding:.7rem 1.6rem;border-radius:8px;text-decoration:none;font-weight:700;">Ver reparação</a></p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
+    </div>';
+    sendDeptAlert(DEPT_TECNICO, "Nova reparação #REP-$repId: $marca $modelo", $corpo);
 }
 
 function sendAlertaNovoTicket(int $ticketId, string $assunto, string $nomeCliente): void {

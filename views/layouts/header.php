@@ -26,6 +26,16 @@ $uri = str_replace('/hexcore', '', $uri);
   <meta name="csrf-token" content="<?= htmlspecialchars($csrf) ?>">
   <title><?= htmlspecialchars($pageTitle) ?></title>
   <meta name="description" content="<?= htmlspecialchars($pageDesc ?? 'HEXCORE — Loja Gaming & Tech | Blog | Reparações') ?>">
+  <link rel="icon" type="image/svg+xml" href="<?= BASE_URL ?>/assets/favicon.svg">
+  <!-- Open Graph — o que aparece quando alguém partilha o link nas redes sociais -->
+  <meta property="og:site_name" content="HEXCORE">
+  <meta property="og:title"       content="<?= htmlspecialchars($pageTitle) ?>">
+  <meta property="og:description" content="<?= htmlspecialchars($pageDesc ?? 'HEXCORE — Loja Gaming & Tech | Blog | Reparações') ?>">
+  <meta property="og:type"        content="<?= isset($ogType) ? htmlspecialchars($ogType) : 'website' ?>">
+  <meta property="og:url"         content="https://hexcore.pt<?= htmlspecialchars(strtok($_SERVER['REQUEST_URI'], '?')) ?>">
+  <?php if (isset($ogImage)): ?>
+  <meta property="og:image" content="<?= htmlspecialchars($ogImage) ?>">
+  <?php endif; ?>
 
   <!-- Bootstrap 5 via CDN -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">

@@ -470,9 +470,11 @@ CREATE TABLE `newsletter` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `email` varchar(255) NOT NULL,
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
+  `token_cancelamento` varchar(64) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `email` (`email`)
+  UNIQUE KEY `email` (`email`),
+  UNIQUE KEY `token_cancelamento` (`token_cancelamento`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- configurações do site — chave/valor; lidas pelo ConfigController e usadas pelo CheckoutController

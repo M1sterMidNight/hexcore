@@ -55,22 +55,33 @@
     }, 5000);
   });
 
-  /* bell notification dropdown + auto-refresh a cada 60s */
+  /* bell notification dropdown */
   const bellBtn      = document.getElementById('pnlBellBtn');
   const bellDropdown = document.getElementById('pnlBellDropdown');
   if (bellBtn && bellDropdown) {
-    bellBtn.addEventListener('click', e => {
-      e.stopPropagation();
-      const open = bellDropdown.style.display === 'block';
-      bellDropdown.style.display = open ? 'none' : 'block';
-    });
-    document.addEventListener('click', () => {
-      bellDropdown.style.display = 'none';
-    });
-    bellDropdown.addEventListener('click', e => e.stopPropagation());
 
-    // actualiza o badge do bell sem recarregar a página
-    const refreshBell = async () => {
+    // reconstrói o HTML do dropdown a partir do JSON (chamado ao abrir e no timer)
+    const buildBellHtml = d => {
+      const base = window.BASE_URL;
+      if (!d.total) return '<div style="padding:1.2rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);"></i> Sem alertas pendentes</div>';
+      let h = '';
+      if (d.stock && d.stock.length) {
+        h += '<div style="padding:.55rem 1rem;background:rgba(255,152,0,.08);border-bottom:1px solid var(--border);"><span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.06em;">Stock Baixo</span></div>';
+        d.stock.forEach(s => {
+          h += `<a href="${base}/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);" onmouseover="this.style.background='rgba(255,152,0,.07)'" onmouseout="this.style.background=''"><i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);flex-shrink:0;"></i><div style="flex:1;min-width:0;"><div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.titulo}</div><div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);">${s.stock}</strong> / mín. ${s.stock_minimo}</div></div></a>`;
+        });
+      }
+      if (d.tickets && d.tickets.length) {
+        h += '<div style="padding:.55rem 1rem;background:rgba(0,229,255,.06);border-bottom:1px solid var(--border);"><span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Tickets Abertos</span></div>';
+        d.tickets.forEach(t => {
+          h += `<a href="${base}/painel/ticket/${t.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''"><i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i><div style="flex:1;min-width:0;"><div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.assunto}</div><div style="font-size:.75rem;color:var(--text-muted);">#${t.id} — ${t.nome}</div></div></a>`;
+        });
+      }
+      return h;
+    };
+
+    // actualiza o badge + conteúdo a partir do JSON
+    const refreshBell = async (rebuildContent = false) => {
       try {
         const r = await fetch(window.BASE_URL + '/painel/alertas', { credentials: 'same-origin' });
         if (!r.ok) return;
@@ -79,22 +90,29 @@
         const icon  = bellBtn.querySelector('i');
         if (d.total > 0) {
           if (badge) { badge.textContent = d.total; badge.style.display = 'flex'; }
-          else {
-            const s = document.createElement('span');
-            s.textContent = d.total;
-            s.style.cssText = 'position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;';
-            bellBtn.appendChild(s);
-          }
-          if (icon) icon.className = 'bi bi-bell-fill';
-          if (icon) icon.style.color = 'var(--warning)';
+          if (icon) { icon.className = 'bi bi-bell-fill'; icon.style.color = 'var(--warning)'; }
         } else {
           if (badge) badge.style.display = 'none';
-          if (icon) icon.className = 'bi bi-bell';
-          if (icon) icon.style.color = 'var(--text-muted)';
+          if (icon) { icon.className = 'bi bi-bell'; icon.style.color = 'var(--text-muted)'; }
         }
+        if (rebuildContent) bellDropdown.innerHTML = buildBellHtml(d);
       } catch {}
     };
-    setInterval(refreshBell, 60000);
+
+    // ao clicar: abre dropdown E actualiza o conteúdo em tempo real
+    bellBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      const open = bellDropdown.style.display === 'block';
+      if (open) { bellDropdown.style.display = 'none'; return; }
+      bellDropdown.style.display = 'block';
+      await refreshBell(true); // true = reconstrói o conteúdo do dropdown
+    });
+
+    document.addEventListener('click', () => { bellDropdown.style.display = 'none'; });
+    bellDropdown.addEventListener('click', e => e.stopPropagation());
+
+    // timer de 60s actualiza só o badge (não o dropdown que está escondido)
+    setInterval(() => refreshBell(false), 60000);
   }
 
 })();

@@ -27,6 +27,19 @@ class ContactosController {
             return;
         }
 
+        // rate limit: máximo 3 mensagens por hora por sessão
+        $now      = time();
+        $history  = array_filter($_SESSION['contact_ts'] ?? [], fn($t) => $now - $t < 3600);
+        if (count($history) >= 3) {
+            $errors   = ['Enviaste demasiadas mensagens. Aguarda uma hora antes de tentar novamente.'];
+            $formData = compact('nome', 'email', 'assunto', 'mensagem');
+            $pageTitle = 'Contactos';
+            require BASE_PATH . '/views/contactos/index.php';
+            return;
+        }
+        $history[] = $now;
+        $_SESSION['contact_ts'] = array_values($history);
+
         require_once BASE_PATH . '/includes/email.php';
 
         $corpo = '

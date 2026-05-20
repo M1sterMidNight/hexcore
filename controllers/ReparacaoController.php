@@ -46,8 +46,11 @@ class ReparacaoController {
         $db->prepare("INSERT INTO reparacoes (cliente_id, tipo_dispositivo, marca, modelo, problema_descrito) VALUES (?,?,?,?,?)")
            ->execute([$clienteId, $tipo, $marca, $modelo, $problema]);
 
-        $newId = $db->lastInsertId();
-        auditLog('reparacao_nova', 'reparacoes', (int)$newId);
+        $newId = (int)$db->lastInsertId();
+        auditLog('reparacao_nova', 'reparacoes', $newId);
+
+        require_once BASE_PATH . '/includes/email.php';
+        sendAlertaNovaReparacao($newId, $tipo, $marca, $modelo);
 
         // se estava logado vai para a área de conta para ver o estado
         // se era guest mostra mensagem de confirmação na mesma página

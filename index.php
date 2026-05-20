@@ -185,8 +185,10 @@ $routes = [
     'POST /painel/newsletter/enviar'           => ['PainelController', 'enviarNewsletter'],
 
     // AJAX avulso
-    'POST /avaliacao'                          => ['ProdutoController',  'submitAvaliacao'],
+    'POST /avaliacao'                          => ['ProdutoController',    'submitAvaliacao'],
     'POST /newsletter'                         => ['NewsletterController', 'subscrever'],
+    'GET /newsletter/cancelar/{token}'         => ['NewsletterController', 'cancelar'],
+    'GET /sitemap.xml'                         => ['SitemapController',    'index'],
 ];
 
 // dispatch — percorro todas as rotas e tento fazer match com a URL atual
