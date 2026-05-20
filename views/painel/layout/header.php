@@ -135,22 +135,57 @@
       <button class="btn-hex btn-hex-ghost pnl-menu-btn d-lg-none" id="sidebarToggle" style="padding:.3rem .6rem;"><i class="bi bi-list"></i></button>
       <div class="pnl-topbar-right">
         <?php
-        // alertas rápidos — stock baixo e tickets abertos — consultados em cada page load
-        $alertasStock   = (int)getDB()->query("SELECT COUNT(*) FROM produtos WHERE stock<=stock_minimo AND ativo=1")->fetchColumn();
-        $ticketsAbertos = (int)getDB()->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
+        $db2 = getDB();
+        $stockBaixo = $db2->query(
+            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
+        )->fetchAll();
+        $ticketsList = $db2->query(
+            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
+        )->fetchAll();
+        $totalAlertas = count($stockBaixo) + count($ticketsList);
         ?>
-        <?php if ($alertasStock): ?>
-        <a href="<?= BASE_URL ?>/painel/stock?filtro=baixo" class="pnl-topbar-badge" title="Stock baixo">
-          <i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);"></i>
-          <span><?= $alertasStock ?></span>
-        </a>
-        <?php endif; ?>
-        <?php if ($ticketsAbertos): ?>
-        <a href="<?= BASE_URL ?>/painel/tickets?status=aberto" class="pnl-topbar-badge" title="Tickets abertos">
-          <i class="bi bi-headset" style="color:var(--accent);"></i>
-          <span><?= $ticketsAbertos ?></span>
-        </a>
-        <?php endif; ?>
+        <div class="pnl-bell-wrap" style="position:relative;">
+          <button id="pnlBellBtn" class="btn-hex btn-hex-ghost pnl-topbar-badge" style="padding:.3rem .55rem;border:none;background:none;cursor:pointer;" title="Notificações">
+            <i class="bi bi-bell<?= $totalAlertas ? '-fill' : '' ?>" style="color:<?= $totalAlertas ? 'var(--warning)' : 'var(--text-muted)' ?>;font-size:1.1rem;"></i>
+            <?php if ($totalAlertas): ?>
+            <span style="position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;"><?= $totalAlertas ?></span>
+            <?php endif; ?>
+          </button>
+          <div id="pnlBellDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:320px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;overflow:hidden;">
+            <?php if (!$totalAlertas): ?>
+              <div style="padding:1.2rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);"></i> Sem alertas pendentes</div>
+            <?php else: ?>
+              <?php if ($stockBaixo): ?>
+              <div style="padding:.55rem 1rem;background:rgba(255,152,0,.08);border-bottom:1px solid var(--border);">
+                <span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.06em;">Stock Baixo</span>
+              </div>
+              <?php foreach ($stockBaixo as $s): ?>
+              <a href="<?= BASE_URL ?>/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.07)'" onmouseout="this.style.background=''">
+                <i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);flex-shrink:0;"></i>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($s['titulo']) ?></div>
+                  <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);"><?= $s['stock'] ?></strong> / mín. <?= $s['stock_minimo'] ?></div>
+                </div>
+              </a>
+              <?php endforeach; ?>
+              <?php endif; ?>
+              <?php if ($ticketsList): ?>
+              <div style="padding:.55rem 1rem;background:rgba(0,229,255,.06);border-bottom:1px solid var(--border);">
+                <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Tickets Abertos</span>
+              </div>
+              <?php foreach ($ticketsList as $t): ?>
+              <a href="<?= BASE_URL ?>/painel/ticket/<?= $t['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
+                <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($t['assunto']) ?></div>
+                  <div style="font-size:.75rem;color:var(--text-muted);">#<?= $t['id'] ?> — <?= htmlspecialchars($t['nome']) ?></div>
+                </div>
+              </a>
+              <?php endforeach; ?>
+              <?php endif; ?>
+            <?php endif; ?>
+          </div>
+        </div>
         <button id="theme-toggle" class="btn-hex btn-hex-ghost theme-toggle" style="padding:.3rem .6rem;" title="Alternar tema">
           <i class="bi bi-sun"></i>
         </button>

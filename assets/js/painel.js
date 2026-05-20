@@ -55,8 +55,19 @@
     }, 5000);
   });
 
-  /* stock inline badges */
-  // a lógica de stock é tratada nos inline scripts injectados por $extraJs[]
-  // nomeadamente em painel/stock/index.php — não precisa de código aqui
+  /* bell notification dropdown */
+  const bellBtn      = document.getElementById('pnlBellBtn');
+  const bellDropdown = document.getElementById('pnlBellDropdown');
+  if (bellBtn && bellDropdown) {
+    bellBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = bellDropdown.style.display === 'block';
+      bellDropdown.style.display = open ? 'none' : 'block';
+    });
+    document.addEventListener('click', () => {
+      bellDropdown.style.display = 'none';
+    });
+    bellDropdown.addEventListener('click', e => e.stopPropagation());
+  }
 
 })();

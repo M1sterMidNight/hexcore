@@ -175,6 +175,10 @@ class ContaController {
             'INSERT INTO tickets (user_id, encomenda_id, tipo, assunto, descricao) VALUES (?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $encId, $tipo, $assunto, $descricao]);
 
+        $ticketId = (int)$db->lastInsertId();
+        require_once BASE_PATH . '/includes/email.php';
+        sendAlertaNovoTicket($ticketId, $assunto, currentUser()['nome']);
+
         redirect('/conta/tickets');
     }
 

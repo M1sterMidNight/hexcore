@@ -213,6 +213,8 @@ class CheckoutController {
 
     // após confirmação de pagamento: baixa o stock, limpa o carrinho, gera fatura
     private function processarPagamento(int $encId, PDO $db): void {
+        require_once BASE_PATH . '/includes/email.php';
+
         $items = $db->prepare('SELECT * FROM encomendas_itens WHERE encomenda_id = ?');
         $items->execute([$encId]);
         foreach ($items->fetchAll() as $item) {
@@ -220,14 +222,15 @@ class CheckoutController {
             $db->prepare('UPDATE produtos SET stock = GREATEST(0, stock - ?) WHERE id = ?')
                ->execute([$item['quantidade'], $item['produto_id']]);
 
-            // se o stock ficou abaixo do mínimo, crio um alerta para o painel
-            $prod = $db->prepare('SELECT stock, stock_minimo FROM produtos WHERE id = ? LIMIT 1');
+            // se o stock ficou abaixo do mínimo, crio um alerta para o painel e envio email ao armazém
+            $prod = $db->prepare('SELECT stock, stock_minimo, titulo FROM produtos WHERE id = ? LIMIT 1');
             $prod->execute([$item['produto_id']]);
             $p = $prod->fetch();
             if ($p && $p['stock'] <= $p['stock_minimo']) {
                 $db->prepare(
                     'INSERT INTO stock_alertas (produto_id, stock_atual, stock_minimo) VALUES (?, ?, ?)'
                 )->execute([$item['produto_id'], $p['stock'], $p['stock_minimo']]);
+                sendAlertaStockBaixo($p['titulo'], (int)$p['stock'], (int)$p['stock_minimo']);
             }
         }
 
@@ -242,15 +245,15 @@ class CheckoutController {
         $this->gerarFatura($encId, $db);
 
         // envia email de confirmação com a fatura incluída no corpo
-        $owner = $db->prepare('SELECT u.email, u.nome FROM encomendas e JOIN utilizadores u ON u.id=e.user_id WHERE e.id=? LIMIT 1');
+        $owner = $db->prepare('SELECT u.email, u.nome, e.total FROM encomendas e JOIN utilizadores u ON u.id=e.user_id WHERE e.id=? LIMIT 1');
         $owner->execute([$encId]);
         if ($row = $owner->fetch()) {
-            require_once BASE_PATH . '/includes/email.php';
             require_once BASE_PATH . '/includes/fatura.php';
             $faturaRow = $db->prepare('SELECT * FROM faturas WHERE encomenda_id = ? LIMIT 1');
             $faturaRow->execute([$encId]);
             $fatura = $faturaRow->fetch();
             sendOrderConfirmationWithInvoice($row['email'], $row['nome'], $encId, $fatura);
+            sendAlertaNovaEncomenda($encId, (float)$row['total']);
         }
 
         auditLog('pagamento_confirmado', 'encomendas', $encId);
