@@ -860,15 +860,18 @@ class PainelController {
     public function eliminarUtilizador(int $id): void {
         $this->checkAccess(ROLE_ADMIN);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        // não permite eliminar a própria conta
         if ($id === currentUserId()) {
             setFlash('error', 'Não podes eliminar a tua própria conta.');
             redirect(BASE_URL . '/painel/utilizadores');
             return;
         }
-        $this->db()->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
-        auditLog('user_eliminado', 'utilizadores', $id);
-        setFlash('success', 'Utilizador eliminado.');
+        try {
+            $this->db()->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
+            auditLog('user_eliminado', 'utilizadores', $id);
+            setFlash('success', 'Utilizador eliminado.');
+        } catch (Throwable $e) {
+            setFlash('error', 'Não é possível eliminar este utilizador porque tem registos associados (encomendas, tickets, etc.). Desativa a conta em vez de a eliminar.');
+        }
         redirect(BASE_URL . '/painel/utilizadores');
     }
 
