@@ -25,8 +25,8 @@ startSession();
 // só fazemos isto uma vez por sessão (guest_cart_migrated) para não repetir
 if (isLoggedIn() && !empty($_SESSION['guest_cart_migrated'])) {
     // já migrado nesta sessão, não faz nada
-} elseif (isLoggedIn() && isset($_SESSION['session_id_guest'])) {
-    migrateGuestCart($_SESSION['session_id_guest'], currentUserId());
+} elseif (isLoggedIn() && isset($_SESSION['cart_session_id'])) {
+    migrateGuestCart($_SESSION['cart_session_id'], currentUserId());
     $_SESSION['guest_cart_migrated'] = true;
 }
 

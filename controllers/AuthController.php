@@ -158,6 +158,7 @@ class AuthController {
 
         loginUser($user);
         auditLog('registo', 'utilizadores', $userId);
+        setFlash('success', 'Bem-vindo(a), ' . $nome . '! Conta criada com sucesso. Verifica o teu email para confirmar a conta.');
         redirect('/conta');
     }
 

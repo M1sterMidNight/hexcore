@@ -137,12 +137,16 @@
       <div class="pnl-topbar-right">
         <?php
         $db2 = getDB();
-        $stockBaixo = $db2->query(
-            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
-        )->fetchAll();
-        $ticketsList = $db2->query(
-            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
-        )->fetchAll();
+        try {
+            $stockBaixo = $db2->query(
+                "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
+            )->fetchAll();
+        } catch (Throwable $e) { $stockBaixo = []; }
+        try {
+            $ticketsList = $db2->query(
+                "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
+            )->fetchAll();
+        } catch (Throwable $e) { $ticketsList = []; }
         $totalAlertas = count($stockBaixo) + count($ticketsList);
         ?>
         <div class="pnl-bell-wrap" style="position:relative;">

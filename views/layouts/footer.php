@@ -103,12 +103,11 @@ document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
 document.getElementById('newsletter-form')?.addEventListener('submit', async e => {
   e.preventDefault();
   const email = e.target.email.value;
-  const csrf  = document.querySelector('meta[name="csrf-token"]')?.content;
   try {
     const r = await fetch('<?= BASE_URL ?>/newsletter', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      body: JSON.stringify({ email })
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      body: new URLSearchParams({ email })
     });
     const d = await r.json();
     showToast(d.message || 'Subscrito!', d.success ? 'success' : 'error');

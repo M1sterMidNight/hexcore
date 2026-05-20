@@ -186,11 +186,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 // newsletter inline — mesmo comportamento que o do footer
 document.getElementById('newsletter-inline')?.addEventListener('submit', async e => {
   e.preventDefault();
-  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
-  const r    = await fetch('<?= BASE_URL ?>/newsletter', {
+  const r = await fetch('<?= BASE_URL ?>/newsletter', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-    body: JSON.stringify({ email: e.target.email.value })
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+    body: new URLSearchParams({ email: e.target.email.value })
   }).then(r => r.json()).catch(() => ({ success: false }));
   showToast(r.message || (r.success ? 'Subscrito!' : 'Erro.'), r.success ? 'success' : 'error');
   if (r.success) e.target.reset();

@@ -29,7 +29,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
       <div class="hx-card p-4 p-lg-5">
         <h4 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1.5rem;">Envia uma mensagem</h4>
-        <form method="POST" action="<?= BASE_URL ?>/contactos/enviar">
+        <form method="POST" action="<?= BASE_URL ?>/contactos">
           <?= csrfInput() ?>
           <div class="d-flex flex-column gap-3">
             <div class="hx-form-group">

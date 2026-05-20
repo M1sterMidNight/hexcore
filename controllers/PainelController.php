@@ -58,7 +58,8 @@ class PainelController {
         $stats['clientes_total']     = $db->query("SELECT COUNT(*) FROM utilizadores WHERE role='cliente'")->fetchColumn();
         $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
         $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
-        $stats['stock_baixo']        = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn();
+        try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
+        catch (Throwable $e) { $stats['stock_baixo'] = 0; }
 
         // dados para o gráfico de vendas dos últimos 7 dias
         $vendasSemana = $db->query("

@@ -19,7 +19,7 @@ class ReparacaoController {
 
     // processa o formulário submetido
     public function submeter(): void {
-        if (!verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '')) return;
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) return;
 
         $tipo     = trim($_POST['tipo_dispositivo']  ?? '');
         $marca    = trim($_POST['marca']             ?? '');
