@@ -164,7 +164,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </p>
             <p class="text-muted" style="font-size:.75rem;margin:0;">x<?= $item['qt'] ?></p>
           </div>
-          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;flex-shrink:0;margin-left:auto;padding-left:.5rem;">
+          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;flex-shrink:0;">
             <?= number_format($item['preco_final'] * $item['qt'], 2, ',', '.') ?>€
           </span>
         </div>
