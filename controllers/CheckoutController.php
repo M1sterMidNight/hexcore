@@ -254,11 +254,17 @@ class CheckoutController {
         $owner = $db->prepare('SELECT u.email, u.nome, e.total FROM encomendas e JOIN utilizadores u ON u.id=e.user_id WHERE e.id=? LIMIT 1');
         $owner->execute([$encId]);
         if ($row = $owner->fetch()) {
+            // email 1: confirmação de pagamento (imediato, sem PDF)
+            sendOrderConfirmation($row['email'], $row['nome'], $encId);
+
+            // email 2: fatura em PDF (ou HTML se FPDF indisponível)
             require_once BASE_PATH . '/includes/fatura.php';
             $faturaRow = $db->prepare('SELECT * FROM faturas WHERE encomenda_id = ? LIMIT 1');
             $faturaRow->execute([$encId]);
-            $fatura = $faturaRow->fetch();
-            sendOrderConfirmationWithInvoice($row['email'], $row['nome'], $encId, $fatura);
+            if ($fatura = $faturaRow->fetch()) {
+                enviarFaturaEmail($fatura, $row['email'], $row['nome']);
+            }
+
             sendAlertaNovaEncomenda($encId, (float)$row['total']);
         }
 

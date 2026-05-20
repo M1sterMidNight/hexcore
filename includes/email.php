@@ -106,34 +106,21 @@ function sendOrderConfirmation(string $to, string $nome, int $encId, float $tota
     return sendMail($to, $subject, $body);
 }
 
-// confirmação de encomenda com a fatura em anexo PDF (ou inline HTML se FPDF não estiver instalado)
-function sendOrderConfirmationWithInvoice(string $to, string $nome, int $encId, ?array $fatura): bool {
+// email 1 — confirmação de pagamento (sem fatura, enviado imediatamente após o pagamento)
+function sendOrderConfirmation(string $to, string $nome, int $encId): bool {
     $link    = BASE_URL . '/conta/encomenda/' . $encId;
     $subject = "Encomenda #HX-$encId confirmada — HEXCORE";
-
-    $attachment = null;
-    $extraBody  = '';
-
-    if ($fatura) {
-        require_once __DIR__ . '/fatura.php';
-        $pdf = gerarFaturaPdf($fatura);
-        if ($pdf) {
-            $attachment = ['content' => $pdf, 'filename' => "fatura-HX-$encId.pdf"];
-            $extraBody  = '<p style="color:#555;font-size:.9rem;">A fatura referente a esta compra segue em anexo a este email (PDF).</p>';
-        } else {
-            // fallback: FPDF não instalado — inclui HTML da fatura no corpo
-            $extraBody = '<hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">'
-                       . gerarFaturaHtml($fatura);
-        }
-    }
-
     $body = '
-    <div style="font-family:sans-serif;max-width:700px;margin:0 auto;padding:2rem;">
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:2rem;">
       <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
       <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
-      <p>O teu pagamento foi recebido e a encomenda
-         <strong>#HX-' . $encId . '</strong> está confirmada.</p>
-      ' . $extraBody . '
+      <p>O teu pagamento foi recebido com sucesso! 🎉</p>
+      <p>A encomenda <strong>#HX-' . $encId . '</strong> está confirmada e será processada assim que possível.</p>
+      <div style="background:#f5f5f5;border-left:3px solid #00E5FF;padding:1rem 1.2rem;border-radius:0 8px 8px 0;margin:1.5rem 0;">
+        <p style="margin:0;font-size:.9rem;color:#555;">
+          Receberás em breve um segundo email com a fatura em PDF.
+        </p>
+      </div>
       <p style="text-align:center;margin:2rem 0;">
         <a href="' . $link . '"
            style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
@@ -146,7 +133,12 @@ function sendOrderConfirmationWithInvoice(string $to, string $nome, int $encId, 
         HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
       </p>
     </div>';
-    return sendMail($to, $subject, $body, true, $attachment);
+    return sendMail($to, $subject, $body);
+}
+
+// mantém o nome antigo para retrocompatibilidade se usado noutro sítio
+function sendOrderConfirmationWithInvoice(string $to, string $nome, int $encId, ?array $fatura): bool {
+    return sendOrderConfirmation($to, $nome, $encId);
 }
 
 // notifica o cliente quando o suporte responde ao ticket

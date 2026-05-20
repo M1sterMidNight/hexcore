@@ -4,9 +4,6 @@ config/secrets.php
 # Uploads dos utilizadores
 uploads/
 
-# Pasta FPDF (biblioteca externa)
-includes/fpdf/
-
 # Logs e caches
 *.log
 error_log

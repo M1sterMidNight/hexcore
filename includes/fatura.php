@@ -213,12 +213,38 @@ function gerarFaturaPdf(array $fatura): ?string {
     return $pdf->Output('', 'S');
 }
 
-// envia a fatura por email ao cliente — chamado em CheckoutController::processarPagamento()
-// se o mail() falhar (localhost sem sendmail) não rebenta — só devolve false
+// email 2 — fatura separada em PDF (ou HTML se FPDF não disponível)
+// chamado em CheckoutController::processarPagamento() após sendOrderConfirmation()
 function enviarFaturaEmail(array $fatura, string $emailCliente, string $nomeCliente): bool {
     require_once BASE_PATH . '/includes/email.php';
     $nr      = str_pad((string)$fatura['nr_fatura'], 6, '0', STR_PAD_LEFT);
-    $subject = "Fatura #{$nr} — HEXCORE";
-    $html    = gerarFaturaHtml($fatura);
-    return sendMail($emailCliente, $subject, $html);
+    $encId   = $fatura['encomenda_id'];
+    $subject = "Fatura #{$nr} — Encomenda #HX-{$encId} — HEXCORE";
+
+    $pdf = gerarFaturaPdf($fatura);
+    if ($pdf) {
+        // PDF disponível: corpo simples + PDF em anexo
+        $body = '
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:2rem;">
+          <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+          <p>Olá <strong>' . htmlspecialchars($nomeCliente) . '</strong>,</p>
+          <p>Segue em anexo a fatura <strong>#' . $nr . '</strong> referente à tua encomenda <strong>#HX-' . $encId . '</strong>.</p>
+          <p style="color:#888;font-size:.85rem;">Guarda este documento para os teus registos.</p>
+          <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+          <p style="color:#aaa;font-size:.75rem;text-align:center;">
+            HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+          </p>
+        </div>';
+        return sendMail($emailCliente, $subject, $body, true, ['content' => $pdf, 'filename' => "fatura-HX-{$encId}.pdf"]);
+    }
+
+    // fallback: HTML da fatura inline (FPDF não instalado)
+    $body = '
+    <div style="font-family:sans-serif;max-width:700px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nomeCliente) . '</strong>, segue a fatura da tua encomenda:</p>
+      <hr style="border:none;border-top:1px solid #eee;margin:1.5rem 0;">
+      ' . gerarFaturaHtml($fatura) . '
+    </div>';
+    return sendMail($emailCliente, $subject, $body);
 }
