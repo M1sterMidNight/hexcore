@@ -27,8 +27,24 @@ class ContactosController {
             return;
         }
 
-        // TODO: enviar email real com PHPMailer (includes/email.php)
-        // por agora só fico com o registo no log
+        require_once BASE_PATH . '/includes/email.php';
+
+        $corpo = '
+        <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:2rem;">
+          <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE — Novo contacto</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:.92rem;">
+            <tr><td style="padding:.4rem .8rem;color:#888;width:90px;">Nome</td><td style="padding:.4rem .8rem;"><strong>' . htmlspecialchars($nome) . '</strong></td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:.4rem .8rem;color:#888;">Email</td><td style="padding:.4rem .8rem;"><a href="mailto:' . htmlspecialchars($email) . '">' . htmlspecialchars($email) . '</a></td></tr>
+            <tr><td style="padding:.4rem .8rem;color:#888;">Assunto</td><td style="padding:.4rem .8rem;">' . htmlspecialchars($assunto) . '</td></tr>
+          </table>
+          <div style="margin:1.5rem 0;padding:1rem 1.2rem;background:#f5f5f5;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;font-size:.92rem;line-height:1.7;">
+            ' . nl2br(htmlspecialchars($mensagem)) . '
+          </div>
+          <p style="color:#aaa;font-size:.75rem;">Recebido em ' . date('d/m/Y \à\s H:i') . '</p>
+        </div>';
+
+        sendMail(MAIL_FROM, "Contacto: $assunto — $nome", $corpo);
+
         $db = getDB();
         $db->prepare(
             'INSERT INTO emails_log (destinatario, assunto, template, status) VALUES (?, ?, "contacto", "enviado")'
