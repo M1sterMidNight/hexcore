@@ -57,6 +57,12 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
               <textarea name="descricao" class="hx-input" rows="5" style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
             </div>
           </div>
+          <div class="col-12">
+            <div class="hx-form-group">
+              <label class="hx-label">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
+              <textarea name="conformidades" class="hx-input" rows="3" style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -104,6 +110,34 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         </div>
       </div>
     </div>
+
+      <div class="pnl-card p-4 mb-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Especificações <small class="text-muted" style="font-weight:400;font-size:.8rem;">ex: CPU → Frequência → 3.6 GHz</small></h6>
+          <button type="button" id="btn-add-spec" class="btn-hex btn-hex-ghost" style="padding:.25rem .7rem;font-size:.82rem;"><i class="bi bi-plus-lg"></i> Adicionar</button>
+        </div>
+        <table class="w-100" id="tbl-specs" style="font-size:.85rem;border-collapse:collapse;">
+          <thead>
+            <tr style="color:var(--text-muted);border-bottom:1px solid var(--border);">
+              <th style="padding:.3rem .5rem;font-weight:500;">Grupo</th>
+              <th style="padding:.3rem .5rem;font-weight:500;">Característica</th>
+              <th style="padding:.3rem .5rem;font-weight:500;">Valor</th>
+              <th style="width:36px;"></th>
+            </tr>
+          </thead>
+          <tbody id="specs-body">
+            <?php foreach ($especificacoes ?? [] as $sp): ?>
+            <tr class="spec-row" style="border-bottom:1px solid var(--border);">
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="<?= htmlspecialchars($sp['grupo']) ?>"></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" value="<?= htmlspecialchars($sp['chave']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" value="<?= htmlspecialchars($sp['valor']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+        <p id="specs-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($especificacoes) ? 'display:none;' : '' ?>">Sem especificações — adiciona características técnicas do produto.</p>
+      </div>
 
       <div class="pnl-card p-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
@@ -189,6 +223,40 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
 </form>
 
 <script>
+// editor de especificações
+(function () {
+  const specBody  = document.getElementById('specs-body');
+  const specEmpty = document.getElementById('specs-empty');
+
+  function newSpecRow() {
+    const tr = document.createElement('tr');
+    tr.className = 'spec-row';
+    tr.style.borderBottom = '1px solid var(--border)';
+    tr.innerHTML = `
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU"></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" required></td>
+      <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
+    return tr;
+  }
+
+  function syncSpecEmpty() {
+    specEmpty.style.display = specBody.querySelectorAll('.spec-row').length > 0 ? 'none' : '';
+  }
+
+  document.getElementById('btn-add-spec').addEventListener('click', () => {
+    specBody.appendChild(newSpecRow());
+    syncSpecEmpty();
+    specBody.lastElementChild.querySelector('input').focus();
+  });
+
+  specBody.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-rm-spec');
+    if (btn) { btn.closest('tr').remove(); syncSpecEmpty(); }
+  });
+})();
+
+// editor de variantes
 (function () {
   const body  = document.getElementById('variantes-body');
   const empty = document.getElementById('variantes-empty');

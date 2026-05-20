@@ -155,6 +155,18 @@ $routes = [
     'POST /painel/avaliacao/{id}/aprovar'      => ['PainelController', 'aprovarAvaliacao'],
     'POST /painel/avaliacao/{id}/eliminar'     => ['PainelController', 'eliminarAvaliacao'],
 
+    // categorias de produto
+    'GET /painel/categorias'                      => ['PainelController', 'categorias'],
+    'POST /painel/categoria/guardar'              => ['PainelController', 'guardarCategoria'],
+    'POST /painel/categoria/{id}/guardar'         => ['PainelController', 'guardarCategoria'],
+    'POST /painel/categoria/{id}/eliminar'        => ['PainelController', 'eliminarCategoria'],
+
+    // subcategorias
+    'GET /painel/subcategorias'                   => ['PainelController', 'subcategorias'],
+    'POST /painel/subcategoria/guardar'           => ['PainelController', 'guardarSubcategoria'],
+    'POST /painel/subcategoria/{id}/guardar'      => ['PainelController', 'guardarSubcategoria'],
+    'POST /painel/subcategoria/{id}/eliminar'     => ['PainelController', 'eliminarSubcategoria'],
+
     // utilizadores
     'GET /painel/utilizadores'                 => ['PainelController', 'utilizadores'],
     'GET /painel/utilizador/{id}/editar'       => ['PainelController', 'editarUtilizador'],

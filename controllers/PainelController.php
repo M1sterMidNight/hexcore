@@ -132,7 +132,7 @@ class PainelController {
     // mudar o status de uma encomenda (pendente → pago → processando → enviado → entregue)
     public function atualizarEncomenda(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $status     = $_POST['status'] ?? '';
         $statusVals = ['pendente', 'pago', 'processando', 'enviado', 'entregue', 'cancelado', 'reembolsado'];
         if (!in_array($status, $statusVals)) { redirect(BASE_URL . "/painel/encomenda/$id"); return; }
@@ -185,7 +185,7 @@ class PainelController {
     // AJAX — actualizar stock de um produto (set directo ou incremento)
     public function atualizarStock(): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id   = (int)($_POST['produto_id'] ?? 0);
         $qt   = (int)($_POST['quantidade'] ?? 0);
         $tipo = $_POST['tipo'] ?? 'set'; // 'set' = valor absoluto | 'add' = soma
@@ -249,20 +249,26 @@ class PainelController {
         $variantes = $db->prepare("SELECT * FROM produto_variantes WHERE produto_id=? ORDER BY nome,valor");
         $variantes->execute([$id]);
         $variantes  = $variantes->fetchAll();
+
+        $especStmt = $db->prepare("SELECT * FROM produto_especificacoes WHERE produto_id=? ORDER BY grupo,ordem,id");
+        $especStmt->execute([$id]);
+        $especificacoes = $especStmt->fetchAll();
+
         $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
 
-        $this->render('produtos/form', ['produto' => $produto, 'variantes' => $variantes, 'categorias' => $categorias, 'errors' => []]);
+        $this->render('produtos/form', compact('produto', 'variantes', 'especificacoes', 'categorias') + ['errors' => []]);
     }
 
     // guarda produto — serve tanto para criar ($id=null) como para editar ($id=int)
     public function guardarProduto(?int $id = null): void {
         $this->checkAccess(ROLE_GERENTE);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
 
-        $titulo       = trim($_POST['titulo']    ?? '');
-        $descricao    = trim($_POST['descricao'] ?? '');
+        $titulo        = trim($_POST['titulo']        ?? '');
+        $descricao     = trim($_POST['descricao']    ?? '');
+        $conformidades = trim($_POST['conformidades'] ?? '');
         $preco        = str_replace(',', '.', $_POST['preco'] ?? '0');
         $preco_promo  = $_POST['preco_promo'] ? str_replace(',', '.', $_POST['preco_promo']) : null;
         $stock        = (int)($_POST['stock']         ?? 0);
@@ -324,8 +330,8 @@ class PainelController {
         }
 
         if ($id) {
-            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?";
-            $params = [$titulo, $slug, $descricao, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade];
+            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,conformidades=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?";
+            $params = [$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade];
             if ($imagem)  { $sql .= ",imagem_principal=?"; $params[] = $imagem; }
             if ($imagem2) { $sql .= ",imagem2=?"; $params[] = $imagem2; }
             if ($imagem3) { $sql .= ",imagem3=?"; $params[] = $imagem3; }
@@ -335,8 +341,8 @@ class PainelController {
             $db->prepare($sql)->execute($params);
             auditLog('produto_edit', 'produtos', $id);
         } else {
-            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-               ->execute([$titulo, $slug, $descricao, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade]);
+            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,conformidades,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade]);
             $id = $db->lastInsertId();
             auditLog('produto_create', 'produtos', (int)$id);
         }
@@ -352,6 +358,21 @@ class PainelController {
             if ($n !== '' && $v !== '') {
                 $vp = ($varPrecos[$k] ?? '') !== '' ? (float)str_replace(',', '.', $varPrecos[$k]) : null;
                 $vstmt->execute([$id, $n, $v, $vp]);
+            }
+        }
+
+        // guardar especificações — apaga e re-insere do POST
+        $db->prepare("DELETE FROM produto_especificacoes WHERE produto_id=?")->execute([$id]);
+        $espGrupos = $_POST['spec_grupo'] ?? [];
+        $espChaves = $_POST['spec_chave'] ?? [];
+        $espVals   = $_POST['spec_valor'] ?? [];
+        $espstmt   = $db->prepare("INSERT INTO produto_especificacoes (produto_id,grupo,chave,valor,ordem) VALUES (?,?,?,?,?)");
+        foreach ($espChaves as $k => $chave) {
+            $chave  = trim($chave);
+            $valor  = trim($espVals[$k] ?? '');
+            $grupo  = trim($espGrupos[$k] ?? 'Geral');
+            if ($chave !== '' && $valor !== '') {
+                $espstmt->execute([$id, $grupo ?: 'Geral', $chave, $valor, $k]);
             }
         }
 
@@ -424,7 +445,7 @@ class PainelController {
     // actualizar diagnóstico, orçamento e status de uma reparação
     public function atualizarReparacao(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db          = $this->db();
         $statusRep   = ['pendente','em_analise','aguarda_pecas','em_reparacao','pronto','entregue','cancelado','sem_reparacao'];
         $status      = in_array($_POST['status'] ?? '', $statusRep, true) ? $_POST['status'] : 'em_analise';
@@ -488,7 +509,7 @@ class PainelController {
     // responder a um ticket e mudar o seu status
     public function responderTicket(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $resposta      = trim($_POST['resposta'] ?? '');
         $statusTicket  = ['aberto','em_analise','resolvido','fechado'];
         $status        = in_array($_POST['status'] ?? '', $statusTicket, true) ? $_POST['status'] : 'em_analise';
@@ -549,7 +570,7 @@ class PainelController {
     // guarda post — cria ou edita conforme $id
     public function guardarPost(?int $id = null): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db       = $this->db();
         $titulo   = trim($_POST['titulo']   ?? '');
         $resumo   = trim($_POST['resumo']   ?? '');
@@ -610,16 +631,152 @@ class PainelController {
 
     public function aprovarAvaliacao(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE avaliacoes SET aprovado=1 WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/avaliacoes');
     }
 
     public function eliminarAvaliacao(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("DELETE FROM avaliacoes WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/avaliacoes');
+    }
+
+    // categorias
+
+    public function categorias(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+        $categorias = $db->query(
+            "SELECT c.*, COUNT(p.id) AS total_produtos
+             FROM categorias c LEFT JOIN produtos p ON p.categoria_id=c.id AND p.ativo=1
+             GROUP BY c.id ORDER BY c.titulo"
+        )->fetchAll();
+        $this->render('categorias/index', compact('categorias'));
+    }
+
+    public function guardarCategoria(?int $id = null): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db     = $this->db();
+        $titulo = trim($_POST['titulo'] ?? '');
+        $ativo  = isset($_POST['ativo']) ? 1 : 0;
+
+        if (!$titulo) {
+            setFlash('error', 'Título obrigatório.');
+            redirect(BASE_URL . '/painel/categorias');
+            return;
+        }
+
+        // gera slug único
+        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));
+        $slug = $slugBase; $i = 2;
+        while (true) {
+            $st = $db->prepare('SELECT id FROM categorias WHERE slug=? AND id!=?');
+            $st->execute([$slug, $id ?? 0]);
+            if (!$st->fetch()) break;
+            $slug = $slugBase . '-' . $i++;
+        }
+
+        // upload imagem
+        $imagem = null;
+        if (!empty($_FILES['imagem']['name'])) {
+            require_once BASE_PATH . '/includes/upload.php';
+            $err = null;
+            $imagem = handleUpload('imagem', 'categorias', $err);
+            if ($err) { setFlash('error', $err); redirect(BASE_URL . '/painel/categorias'); return; }
+        }
+
+        if ($id) {
+            $sql    = "UPDATE categorias SET titulo=?,slug=?,ativo=?";
+            $params = [$titulo, $slug, $ativo];
+            if ($imagem) { $sql .= ",imagem=?"; $params[] = $imagem; }
+            $sql .= " WHERE id=?"; $params[] = $id;
+            $db->prepare($sql)->execute($params);
+        } else {
+            $db->prepare("INSERT INTO categorias (titulo,slug,ativo,imagem) VALUES (?,?,?,?)")
+               ->execute([$titulo, $slug, $ativo, $imagem]);
+        }
+
+        setFlash('success', 'Categoria guardada.');
+        redirect(BASE_URL . '/painel/categorias');
+    }
+
+    public function eliminarCategoria(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        // verifica se tem produtos associados
+        $count = $db->prepare("SELECT COUNT(*) FROM produtos WHERE categoria_id=?");
+        $count->execute([$id]);
+        if ((int)$count->fetchColumn() > 0) {
+            setFlash('error', 'Não é possível eliminar — existem produtos nesta categoria.');
+            redirect(BASE_URL . '/painel/categorias');
+            return;
+        }
+        $db->prepare("DELETE FROM categorias WHERE id=?")->execute([$id]);
+        setFlash('success', 'Categoria eliminada.');
+        redirect(BASE_URL . '/painel/categorias');
+    }
+
+    // subcategorias
+
+    public function subcategorias(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+        $subcategorias = $db->query(
+            "SELECT s.*, c.titulo AS categoria_nome
+             FROM subcategorias s
+             JOIN categorias c ON c.id = s.categoria_id
+             ORDER BY c.titulo, s.ordem, s.titulo"
+        )->fetchAll();
+        $categorias = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
+        $this->render('subcategorias/index', compact('subcategorias', 'categorias'));
+    }
+
+    public function guardarSubcategoria(?int $id = null): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db           = $this->db();
+        $titulo       = trim($_POST['titulo'] ?? '');
+        $categoria_id = (int)($_POST['categoria_id'] ?? 0);
+        $ativo        = isset($_POST['ativo']) ? 1 : 0;
+        $ordem        = (int)($_POST['ordem'] ?? 0);
+
+        if (!$titulo || !$categoria_id) {
+            setFlash('error', 'Título e categoria são obrigatórios.');
+            redirect(BASE_URL . '/painel/subcategorias');
+            return;
+        }
+
+        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));
+        $slug = $slugBase; $i = 2;
+        while (true) {
+            $st = $db->prepare('SELECT id FROM subcategorias WHERE slug=? AND id!=?');
+            $st->execute([$slug, $id ?? 0]);
+            if (!$st->fetch()) break;
+            $slug = $slugBase . '-' . $i++;
+        }
+
+        if ($id) {
+            $db->prepare("UPDATE subcategorias SET titulo=?,slug=?,categoria_id=?,ativo=?,ordem=? WHERE id=?")
+               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem, $id]);
+        } else {
+            $db->prepare("INSERT INTO subcategorias (titulo,slug,categoria_id,ativo,ordem) VALUES (?,?,?,?,?)")
+               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem]);
+        }
+
+        setFlash('success', 'Subcategoria guardada.');
+        redirect(BASE_URL . '/painel/subcategorias');
+    }
+
+    public function eliminarSubcategoria(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $this->db()->prepare("DELETE FROM subcategorias WHERE id=?")->execute([$id]);
+        setFlash('success', 'Subcategoria eliminada.');
+        redirect(BASE_URL . '/painel/subcategorias');
     }
 
     // utilizadores
@@ -752,7 +909,7 @@ class PainelController {
 
     public function guardarConfiguracoes(): void {
         $this->checkAccess(ROLE_ADMIN);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         // whitelist explícita — só estas chaves podem ser escritas na tabela configuracoes
         $chavesPermitidas = [
@@ -816,7 +973,7 @@ class PainelController {
     // envia a newsletter a todos os subscritores activos
     public function enviarNewsletter(): void {
         $this->checkAccess(ROLE_GERENTE);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
         $assunto = trim($_POST['assunto'] ?? '');
@@ -890,7 +1047,7 @@ class PainelController {
     // guarda um novo pedido de restock submetido pelo formulário
     public function guardarRestock(): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
 
@@ -933,7 +1090,7 @@ class PainelController {
     // gerente aprova um pedido pendente
     public function aprovarRestock(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
         $db->prepare(
@@ -947,7 +1104,7 @@ class PainelController {
     // armazém marca como recebido — incrementa o stock do produto automaticamente
     public function receberRestock(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
         // lê o pedido para saber a quantidade e o produto
@@ -985,7 +1142,7 @@ class PainelController {
     // cancela um pedido pendente
     public function cancelarRestock(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
         $db->prepare(
@@ -1052,7 +1209,7 @@ class PainelController {
     // guarda um post social (criação ou edição)
     public function guardarSocial(?int $id = null): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
 
@@ -1120,7 +1277,7 @@ class PainelController {
     // elimina um post social
     public function eliminarSocial(int $id): void {
         $this->checkAccess();
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
         $db->prepare("DELETE FROM social_posts WHERE id=?")->execute([$id]);

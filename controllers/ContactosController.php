@@ -5,8 +5,16 @@
 
 class ContactosController {
 
+    private function gerarCaptcha(): void {
+        $a = rand(1, 9);
+        $b = rand(1, 9);
+        $_SESSION['captcha_q'] = "$a + $b";
+        $_SESSION['captcha_a'] = $a + $b;
+    }
+
     public function index(): void {
         $pageTitle = 'Contactos';
+        $this->gerarCaptcha();
         require BASE_PATH . '/views/contactos/index.php';
     }
 
@@ -18,9 +26,23 @@ class ContactosController {
         $assunto  = trim($_POST['assunto']  ?? '');
         $mensagem = trim($_POST['mensagem'] ?? '');
 
-        if (!verifyCsrfToken($csrf) || empty($nome) || !filter_var($email, FILTER_VALIDATE_EMAIL)
+        verifyCsrfToken($csrf);
+
+        if (empty($nome) || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || empty($assunto) || empty($mensagem)) {
+            $this->gerarCaptcha();
             $errors    = ['Preenche todos os campos correctamente.'];
+            $formData  = compact('nome', 'email', 'assunto', 'mensagem');
+            $pageTitle = 'Contactos';
+            require BASE_PATH . '/views/contactos/index.php';
+            return;
+        }
+
+        // validar captcha
+        $captchaResp = (int)($_POST['captcha'] ?? -1);
+        if ($captchaResp !== (int)($_SESSION['captcha_a'] ?? -999)) {
+            $this->gerarCaptcha();
+            $errors    = ['Verificação de segurança incorreta. Tenta novamente.'];
             $formData  = compact('nome', 'email', 'assunto', 'mensagem');
             $pageTitle = 'Contactos';
             require BASE_PATH . '/views/contactos/index.php';
@@ -31,6 +53,7 @@ class ContactosController {
         $now      = time();
         $history  = array_filter($_SESSION['contact_ts'] ?? [], fn($t) => $now - $t < 3600);
         if (count($history) >= 3) {
+            $this->gerarCaptcha();
             $errors   = ['Enviaste demasiadas mensagens. Aguarda uma hora antes de tentar novamente.'];
             $formData = compact('nome', 'email', 'assunto', 'mensagem');
             $pageTitle = 'Contactos';
@@ -56,6 +79,7 @@ class ContactosController {
           <p style="color:#aaa;font-size:.75rem;">Recebido em ' . date('d/m/Y \à\s H:i') . '</p>
         </div>';
 
+        $this->gerarCaptcha();
         sendMail(MAIL_FROM, "Contacto: $assunto — $nome", $corpo);
 
         $db = getDB();

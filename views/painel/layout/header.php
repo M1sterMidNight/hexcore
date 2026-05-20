@@ -69,8 +69,14 @@
       <?php endif; ?>
 
       <?php if (hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
-      <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') ? 'active' : '' ?>">
+      <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos
+      </a>
+      <a href="<?= BASE_URL ?>/painel/categorias" class="pnl-nav-item <?= str_contains($cur,'/painel/categoria') && !str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
+        <i class="bi bi-tag"></i> Categorias
+      </a>
+      <a href="<?= BASE_URL ?>/painel/subcategorias" class="pnl-nav-item <?= str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
+        <i class="bi bi-tags"></i> Subcategorias
       </a>
       <?php endif; ?>
 
@@ -197,3 +203,9 @@
       </div>
     </header>
     <div class="pnl-content">
+<?php foreach (getFlash() as $_f): ?>
+<div class="hx-alert hx-alert-<?= $_f['type'] === 'success' ? 'success' : 'danger' ?> d-flex align-items-center gap-2 mb-3">
+  <i class="bi bi-<?= $_f['type'] === 'success' ? 'check-circle-fill' : 'exclamation-circle-fill' ?>"></i>
+  <?= htmlspecialchars($_f['msg']) ?>
+</div>
+<?php endforeach; ?>

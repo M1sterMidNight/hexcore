@@ -57,6 +57,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               <label class="hx-label">Mensagem *</label>
               <textarea name="mensagem" class="hx-input" rows="6" required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
             </div>
+            <div class="hx-form-group">
+              <label class="hx-label">Verificação: quanto é <strong><?= htmlspecialchars($_SESSION['captcha_q'] ?? '?') ?></strong>? *</label>
+              <input type="number" name="captcha" class="hx-input" required placeholder="Resposta" style="max-width:120px;" autocomplete="off">
+            </div>
             <button type="submit" class="btn-hex btn-hex-primary">
               <i class="bi bi-send"></i> Enviar mensagem
             </button>
