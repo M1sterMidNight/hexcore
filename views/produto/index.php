@@ -215,22 +215,23 @@
     <div class="col-12 col-lg-4" style="position:sticky;top:calc(var(--nav-h) + 1rem);align-self:flex-start;">
       <div>
 
-        <!-- mini imagem — aparece quando a galeria sai do viewport -->
-        <div id="mini-img-wrap" style="display:none;margin-bottom:1rem;">
-          <img src="<?= $galleryImgs[0] ?? '' ?>" alt=""
-               style="width:64px;height:64px;object-fit:contain;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+        <!-- mini imagem + badges + título em flex row -->
+        <div class="d-flex gap-3 align-items-start mb-1">
+          <!-- mini imagem — pop-in da esquerda quando galeria sai do viewport -->
+          <div id="mini-img-wrap" style="display:none;flex-shrink:0;">
+            <img src="<?= $galleryImgs[0] ?? '' ?>" alt=""
+                 style="width:72px;height:72px;object-fit:contain;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+              <span class="hx-badge hx-badge-muted"><?= htmlspecialchars($produto['cat_titulo']) ?></span>
+              <?php if (!empty($produto['marca'])): ?>
+              <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca']) ?></span>
+              <?php endif; ?>
+            </div>
+            <h1 style="font-size:clamp(1.1rem,2vw,1.5rem);margin-bottom:.5rem;line-height:1.3;"><?= htmlspecialchars($produto['titulo']) ?></h1>
+          </div>
         </div>
-
-        <!-- badges -->
-        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-          <span class="hx-badge hx-badge-muted"><?= htmlspecialchars($produto['cat_titulo']) ?></span>
-          <?php if (!empty($produto['marca'])): ?>
-          <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca']) ?></span>
-          <?php endif; ?>
-        </div>
-
-        <!-- título -->
-        <h1 style="font-size:clamp(1.1rem,2vw,1.5rem);margin-bottom:.5rem;line-height:1.3;"><?= htmlspecialchars($produto['titulo']) ?></h1>
 
         <!-- rating -->
         <?php if ($ratingCount > 0): ?>
@@ -246,12 +247,12 @@
 
         <!-- mini-specs strip -->
         <?php if (!empty($produto['especificacoes_mini'])): ?>
-        <div class="d-flex flex-wrap gap-2 mb-3">
+        <ul style="list-style:none;padding:0;margin:0 0 .75rem;">
           <?php foreach (array_map('trim', explode('|', $produto['especificacoes_mini'])) as $spec):
                 if ($spec === '') continue; ?>
-          <span style="font-size:.78rem;padding:.25rem .65rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);"><?= htmlspecialchars($spec) ?></span>
+          <li style="padding:.18rem 0;font-size:.85rem;color:var(--text-muted);"><i class="bi bi-check2" style="color:var(--accent);margin-right:.4rem;"></i><?= htmlspecialchars($spec) ?></li>
           <?php endforeach; ?>
-        </div>
+        </ul>
         <?php endif; ?>
 
         <!-- etiqueta energética -->
@@ -356,6 +357,13 @@
 
 </div>
 
+<style>
+@keyframes hxPopIn {
+  from { opacity:0; transform:scale(.5) translateX(-14px); }
+  to   { opacity:1; transform:scale(1)  translateX(0); }
+}
+</style>
+
 <script>
 // ── anchor nav highlight ──────────────────────────────────────────
 (function () {
@@ -386,7 +394,14 @@
   const miniWrap   = document.getElementById('mini-img-wrap');
   if (!galleryCol || !miniWrap) return;
   const obs = new IntersectionObserver(entries => {
-    miniWrap.style.display = entries[0].isIntersecting ? 'none' : 'block';
+    const vis = entries[0].isIntersecting;
+    if (!vis && miniWrap.style.display === 'none') {
+      miniWrap.style.display = 'block';
+      miniWrap.style.animation = 'hxPopIn .28s cubic-bezier(.34,1.56,.64,1) forwards';
+    } else if (vis) {
+      miniWrap.style.display = 'none';
+      miniWrap.style.animation = 'none';
+    }
   }, { threshold: 0 });
   obs.observe(galleryCol);
 })();

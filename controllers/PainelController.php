@@ -279,8 +279,10 @@ class PainelController {
         $destaque        = isset($_POST['destaque']) ? 1 : 0;
         $promo_inicio    = $_POST['promo_inicio'] ?: null;
         $promo_fim       = $_POST['promo_fim']    ?: null;
-        $dispValidos     = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
-        $disponibilidade = in_array($_POST['disponibilidade'] ?? '', $dispValidos) ? $_POST['disponibilidade'] : 'em_stock';
+        $dispValidos        = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
+        $disponibilidade    = in_array($_POST['disponibilidade'] ?? '', $dispValidos) ? $_POST['disponibilidade'] : 'em_stock';
+        $marca              = trim($_POST['marca']               ?? '');
+        $especificacoes_mini = trim($_POST['especificacoes_mini'] ?? '');
 
         if (!$titulo)                          $errors[] = 'Título obrigatório.';
         if (!is_numeric($preco) || $preco < 0) $errors[] = 'Preço inválido.';
@@ -330,8 +332,8 @@ class PainelController {
         }
 
         if ($id) {
-            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,conformidades=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?";
-            $params = [$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade];
+            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,conformidades=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?,marca=?,especificacoes_mini=?";
+            $params = [$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade, $marca, $especificacoes_mini];
             if ($imagem)  { $sql .= ",imagem_principal=?"; $params[] = $imagem; }
             if ($imagem2) { $sql .= ",imagem2=?"; $params[] = $imagem2; }
             if ($imagem3) { $sql .= ",imagem3=?"; $params[] = $imagem3; }
@@ -341,8 +343,8 @@ class PainelController {
             $db->prepare($sql)->execute($params);
             auditLog('produto_edit', 'produtos', $id);
         } else {
-            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,conformidades,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-               ->execute([$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade]);
+            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,conformidades,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade,marca,especificacoes_mini) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade, $marca, $especificacoes_mini]);
             $id = $db->lastInsertId();
             auditLog('produto_create', 'produtos', (int)$id);
         }

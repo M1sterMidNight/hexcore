@@ -63,6 +63,18 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
               <textarea name="conformidades" class="hx-input" rows="3" style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
             </div>
           </div>
+          <div class="col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">Marca</label>
+              <input type="text" name="marca" class="hx-input" value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
+            </div>
+          </div>
+          <div class="col-md-8">
+            <div class="hx-form-group">
+              <label class="hx-label">Mini-specs <small class="text-muted" style="font-weight:400;">separadas por |</small></label>
+              <input type="text" name="especificacoes_mini" class="hx-input" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
+            </div>
+          </div>
         </div>
       </div>
 
