@@ -14,19 +14,30 @@ $pageTitle = 'Editar Utilizador'; ?>
 <div class="row justify-content-center">
   <div class="col-12 col-lg-6">
     <div class="pnl-card p-4">
-      <!-- bloco de info só-leitura — email e data de registo não se alteram aqui -->
-      <div class="mb-3 p-3" style="background:var(--surface2);border-radius:8px;">
-        <p class="hx-label mb-0">Email</p><p style="font-size:.95rem;"><?= htmlspecialchars($user['email']) ?></p>
-        <p class="hx-label mb-0">Registado em</p><p style="font-size:.85rem;color:var(--text-dim);"><?= date('d/m/Y H:i',strtotime($user['created_at'])) ?></p>
+      <?php if (!empty($errors)): ?>
+      <div class="hx-alert hx-alert-danger mb-3">
+        <?php foreach ($errors as $e): ?><div><i class="bi bi-exclamation-circle-fill"></i> <?= htmlspecialchars($e) ?></div><?php endforeach; ?>
       </div>
+      <?php endif; ?>
 
       <form method="POST" action="<?= BASE_URL ?>/painel/utilizador/<?= $user['id'] ?>/guardar">
         <?= csrfInput() ?>
         <div class="row g-3">
           <div class="col-12">
             <div class="hx-form-group">
+              <label class="hx-label">Nome *</label>
+              <input type="text" name="nome" class="hx-input" value="<?= htmlspecialchars($user['nome']) ?>" required>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="hx-form-group">
+              <label class="hx-label">Email *</label>
+              <input type="email" name="email" class="hx-input" value="<?= htmlspecialchars($user['email']) ?>" required>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="hx-form-group">
               <label class="hx-label">Role</label>
-              <!-- mudar o role daqui afecta imediatamente as permissões de acesso ao painel -->
               <select name="role" class="hx-input">
                 <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_ADMIN] as $r): ?>
                 <option value="<?=$r?>" <?=$user['role']===$r?'selected':''?>><?= ucfirst($r) ?></option>
@@ -37,7 +48,6 @@ $pageTitle = 'Editar Utilizador'; ?>
           <div class="col-12">
             <div class="hx-form-group">
               <label class="hx-label">Departamento (trabalhadores)</label>
-              <!-- departamento determina as secções do painel visíveis ao trabalhador (nav do header.php) -->
               <select name="departamento_id" class="hx-input">
                 <option value="">Nenhum</option>
                 <?php foreach ($departamentos as $d): ?>
@@ -48,16 +58,18 @@ $pageTitle = 'Editar Utilizador'; ?>
           </div>
           <div class="col-12">
             <label class="d-flex align-items-center gap-2">
-              <!-- desmarcar bloqueia o utilizador — não consegue fazer login mas a conta não é eliminada -->
               <input type="checkbox" name="ativo" <?=$user['ativo']?'checked':''?> style="width:18px;height:18px;">
               <span class="hx-label mb-0">Conta ativa</span>
             </label>
           </div>
-          <div class="col-12">
-            <button type="submit" class="btn-hex btn-hex-primary w-100"><i class="bi bi-floppy"></i> Guardar alterações</button>
+          <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn-hex btn-hex-primary flex-grow-1"><i class="bi bi-floppy"></i> Guardar alterações</button>
           </div>
         </div>
       </form>
+
+      <div class="hx-divider my-3"></div>
+      <p style="font-size:.75rem;color:var(--text-dim);">Registado em: <?= date('d/m/Y H:i',strtotime($user['created_at'])) ?></p>
     </div>
   </div>
 </div>

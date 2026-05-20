@@ -348,8 +348,27 @@ class PainelController {
     // ativar/desativar produto com um clique (toggle)
     public function toggleAtivoProduto(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE produtos SET ativo=NOT ativo WHERE id=?")->execute([$id]);
+        redirect(BASE_URL . '/painel/produtos');
+    }
+
+    public function eliminarProduto(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        $pr = $db->prepare("SELECT imagem_principal FROM produtos WHERE id=?");
+        $pr->execute([$id]);
+        $row = $pr->fetch();
+        if (!$row) { redirect(BASE_URL . '/painel/produtos'); return; }
+        // apaga imagem do disco se existir
+        if ($row['imagem_principal']) {
+            $path = BASE_PATH . '/uploads/' . $row['imagem_principal'];
+            if (file_exists($path)) unlink($path);
+        }
+        $db->prepare("DELETE FROM produtos WHERE id=?")->execute([$id]);
+        auditLog('produto_eliminado', 'produtos', $id);
+        setFlash('success', 'Produto eliminado com sucesso.');
         redirect(BASE_URL . '/painel/produtos');
     }
 
@@ -629,17 +648,55 @@ class PainelController {
         $this->render('utilizadores/editar', compact('user', 'departamentos', 'errors'));
     }
 
-    // só muda role, ativo e departamento — não mexe em passwords
     public function guardarUtilizador(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
-        verifyCsrfToken($_POST[CSRF_TOKEN_NAME] ?? '');
-        $db      = $this->db();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db           = $this->db();
         $rolesValidos = [ROLE_CLIENTE, ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN];
-        $role    = in_array($_POST['role'] ?? '', $rolesValidos, true) ? $_POST['role'] : ROLE_CLIENTE;
-        $ativo   = isset($_POST['ativo'])    ? 1 : 0;
-        $dept_id = $_POST['departamento_id'] ?: null;
-        $db->prepare("UPDATE utilizadores SET role=?,ativo=?,departamento_id=? WHERE id=?")->execute([$role, $ativo, $dept_id, $id]);
+        $role         = in_array($_POST['role'] ?? '', $rolesValidos, true) ? $_POST['role'] : ROLE_CLIENTE;
+        $ativo        = isset($_POST['ativo']) ? 1 : 0;
+        $dept_id      = $_POST['departamento_id'] ?: null;
+        $nome         = trim($_POST['nome'] ?? '');
+        $email        = trim(strtolower($_POST['email'] ?? ''));
+
+        $errors = [];
+        if (strlen($nome) < 2) $errors[] = 'Nome deve ter pelo menos 2 caracteres.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email inválido.';
+
+        // verificar duplicado de email (excluindo o próprio utilizador)
+        if (empty($errors)) {
+            $dup = $db->prepare("SELECT id FROM utilizadores WHERE email=? AND id!=? LIMIT 1");
+            $dup->execute([$email, $id]);
+            if ($dup->fetch()) $errors[] = 'Já existe outro utilizador com este email.';
+        }
+
+        if (!empty($errors)) {
+            $st = $db->prepare("SELECT * FROM utilizadores WHERE id=?"); $st->execute([$id]);
+            $user = $st->fetch();
+            $departamentos = $db->query("SELECT * FROM departamentos ORDER BY nome")->fetchAll();
+            $this->render('utilizadores/editar', compact('user', 'departamentos', 'errors'));
+            return;
+        }
+
+        $db->prepare("UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=? WHERE id=?")
+           ->execute([$nome, $email, $role, $ativo, $dept_id, $id]);
         auditLog('user_edit', 'utilizadores', $id);
+        setFlash('success', 'Utilizador atualizado com sucesso.');
+        redirect(BASE_URL . '/painel/utilizadores');
+    }
+
+    public function eliminarUtilizador(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        // não permite eliminar a própria conta
+        if ($id === currentUserId()) {
+            setFlash('error', 'Não podes eliminar a tua própria conta.');
+            redirect(BASE_URL . '/painel/utilizadores');
+            return;
+        }
+        $this->db()->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
+        auditLog('user_eliminado', 'utilizadores', $id);
+        setFlash('success', 'Utilizador eliminado.');
         redirect(BASE_URL . '/painel/utilizadores');
     }
 

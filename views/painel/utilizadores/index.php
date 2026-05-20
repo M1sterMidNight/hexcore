@@ -42,7 +42,15 @@ $pageTitle = 'Utilizadores'; ?>
           <!-- conta inativa = utilizador bloqueado manualmente, não consegue fazer login -->
           <td><span class="hx-badge <?=$u['ativo']?'hx-badge-success':'hx-badge-danger'?>"><?=$u['ativo']?'Sim':'Não'?></span></td>
           <td class="text-muted" style="font-size:.8rem;"><?= date('d/m/Y',strtotime($u['created_at'])) ?></td>
-          <td><a href="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a></td>
+          <td class="d-flex gap-1">
+            <a href="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
+            <?php if (hasRole(ROLE_ADMIN) && $u['id'] !== currentUserId()): ?>
+            <form method="POST" action="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/eliminar" onsubmit="return confirm('Eliminar utilizador <?= addslashes(htmlspecialchars($u['nome'])) ?>? Esta ação é irreversível.');">
+              <?= csrfInput() ?>
+              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
+            </form>
+            <?php endif; ?>
+          </td>
         </tr>
         <?php endforeach; ?>
       </tbody>

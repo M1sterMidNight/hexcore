@@ -47,13 +47,16 @@ $pageTitle = 'Produtos'; ?>
           <td><span class="<?= $pr['stock']<=$pr['stock_minimo'] ? 'pnl-stock-val danger' : '' ?>"><?= $pr['stock'] ?></span></td>
           <td><span class="hx-badge <?=$pr['ativo']?'hx-badge-success':'hx-badge-muted'?>"><?=$pr['ativo']?'Ativo':'Inativo'?></span></td>
           <td class="d-flex gap-1">
-            <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
-            <!-- formulário minimalista só para o toggle ativo/inativo — evita link GET para acção destrutiva -->
+            <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
             <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/toggle">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex <?=$pr['ativo']?'btn-hex-ghost':'btn-hex-primary'?>" style="padding:.2rem .6rem;font-size:.8rem;" title="<?=$pr['ativo']?'Desativar':'Ativar'?>">
                 <i class="bi bi-<?=$pr['ativo']?'eye-slash':'eye'?>"></i>
               </button>
+            </form>
+            <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar" onsubmit="return confirm('Eliminar produto \"<?= addslashes(htmlspecialchars($pr['titulo'])) ?>\"? Esta ação é irreversível e remove o produto da base de dados.');">
+              <?= csrfInput() ?>
+              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
           </td>
         </tr>

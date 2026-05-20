@@ -131,6 +131,7 @@ $routes = [
     'GET /painel/produto/{id}/editar'          => ['PainelController', 'editarProdutoForm'],
     'POST /painel/produto/{id}/guardar'        => ['PainelController', 'guardarProduto'],
     'POST /painel/produto/{id}/toggle'         => ['PainelController', 'toggleAtivoProduto'],
+    'POST /painel/produto/{id}/eliminar'       => ['PainelController', 'eliminarProduto'],
 
     // reparações
     'GET /painel/reparacoes'                   => ['PainelController', 'reparacoes'],
@@ -158,6 +159,7 @@ $routes = [
     'GET /painel/utilizadores'                 => ['PainelController', 'utilizadores'],
     'GET /painel/utilizador/{id}/editar'       => ['PainelController', 'editarUtilizador'],
     'POST /painel/utilizador/{id}/guardar'     => ['PainelController', 'guardarUtilizador'],
+    'POST /painel/utilizador/{id}/eliminar'    => ['PainelController', 'eliminarUtilizador'],
 
     // restock — pedidos de reabastecimento
     'GET /painel/restock'                      => ['PainelController', 'restock'],
