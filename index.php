@@ -176,6 +176,7 @@ $routes = [
     'POST /painel/social/{id}/eliminar'        => ['PainelController', 'eliminarSocial'],
 
     // outras secções do painel
+    'GET /painel/alertas'                      => ['PainelController', 'alertasJson'],
     'GET /painel/relatorios'                   => ['PainelController', 'relatorios'],
     'GET /painel/configuracoes'                => ['PainelController', 'configuracoes'],
     'POST /painel/configuracoes/guardar'       => ['PainelController', 'guardarConfiguracoes'],

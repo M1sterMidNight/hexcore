@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /painel/
+Disallow: /conta/
+Disallow: /carrinho
+Disallow: /checkout
+Disallow: /login
+Disallow: /registo
+Disallow: /recuperar-password
+
+Allow: /
+
+Sitemap: https://hexcore.pt/sitemap.xml

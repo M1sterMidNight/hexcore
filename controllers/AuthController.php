@@ -120,6 +120,7 @@ class AuthController {
         if (strlen($pass) < 8)        { $errors[] = 'Password deve ter pelo menos 8 caracteres.'; }
         if (strlen($pass) > 128)      { $errors[] = 'Password demasiado longa (máximo 128 caracteres).'; }
         if ($pass !== $confirm)       { $errors[] = 'Passwords não coincidem.'; }
+        if (empty($_POST['aceita_termos'])) { $errors[] = 'Tens de aceitar os Termos e Condições e a Política de Privacidade.'; }
 
         // só verifico duplicado se o formato do email estiver OK
         if (empty($errors)) {

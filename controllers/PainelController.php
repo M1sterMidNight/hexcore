@@ -138,6 +138,17 @@ class PainelController {
         $db = $this->db();
         $db->prepare("UPDATE encomendas SET status=? WHERE id=?")->execute([$status, $id]);
         auditLog('encomenda_status', 'encomendas', $id);
+
+        // notifica o cliente sobre a mudança de estado
+        $enc = $db->prepare(
+            'SELECT e.total, u.email, u.nome FROM encomendas e JOIN utilizadores u ON u.id=e.user_id WHERE e.id=? LIMIT 1'
+        );
+        $enc->execute([$id]);
+        if ($row = $enc->fetch()) {
+            require_once BASE_PATH . '/includes/email.php';
+            sendEncomendaStatusUpdate($row['email'], $row['nome'], $id, $status);
+        }
+
         redirect(BASE_URL . "/painel/encomenda/$id");
     }
 
@@ -693,6 +704,19 @@ class PainelController {
         $this->render('audit/index', compact('logs', 'total', 'totalPaginas', 'p'));
     }
 
+    // AJAX — dados do bell dropdown em JSON (para refresh periódico)
+    public function alertasJson(): void {
+        $this->checkAccess();
+        $db = $this->db();
+        $stock = $db->query(
+            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
+        )->fetchAll();
+        $tickets = $db->query(
+            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
+        )->fetchAll();
+        $this->json(['stock' => $stock, 'tickets' => $tickets, 'total' => count($stock) + count($tickets)]);
+    }
+
     // newsletter
 
     // lista de subscritores da newsletter — só gerentes e acima
@@ -859,6 +883,14 @@ class PainelController {
             "UPDATE produtos SET stock = stock + ? WHERE id=?"
         )->execute([$pedido['qt_pedida'], $pedido['produto_id']]);
         $db->commit();
+
+        // se o stock voltou ao normal, limpa os alertas pendentes para este produto
+        $novoProd = $db->prepare('SELECT stock, stock_minimo FROM produtos WHERE id=? LIMIT 1');
+        $novoProd->execute([$pedido['produto_id']]);
+        $np = $novoProd->fetch();
+        if ($np && $np['stock'] > $np['stock_minimo']) {
+            $db->prepare('DELETE FROM stock_alertas WHERE produto_id=?')->execute([$pedido['produto_id']]);
+        }
 
         auditLog('restock_receber', 'restock_pedidos', $id);
         redirect(BASE_URL . '/painel/restock');

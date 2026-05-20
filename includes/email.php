@@ -245,3 +245,100 @@ function sendReparacaoUpdate(string $to, string $nome, int $repId, string $novoE
     </div>';
     return sendMail($to, $subject, $body);
 }
+
+// notifica o cliente quando o admin muda o estado da encomenda
+function sendEncomendaStatusUpdate(string $to, string $nome, int $encId, string $status): bool {
+    $labels = [
+        'pendente'     => ['Pendente',          '#888',         'bi-clock'],
+        'pago'         => ['Pago',               '#00E5FF',      'bi-check-circle'],
+        'processando'  => ['Em processamento',   '#ff9800',      'bi-arrow-repeat'],
+        'enviado'      => ['Enviado',            '#4caf50',      'bi-truck'],
+        'entregue'     => ['Entregue',           '#4caf50',      'bi-box-seam'],
+        'cancelado'    => ['Cancelado',          '#f44336',      'bi-x-circle'],
+        'reembolsado'  => ['Reembolsado',        '#9c27b0',      'bi-arrow-counterclockwise'],
+    ];
+    $info    = $labels[$status] ?? ['Atualizado', '#00E5FF', 'bi-info-circle'];
+    $link    = BASE_URL . '/conta/encomenda/' . $encId;
+    $subject = "Encomenda #HX-$encId — Estado atualizado: {$info[0]}";
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>O estado da tua encomenda <strong>#HX-' . $encId . '</strong> foi atualizado:</p>
+      <p style="text-align:center;margin:1.5rem 0;">
+        <span style="background:' . $info[1] . ';color:' . ($info[1] === '#00E5FF' ? '#000' : '#fff') . ';
+                     padding:.5rem 1.4rem;border-radius:6px;font-weight:700;font-size:1.05rem;">
+          ' . $info[0] . '
+        </span>
+      </p>
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver encomenda
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// envia alerta a todos os utilizadores de um departamento
+function sendDeptAlert(int $deptId, string $assunto, string $corpo): void {
+    $db   = getDB();
+    $stmt = $db->prepare('SELECT email, nome FROM utilizadores WHERE departamento_id = ? AND ativo = 1');
+    $stmt->execute([$deptId]);
+    foreach ($stmt->fetchAll() as $u) {
+        sendMail($u['email'], $assunto, $corpo);
+    }
+}
+
+function sendAlertaStockBaixo(string $produto, int $stockAtual, int $stockMinimo): void {
+    $corpo = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:Rajdhani,sans-serif;color:#ff9800;margin:0 0 1rem;">Stock Baixo - HEXCORE</h2>
+      <p>O produto <strong>' . htmlspecialchars($produto) . '</strong> atingiu o stock minimo.</p>
+      <table style="width:100%;border-collapse:collapse;margin:1rem 0;font-size:.92rem;">
+        <tr style="background:#fff8e1;"><td style="padding:.5rem .8rem;color:#888;">Stock atual</td><td style="padding:.5rem .8rem;font-weight:700;color:#e65100;">' . $stockAtual . ' unidades</td></tr>
+        <tr><td style="padding:.5rem .8rem;color:#888;">Stock minimo</td><td style="padding:.5rem .8rem;">' . $stockMinimo . ' unidades</td></tr>
+      </table>
+      <p>Verifica a seccao de Restock no painel para criar um pedido de reposicao.</p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
+    </div>';
+    sendDeptAlert(DEPT_ARMAZEM, "Stock baixo: $produto", $corpo);
+}
+
+function sendAlertaNovoTicket(int $ticketId, string $assunto, string $nomeCliente): void {
+    $link  = BASE_URL . '/painel/ticket/' . $ticketId;
+    $corpo = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:Rajdhani,sans-serif;color:#00E5FF;margin:0 0 1rem;">Novo Ticket - HEXCORE</h2>
+      <p>O cliente <strong>' . htmlspecialchars($nomeCliente) . '</strong> abriu um novo ticket de suporte.</p>
+      <table style="width:100%;border-collapse:collapse;margin:1rem 0;font-size:.92rem;">
+        <tr style="background:#f5f5f5;"><td style="padding:.5rem .8rem;color:#888;">Ticket</td><td style="padding:.5rem .8rem;">#' . $ticketId . '</td></tr>
+        <tr><td style="padding:.5rem .8rem;color:#888;">Assunto</td><td style="padding:.5rem .8rem;font-weight:600;">' . htmlspecialchars($assunto) . '</td></tr>
+      </table>
+      <p style="text-align:center;margin:1.5rem 0;"><a href="' . $link . '" style="background:#00E5FF;color:#000;padding:.7rem 1.6rem;border-radius:8px;text-decoration:none;font-weight:700;">Ver ticket</a></p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
+    </div>';
+    sendDeptAlert(DEPT_TECNICO, "Novo ticket #$ticketId: $assunto", $corpo);
+}
+
+function sendAlertaNovaEncomenda(int $encId, float $total): void {
+    $link  = BASE_URL . '/painel/encomenda/' . $encId;
+    $corpo = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:Rajdhani,sans-serif;color:#00E5FF;margin:0 0 1rem;">Nova Encomenda - HEXCORE</h2>
+      <p>Foi recebida uma nova encomenda com pagamento confirmado.</p>
+      <table style="width:100%;border-collapse:collapse;margin:1rem 0;font-size:.92rem;">
+        <tr style="background:#f5f5f5;"><td style="padding:.5rem .8rem;color:#888;">Referencia</td><td style="padding:.5rem .8rem;font-weight:700;">#HX-' . $encId . '</td></tr>
+        <tr><td style="padding:.5rem .8rem;color:#888;">Total</td><td style="padding:.5rem .8rem;font-weight:700;color:#00E5FF;">' . number_format($total,2,',','.') . 'EUR</td></tr>
+      </table>
+      <p style="text-align:center;margin:1.5rem 0;"><a href="' . $link . '" style="background:#00E5FF;color:#000;padding:.7rem 1.6rem;border-radius:8px;text-decoration:none;font-weight:700;">Ver encomenda</a></p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
+    </div>';
+    sendDeptAlert(DEPT_VENDAS, "Nova encomenda #HX-$encId - " . number_format($total,2,',','.') . 'EUR', $corpo);
+}

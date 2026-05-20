@@ -75,6 +75,12 @@ class CheckoutController {
 
         $encId = (int)$db->lastInsertId();
 
+        // se usou código de desconto, incrementa o contador de usos
+        if ($codigo) {
+            $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')
+               ->execute([$codigo]);
+        }
+
         // guardo os itens da encomenda (snapshot dos preços neste momento)
         foreach ($items as $item) {
             $db->prepare(

@@ -55,7 +55,7 @@
     }, 5000);
   });
 
-  /* bell notification dropdown */
+  /* bell notification dropdown + auto-refresh a cada 60s */
   const bellBtn      = document.getElementById('pnlBellBtn');
   const bellDropdown = document.getElementById('pnlBellDropdown');
   if (bellBtn && bellDropdown) {
@@ -68,6 +68,33 @@
       bellDropdown.style.display = 'none';
     });
     bellDropdown.addEventListener('click', e => e.stopPropagation());
+
+    // actualiza o badge do bell sem recarregar a página
+    const refreshBell = async () => {
+      try {
+        const r = await fetch(window.BASE_URL + '/painel/alertas', { credentials: 'same-origin' });
+        if (!r.ok) return;
+        const d = await r.json();
+        const badge = bellBtn.querySelector('span');
+        const icon  = bellBtn.querySelector('i');
+        if (d.total > 0) {
+          if (badge) { badge.textContent = d.total; badge.style.display = 'flex'; }
+          else {
+            const s = document.createElement('span');
+            s.textContent = d.total;
+            s.style.cssText = 'position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;';
+            bellBtn.appendChild(s);
+          }
+          if (icon) icon.className = 'bi bi-bell-fill';
+          if (icon) icon.style.color = 'var(--warning)';
+        } else {
+          if (badge) badge.style.display = 'none';
+          if (icon) icon.className = 'bi bi-bell';
+          if (icon) icon.style.color = 'var(--text-muted)';
+        }
+      } catch {}
+    };
+    setInterval(refreshBell, 60000);
   }
 
 })();

@@ -64,9 +64,16 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                    placeholder="Repete a password" required autocomplete="new-password">
           </div>
 
-          <p class="text-muted mb-3" style="font-size:.78rem;">
-            Ao registares aceitas os nossos <a href="#">Termos de Serviço</a>.
-          </p>
+          <div class="hx-form-group">
+            <label class="hx-check-label d-flex align-items-center gap-2" style="cursor:pointer;">
+              <input type="checkbox" name="aceita_termos" id="aceita_termos" required style="flex-shrink:0;">
+              <span style="font-size:.82rem;line-height:1.5;">
+                Li e aceito os <a href="<?= BASE_URL ?>/termos" target="_blank">Termos e Condições</a>
+                e a <a href="<?= BASE_URL ?>/privacidade" target="_blank">Política de Privacidade</a>.
+                Os meus dados são tratados exclusivamente para a prestação do serviço (RGPD).
+              </span>
+            </label>
+          </div>
 
           <button type="submit" class="btn-hex btn-hex-primary w-100 justify-content-center">
             <i class="bi bi-person-plus"></i> Criar conta
