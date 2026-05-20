@@ -115,6 +115,12 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </p>
           </div>
 
+          <?php if (RECAPTCHA_SITE_KEY): ?>
+          <div class="mb-3">
+            <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars(RECAPTCHA_SITE_KEY) ?>" data-theme="dark"></div>
+          </div>
+          <?php endif; ?>
+
           <button type="submit" class="btn-hex btn-hex-primary w-100">
             <i class="bi bi-send"></i> Submeter pedido de reparação
           </button>
@@ -149,4 +155,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   </div>
 </div>
 
+<?php if (RECAPTCHA_SITE_KEY): ?>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+<?php endif; ?>
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>
