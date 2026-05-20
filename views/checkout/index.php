@@ -149,7 +149,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
     <!-- resumo -->
     <div class="col-12 col-lg-5">
-      <div class="hx-card sticky-top" style="top:calc(var(--nav-h) + 1rem);overflow:visible;padding:1rem 1.5rem;">
+      <div class="hx-card sticky-top" style="top:calc(var(--nav-h) + 1rem);padding:1.25rem;">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);">
           Resumo da encomenda
         </h6>
@@ -157,14 +157,14 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php foreach ($items as $item): ?>
         <div class="d-flex gap-2 mb-2 align-items-center">
           <img src="<?= $item['imagem_principal'] ? BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) : '' ?>"
-               alt="" style="width:44px;height:44px;object-fit:contain;background:var(--surface2);border-radius:6px;">
+               alt="" style="width:44px;height:44px;object-fit:contain;background:var(--surface2);border-radius:6px;flex-shrink:0;">
           <div class="flex-grow-1 min-w-0">
             <p style="font-size:.82rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
               <?= htmlspecialchars($item['titulo']) ?>
             </p>
             <p class="text-muted" style="font-size:.75rem;margin:0;">x<?= $item['qt'] ?></p>
           </div>
-          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;">
+          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;flex-shrink:0;padding-left:.75rem;text-align:right;">
             <?= number_format($item['preco_final'] * $item['qt'], 2, ',', '.') ?>€
           </span>
         </div>
