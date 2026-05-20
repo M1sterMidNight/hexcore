@@ -10,16 +10,17 @@
     <span><?= htmlspecialchars($produto['titulo']) ?></span>
   </nav>
 
-  <div class="row g-4 mb-4">
+  <!-- ── zona principal: galeria + painel de compra sticky ─────── -->
+  <div class="row g-4 mb-4" style="align-items:flex-start;">
 
-    <!-- ── Galeria ─────────────────────────────────────────── -->
+    <!-- galeria -->
     <?php
     $galleryImgs = [];
     foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_gk) {
         if (!empty($produto[$_gk])) $galleryImgs[] = BASE_URL . '/uploads/' . htmlspecialchars($produto[$_gk]);
     }
     ?>
-    <div class="col-12 col-md-5">
+    <div class="col-12 col-lg-6" id="gallery-col">
       <div class="d-flex gap-2" style="align-items:flex-start;">
         <?php if (count($galleryImgs) > 1): ?>
         <div class="hx-thumb-strip" id="thumb-strip">
@@ -49,21 +50,25 @@
       </div>
     </div>
 
-    <!-- ── Info do produto ───────────────────────────────── -->
-    <div class="col-12 col-md-7">
+    <!-- painel de compra sticky -->
+    <div class="col-12 col-lg-6" style="position:sticky;top:calc(var(--nav-h) + 1rem);">
 
-      <!-- badges: categoria + marca -->
+      <!-- mini imagem — aparece quando a galeria sai do viewport ao fazer scroll -->
+      <div id="mini-img-wrap" style="display:none;margin-bottom:1rem;">
+        <img src="<?= $galleryImgs[0] ?? '' ?>" alt=""
+             style="width:64px;height:64px;object-fit:contain;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+      </div>
+
+      <!-- badges -->
       <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
         <span class="hx-badge hx-badge-muted"><?= htmlspecialchars($produto['cat_titulo']) ?></span>
         <?php if (!empty($produto['marca'])): ?>
-        <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);">
-          <?= htmlspecialchars($produto['marca']) ?>
-        </span>
+        <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca']) ?></span>
         <?php endif; ?>
       </div>
 
       <!-- título -->
-      <h1 style="font-size:clamp(1.3rem,3vw,1.8rem);margin-bottom:.6rem;"><?= htmlspecialchars($produto['titulo']) ?></h1>
+      <h1 style="font-size:clamp(1.2rem,2.5vw,1.7rem);margin-bottom:.5rem;line-height:1.3;"><?= htmlspecialchars($produto['titulo']) ?></h1>
 
       <!-- rating -->
       <?php if ($ratingCount > 0): ?>
@@ -73,23 +78,21 @@
             <i class="bi bi-star<?= $s <= $ratingAvg ? '-fill' : ($s - 0.5 <= $ratingAvg ? '-half' : '') ?>"></i>
           <?php endfor; ?>
         </div>
-        <span style="font-size:.85rem;color:var(--text-muted);"><?= $ratingAvg ?>/5 · <?= $ratingCount ?> avaliações</span>
+        <a href="#sec-avaliacoes" style="font-size:.85rem;color:var(--text-muted);text-decoration:none;"><?= $ratingAvg ?>/5 · <?= $ratingCount ?> avaliações</a>
       </div>
       <?php endif; ?>
 
-      <!-- mini-specs strip (entre título e preço) -->
+      <!-- mini-specs strip -->
       <?php if (!empty($produto['especificacoes_mini'])): ?>
       <div class="d-flex flex-wrap gap-2 mb-3">
         <?php foreach (array_map('trim', explode('|', $produto['especificacoes_mini'])) as $spec):
               if ($spec === '') continue; ?>
-        <span style="font-size:.78rem;padding:.25rem .65rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);">
-          <?= htmlspecialchars($spec) ?>
-        </span>
+        <span style="font-size:.78rem;padding:.25rem .65rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);"><?= htmlspecialchars($spec) ?></span>
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
 
-      <!-- etiqueta energética (monitores / produtos com classe) -->
+      <!-- etiqueta energética -->
       <?php if (!empty($produto['energia_classe'])): ?>
       <?php
         $energyCols = ['A'=>['#00a550','#fff'],'B'=>['#52b948','#fff'],'C'=>['#c8d400','#222'],
@@ -98,8 +101,7 @@
       ?>
       <div class="d-flex align-items-center gap-2 mb-3">
         <div style="display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;background:<?= $bg ?>;color:<?= $fg ?>;border-radius:4px;font-weight:700;font-size:.9rem;">
-          <i class="bi bi-lightning-fill"></i>
-          Classe <?= htmlspecialchars($produto['energia_classe']) ?>
+          <i class="bi bi-lightning-fill"></i> Classe <?= htmlspecialchars($produto['energia_classe']) ?>
         </div>
         <?php if (!empty($produto['energia_kwh'])): ?>
         <span style="font-size:.8rem;color:var(--text-muted);"><?= $produto['energia_kwh'] ?> kWh/ano</span>
@@ -113,12 +115,8 @@
           <?= number_format((float)$precoFinal, 2, ',', '.') ?>€
         </span>
         <?php if ($hasPromo): ?>
-          <span style="font-size:1rem;color:var(--text-dim);text-decoration:line-through;">
-            <?= number_format((float)$produto['preco'], 2, ',', '.') ?>€
-          </span>
-          <span class="hx-badge hx-badge-danger">
-            -<?= round((1 - $produto['preco_promo'] / $produto['preco']) * 100) ?>%
-          </span>
+          <span style="font-size:1rem;color:var(--text-dim);text-decoration:line-through;"><?= number_format((float)$produto['preco'], 2, ',', '.') ?>€</span>
+          <span class="hx-badge hx-badge-danger">-<?= round((1 - $produto['preco_promo'] / $produto['preco']) * 100) ?>%</span>
         <?php endif; ?>
       </div>
 
@@ -140,8 +138,7 @@
         <div class="d-flex flex-wrap gap-2">
           <?php foreach ($opcoes as $op): ?>
           <label class="cursor-pointer">
-            <input type="radio" name="variante_<?= htmlspecialchars($nomeVar) ?>"
-                   value="<?= $op['id'] ?>" class="d-none variante-radio">
+            <input type="radio" name="variante_<?= htmlspecialchars($nomeVar) ?>" value="<?= $op['id'] ?>" class="d-none variante-radio">
             <span class="hx-badge hx-badge-muted variante-label" data-id="<?= $op['id'] ?>"
                   data-preco="<?= $op['preco'] !== null ? htmlspecialchars($op['preco']) : '' ?>"
                   style="cursor:pointer;padding:.3rem .9rem;">
@@ -178,46 +175,50 @@
     </div>
   </div>
 
-  <!-- ── Tabs ──────────────────────────────────────────────── -->
-  <div class="hx-card mb-5">
-    <div class="hx-tabs" id="produto-tabs" style="display:flex;border-bottom:1px solid var(--border);overflow-x:auto;">
-      <button class="hx-tab-btn active" data-tab="descricao" style="padding:.85rem 1.5rem;background:none;border:none;border-bottom:2px solid var(--accent);color:var(--accent);font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;">
-        <i class="bi bi-file-text"></i> Descrição
-      </button>
-      <?php if (!empty($especGrupos)): ?>
-      <button class="hx-tab-btn" data-tab="especificacoes" style="padding:.85rem 1.5rem;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;">
-        <i class="bi bi-list-check"></i> Especificações
-      </button>
-      <?php endif; ?>
-      <button class="hx-tab-btn" data-tab="avaliacoes" style="padding:.85rem 1.5rem;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;">
-        <i class="bi bi-star"></i> Avaliações <?= $ratingCount > 0 ? "($ratingCount)" : '' ?>
-      </button>
-      <?php if (!empty($produto['conformidades'])): ?>
-      <button class="hx-tab-btn" data-tab="conformidades" style="padding:.85rem 1.5rem;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;white-space:nowrap;">
-        <i class="bi bi-patch-check"></i> Conformidades
-      </button>
-      <?php endif; ?>
-    </div>
+  <!-- ── navegação âncora sticky ────────────────────────────────── -->
+  <?php
+  $anchors = [['id'=>'sec-descricao','label'=>'Descrição','icon'=>'bi-file-text']];
+  if (!empty($especGrupos))         $anchors[] = ['id'=>'sec-especificacoes','label'=>'Especificações','icon'=>'bi-list-check'];
+  $anchors[] = ['id'=>'sec-avaliacoes','label'=>'Avaliações'.($ratingCount?' ('.$ratingCount.')':''),'icon'=>'bi-star'];
+  if (!empty($produto['conformidades'])) $anchors[] = ['id'=>'sec-conformidades','label'=>'Conformidades','icon'=>'bi-patch-check'];
+  ?>
+  <nav id="anchor-nav" class="sticky-top mb-4"
+       style="background:var(--surface);border-bottom:1px solid var(--border);top:var(--nav-h);z-index:90;overflow-x:auto;white-space:nowrap;display:flex;gap:0;">
+    <?php foreach ($anchors as $anc): ?>
+    <a href="#<?= $anc['id'] ?>" class="anchor-link"
+       style="display:inline-flex;align-items:center;gap:.4rem;padding:.75rem 1.2rem;font-family:'Rajdhani',sans-serif;font-size:.95rem;font-weight:600;color:var(--text-muted);text-decoration:none;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;"
+       data-target="<?= $anc['id'] ?>">
+      <i class="bi <?= $anc['icon'] ?>"></i> <?= $anc['label'] ?>
+    </a>
+    <?php endforeach; ?>
+  </nav>
 
-    <!-- Tab: Descrição -->
-    <div class="hx-tab-panel p-4" id="tab-descricao">
-      <?php if ($produto['descricao']): ?>
-        <div style="font-size:.92rem;line-height:1.9;color:var(--text-muted);max-width:800px;">
-          <?= nl2br(htmlspecialchars($produto['descricao'])) ?>
-        </div>
-      <?php else: ?>
-        <p class="text-muted">Sem descrição disponível.</p>
-      <?php endif; ?>
-    </div>
+  <!-- ── Secção: Descrição ──────────────────────────────────────── -->
+  <section id="sec-descricao" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+    <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
+      <i class="bi bi-file-text" style="color:var(--accent);margin-right:.4rem;"></i> Descrição
+    </h3>
+    <?php if ($produto['descricao']): ?>
+      <div style="font-size:.92rem;line-height:1.9;color:var(--text-muted);max-width:800px;">
+        <?= nl2br(htmlspecialchars($produto['descricao'])) ?>
+      </div>
+    <?php else: ?>
+      <p class="text-muted">Sem descrição disponível.</p>
+    <?php endif; ?>
+  </section>
 
-    <!-- Tab: Especificações -->
-    <?php if (!empty($especGrupos)): ?>
-    <div class="hx-tab-panel p-4" id="tab-especificacoes" style="display:none;">
-      <?php foreach ($especGrupos as $grupo => $specs): ?>
-      <h6 style="font-family:'Rajdhani',sans-serif;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.75rem;margin-top:1.5rem;">
+  <!-- ── Secção: Especificações ─────────────────────────────────── -->
+  <?php if (!empty($especGrupos)): ?>
+  <section id="sec-especificacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+    <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
+      <i class="bi bi-list-check" style="color:var(--accent);margin-right:.4rem;"></i> Especificações
+    </h3>
+    <?php foreach ($especGrupos as $grupo => $specs): ?>
+    <div class="mb-4">
+      <h6 style="font-family:'Rajdhani',sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);">
         <?= htmlspecialchars($grupo) ?>
       </h6>
-      <table style="width:100%;border-collapse:collapse;font-size:.88rem;margin-bottom:.5rem;">
+      <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
         <?php foreach ($specs as $spec): ?>
         <tr style="border-bottom:1px solid var(--border);">
           <td style="padding:.5rem .75rem;color:var(--text-muted);width:40%;font-weight:500;"><?= htmlspecialchars($spec['chave']) ?></td>
@@ -225,123 +226,118 @@
         </tr>
         <?php endforeach; ?>
       </table>
-      <?php endforeach; ?>
     </div>
-    <?php endif; ?>
+    <?php endforeach; ?>
+  </section>
+  <?php endif; ?>
 
-    <!-- Tab: Avaliações -->
-    <div class="hx-tab-panel p-4" id="tab-avaliacoes" style="display:none;">
-      <div class="row g-4">
-        <!-- resumo -->
-        <div class="col-12 col-md-3">
-          <div class="hx-card p-3 text-center">
-            <div style="font-family:'Rajdhani',sans-serif;font-size:3.5rem;font-weight:700;color:var(--accent);line-height:1;">
-              <?= $ratingAvg ?: '—' ?>
-            </div>
-            <div style="color:var(--warning);font-size:1.1rem;">
-              <?php for ($s = 1; $s <= 5; $s++): ?>
-                <i class="bi bi-star<?= $s <= $ratingAvg ? '-fill' : '' ?>"></i>
-              <?php endfor; ?>
-            </div>
-            <p class="text-muted mt-1" style="font-size:.8rem;"><?= $ratingCount ?> avaliações</p>
-            <?php for ($s = 5; $s >= 1; $s--): ?>
-            <div class="d-flex align-items-center gap-2 mt-1">
-              <span style="font-size:.75rem;color:var(--text-muted);width:8px;"><?= $s ?></span>
-              <div style="flex:1;height:5px;background:var(--surface2);border-radius:99px;overflow:hidden;">
-                <div style="height:100%;background:var(--warning);width:<?= $ratingCount ? round($ratingDist[$s]/$ratingCount*100) : 0 ?>%;transition:width .4s;"></div>
-              </div>
-              <span style="font-size:.75rem;color:var(--text-muted);width:18px;"><?= $ratingDist[$s] ?></span>
-            </div>
+  <!-- ── Secção: Avaliações ─────────────────────────────────────── -->
+  <section id="sec-avaliacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+    <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
+      <i class="bi bi-star" style="color:var(--accent);margin-right:.4rem;"></i> Avaliações
+    </h3>
+    <div class="row g-4">
+      <div class="col-12 col-md-3">
+        <div class="hx-card p-3 text-center">
+          <div style="font-family:'Rajdhani',sans-serif;font-size:3.5rem;font-weight:700;color:var(--accent);line-height:1;"><?= $ratingAvg ?: '—' ?></div>
+          <div style="color:var(--warning);font-size:1.1rem;">
+            <?php for ($s = 1; $s <= 5; $s++): ?>
+              <i class="bi bi-star<?= $s <= $ratingAvg ? '-fill' : '' ?>"></i>
             <?php endfor; ?>
           </div>
+          <p class="text-muted mt-1" style="font-size:.8rem;"><?= $ratingCount ?> avaliações</p>
+          <?php for ($s = 5; $s >= 1; $s--): ?>
+          <div class="d-flex align-items-center gap-2 mt-1">
+            <span style="font-size:.75rem;color:var(--text-muted);width:8px;"><?= $s ?></span>
+            <div style="flex:1;height:5px;background:var(--surface2);border-radius:99px;overflow:hidden;">
+              <div style="height:100%;background:var(--warning);width:<?= $ratingCount ? round($ratingDist[$s]/$ratingCount*100) : 0 ?>%;"></div>
+            </div>
+            <span style="font-size:.75rem;color:var(--text-muted);width:18px;"><?= $ratingDist[$s] ?></span>
+          </div>
+          <?php endfor; ?>
         </div>
+      </div>
+      <div class="col-12 col-md-9">
+        <?php if (!empty($avaliacoes)): ?>
+          <?php foreach ($avaliacoes as $av): ?>
+          <div class="hx-card p-3 mb-3">
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <span style="font-weight:600;font-size:.9rem;"><?= htmlspecialchars($av['user_nome']) ?></span>
+              <span class="hx-badge hx-badge-success" style="font-size:.7rem;padding:.15rem .5rem;"><i class="bi bi-bag-check-fill"></i> Compra verificada</span>
+              <div style="color:var(--warning);font-size:.85rem;">
+                <?php for ($s = 1; $s <= 5; $s++): ?>
+                  <i class="bi bi-star<?= $s <= $av['rating'] ? '-fill' : '' ?>"></i>
+                <?php endfor; ?>
+              </div>
+              <span class="text-muted ms-auto" style="font-size:.75rem;"><?= date('d/m/Y', strtotime($av['created_at'])) ?></span>
+            </div>
+            <?php if (!empty($av['titulo'])): ?>
+              <p style="font-weight:600;font-size:.88rem;margin:0 0 .25rem;"><?= htmlspecialchars($av['titulo']) ?></p>
+            <?php endif; ?>
+            <?php if ($av['comentario']): ?>
+              <p style="font-size:.88rem;color:var(--text-muted);margin:0;"><?= htmlspecialchars($av['comentario']) ?></p>
+            <?php endif; ?>
+          </div>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <p class="text-muted" style="font-size:.88rem;">Ainda sem avaliações.</p>
+        <?php endif; ?>
 
-        <!-- lista + formulário -->
-        <div class="col-12 col-md-9">
-          <?php if (!empty($avaliacoes)): ?>
-            <?php foreach ($avaliacoes as $av): ?>
-            <div class="hx-card p-3 mb-3">
-              <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                <span style="font-weight:600;font-size:.9rem;"><?= htmlspecialchars($av['user_nome']) ?></span>
-                <span class="hx-badge hx-badge-success" style="font-size:.7rem;padding:.15rem .5rem;">
-                  <i class="bi bi-bag-check-fill"></i> Compra verificada
-                </span>
-                <div style="color:var(--warning);font-size:.85rem;">
-                  <?php for ($s = 1; $s <= 5; $s++): ?>
-                    <i class="bi bi-star<?= $s <= $av['rating'] ? '-fill' : '' ?>"></i>
+        <?php if (!isLoggedIn()): ?>
+          <div class="hx-alert hx-alert-info mt-3">
+            <i class="bi bi-info-circle-fill"></i> <a href="<?= BASE_URL ?>/login">Entra na tua conta</a> para avaliar este produto.
+          </div>
+        <?php elseif ($jaAvaliou): ?>
+          <div class="hx-alert hx-alert-success mt-3">
+            <i class="bi bi-check-circle-fill"></i> Já submeteste uma avaliação para este produto.
+          </div>
+        <?php elseif ($podeAvaliar): ?>
+          <div class="hx-card p-3 mt-3">
+            <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">A tua avaliação</h6>
+            <form id="aval-form">
+              <input type="hidden" name="produto_id" value="<?= $produto['id'] ?>">
+              <div class="mb-3">
+                <p class="hx-label">Classificação</p>
+                <div class="star-rating" id="star-rating">
+                  <?php for ($s = 5; $s >= 1; $s--): ?>
+                  <input type="radio" name="rating" value="<?= $s ?>" id="star<?= $s ?>" class="d-none">
+                  <label for="star<?= $s ?>" class="star"><i class="bi bi-star-fill"></i></label>
                   <?php endfor; ?>
                 </div>
-                <span class="text-muted ms-auto" style="font-size:.75rem;"><?= date('d/m/Y', strtotime($av['created_at'])) ?></span>
               </div>
-              <?php if (!empty($av['titulo'])): ?>
-                <p style="font-weight:600;font-size:.88rem;margin:0 0 .25rem;"><?= htmlspecialchars($av['titulo']) ?></p>
-              <?php endif; ?>
-              <?php if ($av['comentario']): ?>
-                <p style="font-size:.88rem;color:var(--text-muted);margin:0;"><?= htmlspecialchars($av['comentario']) ?></p>
-              <?php endif; ?>
-            </div>
-            <?php endforeach; ?>
-          <?php else: ?>
-            <p class="text-muted" style="font-size:.88rem;">Ainda sem avaliações.</p>
-          <?php endif; ?>
-
-          <!-- formulário de avaliação -->
-          <?php if (!isLoggedIn()): ?>
-            <div class="hx-alert hx-alert-info mt-3">
-              <i class="bi bi-info-circle-fill"></i>
-              <a href="<?= BASE_URL ?>/login">Entra na tua conta</a> para avaliar este produto.
-            </div>
-          <?php elseif ($jaAvaliou): ?>
-            <div class="hx-alert hx-alert-success mt-3">
-              <i class="bi bi-check-circle-fill"></i> Já submeteste uma avaliação para este produto.
-            </div>
-          <?php elseif ($podeAvaliar): ?>
-            <div class="hx-card p-3 mt-3">
-              <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">A tua avaliação</h6>
-              <form id="aval-form">
-                <input type="hidden" name="produto_id" value="<?= $produto['id'] ?>">
-                <div class="mb-3">
-                  <p class="hx-label">Classificação</p>
-                  <div class="star-rating" id="star-rating">
-                    <?php for ($s = 5; $s >= 1; $s--): ?>
-                    <input type="radio" name="rating" value="<?= $s ?>" id="star<?= $s ?>" class="d-none">
-                    <label for="star<?= $s ?>" class="star"><i class="bi bi-star-fill"></i></label>
-                    <?php endfor; ?>
-                  </div>
-                </div>
-                <div class="mb-3">
-                  <input type="text" name="titulo" class="hx-input" placeholder="Título da avaliação (opcional)" maxlength="120">
-                </div>
-                <div class="mb-3">
-                  <textarea name="comentario" class="hx-input" placeholder="Partilha a tua opinião..." rows="3"></textarea>
-                </div>
-                <button type="submit" class="btn-hex btn-hex-primary">
-                  <i class="bi bi-send"></i> Enviar avaliação
-                </button>
-              </form>
-            </div>
-          <?php else: ?>
-            <div class="hx-alert hx-alert-info mt-3" style="opacity:.8;">
-              <i class="bi bi-bag-x"></i> Só podes avaliar este produto depois de o comprares.
-            </div>
-          <?php endif; ?>
-        </div>
+              <div class="mb-3">
+                <input type="text" name="titulo" class="hx-input" placeholder="Título da avaliação (opcional)" maxlength="120">
+              </div>
+              <div class="mb-3">
+                <textarea name="comentario" class="hx-input" placeholder="Partilha a tua opinião..." rows="3"></textarea>
+              </div>
+              <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Enviar avaliação</button>
+            </form>
+          </div>
+        <?php else: ?>
+          <div class="hx-alert hx-alert-info mt-3" style="opacity:.8;">
+            <i class="bi bi-bag-x"></i> Só podes avaliar este produto depois de o comprares.
+          </div>
+        <?php endif; ?>
       </div>
     </div>
+  </section>
 
-    <!-- Tab: Conformidades -->
-    <?php if (!empty($produto['conformidades'])): ?>
-    <div class="hx-tab-panel p-4" id="tab-conformidades" style="display:none;">
-      <div style="font-size:.88rem;line-height:1.8;color:var(--text-muted);">
-        <?= nl2br(htmlspecialchars($produto['conformidades'])) ?>
-      </div>
+  <!-- ── Secção: Conformidades ──────────────────────────────────── -->
+  <?php if (!empty($produto['conformidades'])): ?>
+  <section id="sec-conformidades" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+    <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
+      <i class="bi bi-patch-check" style="color:var(--accent);margin-right:.4rem;"></i> Conformidades
+    </h3>
+    <div style="font-size:.88rem;line-height:1.8;color:var(--text-muted);">
+      <?= nl2br(htmlspecialchars($produto['conformidades'])) ?>
     </div>
-    <?php endif; ?>
-  </div>
+  </section>
+  <?php endif; ?>
 
   <!-- produtos relacionados -->
   <?php if (!empty($relacionados)): ?>
-  <section>
+  <section class="mt-2 mb-5">
     <h2 class="section-title mb-4">Produtos Relacionados</h2>
     <div class="row g-3">
       <?php foreach ($relacionados as $p):
@@ -357,23 +353,45 @@
 </div>
 
 <script>
-// ── tabs ──────────────────────────────────────────────────────────
-(function() {
-  const btns   = document.querySelectorAll('.hx-tab-btn');
-  const panels = document.querySelectorAll('.hx-tab-panel');
-  btns.forEach(btn => btn.addEventListener('click', () => {
-    btns.forEach(b => {
-      b.style.borderBottomColor = 'transparent';
-      b.style.color = 'var(--text-muted)';
-      b.classList.remove('active');
+// ── anchor nav: highlight activo + smooth scroll ──────────────────
+(function () {
+  const links    = document.querySelectorAll('.anchor-link');
+  const sections = [...links].map(l => document.getElementById(l.dataset.target)).filter(Boolean);
+
+  function setActive(id) {
+    links.forEach(l => {
+      const on = l.dataset.target === id;
+      l.style.color = on ? 'var(--accent)' : 'var(--text-muted)';
+      l.style.borderBottomColor = on ? 'var(--accent)' : 'transparent';
     });
-    panels.forEach(p => p.style.display = 'none');
-    btn.style.borderBottomColor = 'var(--accent)';
-    btn.style.color = 'var(--accent)';
-    btn.classList.add('active');
-    const panel = document.getElementById('tab-' + btn.dataset.tab);
-    if (panel) panel.style.display = 'block';
+  }
+
+  // smooth scroll ao clicar
+  links.forEach(l => l.addEventListener('click', e => {
+    e.preventDefault();
+    const sec = document.getElementById(l.dataset.target);
+    if (sec) sec.scrollIntoView({ behavior: 'smooth' });
   }));
+
+  // IntersectionObserver para highlight conforme scroll
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) setActive(en.target.id); });
+  }, { rootMargin: '-60px 0px -60% 0px', threshold: 0 });
+  sections.forEach(s => obs.observe(s));
+
+  // highlight inicial
+  if (sections.length) setActive(sections[0].id);
+})();
+
+// ── mini imagem: aparece quando a galeria sai do viewport ─────────
+(function () {
+  const galleryCol = document.getElementById('gallery-col');
+  const miniWrap   = document.getElementById('mini-img-wrap');
+  if (!galleryCol || !miniWrap) return;
+  const obs = new IntersectionObserver(entries => {
+    miniWrap.style.display = entries[0].isIntersecting ? 'none' : 'block';
+  }, { threshold: 0 });
+  obs.observe(galleryCol);
 })();
 
 // ── galeria ───────────────────────────────────────────────────────
@@ -402,7 +420,6 @@
 (function () {
   const precoPrincipal = document.getElementById('preco-principal');
   const basePreco = precoPrincipal ? parseFloat(precoPrincipal.dataset.base) : 0;
-
   document.querySelectorAll('.variante-radio').forEach(r => {
     r.addEventListener('change', () => {
       document.querySelectorAll('.variante-label').forEach(l => { l.style.borderColor=''; l.style.color=''; });
@@ -438,6 +455,16 @@ document.getElementById('add-cart-btn')?.addEventListener('click', async functio
     else showToast(r.error||'Erro.','error');
   } catch { showToast('Erro de rede.','error'); }
   finally { this.disabled=false; this.innerHTML=orig; }
+});
+
+// ── qty +/- ───────────────────────────────────────────────────────
+document.querySelectorAll('[data-qty]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const inp = document.querySelector(btn.dataset.qty);
+    if (!inp) return;
+    const v = parseInt(inp.value) || 1;
+    inp.value = btn.dataset.dir === '+' ? Math.min(v + 1, +inp.max || 999) : Math.max(v - 1, 1);
+  });
 });
 
 // ── avaliação ─────────────────────────────────────────────────────

@@ -267,7 +267,7 @@ class PainelController {
         $preco_promo  = $_POST['preco_promo'] ? str_replace(',', '.', $_POST['preco_promo']) : null;
         $stock        = (int)($_POST['stock']         ?? 0);
         $stock_min    = (int)($_POST['stock_minimo']  ?? 5);
-        $sku          = trim($_POST['sku']            ?? '');
+        $sku          = trim($_POST['sku'] ?? '');
         $categoria_id = (int)($_POST['categoria_id'] ?? 0);
         $ativo           = isset($_POST['ativo'])    ? 1 : 0;
         $destaque        = isset($_POST['destaque']) ? 1 : 0;
@@ -276,8 +276,21 @@ class PainelController {
         $dispValidos     = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
         $disponibilidade = in_array($_POST['disponibilidade'] ?? '', $dispValidos) ? $_POST['disponibilidade'] : 'em_stock';
 
-        if (!$titulo)                                     $errors[] = 'Título obrigatório.';
-        if (!is_numeric($preco) || $preco < 0)            $errors[] = 'Preço inválido.';
+        if (!$titulo)                          $errors[] = 'Título obrigatório.';
+        if (!is_numeric($preco) || $preco < 0) $errors[] = 'Preço inválido.';
+
+        // auto-gera SKU se vazio: CAT3-TITLE6-RAND4 (maiúsculas)
+        if (!$sku) {
+            $catAbbr = '';
+            if ($categoria_id) {
+                $cr = $db->prepare("SELECT slug FROM categorias WHERE id=? LIMIT 1");
+                $cr->execute([$categoria_id]);
+                $catSlug = $cr->fetchColumn() ?: '';
+                $catAbbr = strtoupper(substr(preg_replace('/[^a-z]/i', '', $catSlug), 0, 3)) . '-';
+            }
+            $titleClean = strtoupper(preg_replace('/[^A-Z0-9]/i', '', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)));
+            $sku = $catAbbr . substr($titleClean, 0, 6) . '-' . strtoupper(bin2hex(random_bytes(2)));
+        }
 
         // gera slug único a partir do título
         $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));

@@ -36,8 +36,8 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
-              <label class="hx-label">SKU</label>
-              <input type="text" name="sku" class="hx-input" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>">
+              <label class="hx-label">SKU <small class="text-muted" style="font-weight:400;">(deixar vazio = auto)</small></label>
+              <input type="text" name="sku" class="hx-input" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
             </div>
           </div>
           <div class="col-6">
