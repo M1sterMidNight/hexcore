@@ -80,7 +80,7 @@
       </nav>
 
       <!-- Descrição -->
-      <section id="sec-descricao" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+      <section id="sec-descricao" class="hx-card p-4 p-xl-5 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-file-text" style="color:var(--accent);margin-right:.4rem;"></i> Descrição
         </h3>
@@ -89,12 +89,14 @@
             <?= nl2br(htmlspecialchars($produto['descricao'])) ?>
           </div>
         <?php else: ?>
-          <p class="text-muted">Sem descrição disponível.</p>
+          <div style="min-height:80px;display:flex;align-items:center;">
+            <p class="text-muted mb-0">Sem descrição disponível.</p>
+          </div>
         <?php endif; ?>
       </section>
 
       <!-- Especificações -->
-      <section id="sec-especificacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+      <section id="sec-especificacoes" class="hx-card p-4 p-xl-5 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-list-check" style="color:var(--accent);margin-right:.4rem;"></i> Especificações
         </h3>
@@ -115,12 +117,14 @@
           </div>
           <?php endforeach; ?>
         <?php else: ?>
-          <p class="text-muted" style="font-size:.88rem;">Sem especificações técnicas disponíveis para este produto.</p>
+          <div style="min-height:80px;display:flex;align-items:center;">
+            <p class="text-muted mb-0" style="font-size:.88rem;">Sem especificações técnicas disponíveis para este produto.</p>
+          </div>
         <?php endif; ?>
       </section>
 
       <!-- Avaliações -->
-      <section id="sec-avaliacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+      <section id="sec-avaliacoes" class="hx-card p-4 p-xl-5 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-star" style="color:var(--accent);margin-right:.4rem;"></i> Avaliações
         </h3>
@@ -211,7 +215,7 @@
       </section>
 
       <!-- Conformidades -->
-      <section id="sec-conformidades" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
+      <section id="sec-conformidades" class="hx-card p-4 p-xl-5 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-patch-check" style="color:var(--accent);margin-right:.4rem;"></i> Conformidades
         </h3>
@@ -220,7 +224,9 @@
             <?= nl2br(htmlspecialchars($produto['conformidades'])) ?>
           </div>
         <?php else: ?>
-          <p class="text-muted" style="font-size:.88rem;">Sem informações de conformidade disponíveis para este produto.</p>
+          <div style="min-height:80px;display:flex;align-items:center;">
+            <p class="text-muted mb-0" style="font-size:.88rem;">Sem informações de conformidade disponíveis para este produto.</p>
+          </div>
         <?php endif; ?>
       </section>
 
