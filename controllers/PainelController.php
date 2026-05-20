@@ -326,6 +326,21 @@ class PainelController {
             $id = $db->lastInsertId();
             auditLog('produto_create', 'produtos', (int)$id);
         }
+
+        // guardar variantes — apaga as existentes e re-insere do POST
+        $db->prepare("DELETE FROM produto_variantes WHERE produto_id = ?")->execute([$id]);
+        $varNomes  = $_POST['var_nome']  ?? [];
+        $varVals   = $_POST['var_valor'] ?? [];
+        $varPrecos = $_POST['var_preco'] ?? [];
+        $vstmt     = $db->prepare("INSERT INTO produto_variantes (produto_id, nome, valor, preco) VALUES (?,?,?,?)");
+        foreach ($varNomes as $k => $n) {
+            $n = trim($n); $v = trim($varVals[$k] ?? '');
+            if ($n !== '' && $v !== '') {
+                $vp = ($varPrecos[$k] ?? '') !== '' ? (float)str_replace(',', '.', $varPrecos[$k]) : null;
+                $vstmt->execute([$id, $n, $v, $vp]);
+            }
+        }
+
         redirect(BASE_URL . "/painel/produto/$id/editar");
     }
 

@@ -21,7 +21,7 @@ class CarrinhoController {
         if (isLoggedIn()) {
             $stmt = $db->prepare(
                 'SELECT c.*, p.titulo, p.slug AS produto_slug, p.imagem_principal, p.stock, p.ativo,
-                        COALESCE(p.preco_promo, p.preco) AS preco_final,
+                        COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
                  JOIN produtos p ON p.id = c.produto_id
@@ -34,7 +34,7 @@ class CarrinhoController {
             // guest: identifica pelo cart_session_id e sem user_id
             $stmt = $db->prepare(
                 'SELECT c.*, p.titulo, p.slug AS produto_slug, p.imagem_principal, p.stock, p.ativo,
-                        COALESCE(p.preco_promo, p.preco) AS preco_final,
+                        COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
                  JOIN produtos p ON p.id = c.produto_id
@@ -134,8 +134,9 @@ class CarrinhoController {
 
         // busca o preço antes de atualizar para devolver o subtotal do item
         $priceStmt = $db->prepare(
-            'SELECT COALESCE(p.preco_promo, p.preco) AS preco_final
-             FROM carrinho c JOIN produtos p ON p.id = c.produto_id WHERE c.id = ? LIMIT 1'
+            'SELECT COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final
+             FROM carrinho c JOIN produtos p ON p.id = c.produto_id
+             LEFT JOIN produto_variantes pv ON pv.id = c.variante_id WHERE c.id = ? LIMIT 1'
         );
         $priceStmt->execute([$itemId]);
         $precoFinal = (float)$priceStmt->fetchColumn();
@@ -205,15 +206,17 @@ class CarrinhoController {
     private function cartSubtotal(PDO $db): float {
         if (isLoggedIn()) {
             $s = $db->prepare(
-                'SELECT COALESCE(SUM(COALESCE(p.preco_promo, p.preco) * c.qt), 0)
+                'SELECT COALESCE(SUM(COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) * c.qt), 0)
                  FROM carrinho c JOIN produtos p ON p.id = c.produto_id
+                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.user_id = ? AND p.ativo = 1'
             );
             $s->execute([currentUserId()]);
         } else {
             $s = $db->prepare(
-                'SELECT COALESCE(SUM(COALESCE(p.preco_promo, p.preco) * c.qt), 0)
+                'SELECT COALESCE(SUM(COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) * c.qt), 0)
                  FROM carrinho c JOIN produtos p ON p.id = c.produto_id
+                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.session_id = ? AND c.user_id IS NULL AND p.ativo = 1'
             );
             $s->execute([$this->getSessionId()]);

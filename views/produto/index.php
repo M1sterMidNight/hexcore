@@ -109,7 +109,7 @@
 
       <!-- preço -->
       <div class="d-flex align-items-baseline gap-2 mb-3">
-        <span style="font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;color:var(--accent);">
+        <span id="preco-principal" style="font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;color:var(--accent);" data-base="<?= $precoFinal ?>">
           <?= number_format((float)$precoFinal, 2, ',', '.') ?>€
         </span>
         <?php if ($hasPromo): ?>
@@ -143,8 +143,12 @@
             <input type="radio" name="variante_<?= htmlspecialchars($nomeVar) ?>"
                    value="<?= $op['id'] ?>" class="d-none variante-radio">
             <span class="hx-badge hx-badge-muted variante-label" data-id="<?= $op['id'] ?>"
+                  data-preco="<?= $op['preco'] !== null ? htmlspecialchars($op['preco']) : '' ?>"
                   style="cursor:pointer;padding:.3rem .9rem;">
               <?= htmlspecialchars($op['valor']) ?>
+              <?php if ($op['preco'] !== null): ?>
+                <small style="opacity:.7;font-size:.75em;"><?= number_format((float)$op['preco'], 2, ',', '.') ?>€</small>
+              <?php endif; ?>
             </span>
           </label>
           <?php endforeach; ?>
@@ -395,14 +399,25 @@
 })();
 
 // ── variantes ─────────────────────────────────────────────────────
-document.querySelectorAll('.variante-radio').forEach(r => {
-  r.addEventListener('change', () => {
-    document.querySelectorAll('.variante-label').forEach(l => { l.style.borderColor=''; l.style.color=''; });
-    const lbl = document.querySelector(`.variante-label[data-id="${r.value}"]`);
-    if (lbl) { lbl.style.borderColor='var(--accent)'; lbl.style.color='var(--accent)'; }
-    document.getElementById('add-cart-btn').dataset.varianteId = r.value;
+(function () {
+  const precoPrincipal = document.getElementById('preco-principal');
+  const basePreco = precoPrincipal ? parseFloat(precoPrincipal.dataset.base) : 0;
+
+  document.querySelectorAll('.variante-radio').forEach(r => {
+    r.addEventListener('change', () => {
+      document.querySelectorAll('.variante-label').forEach(l => { l.style.borderColor=''; l.style.color=''; });
+      const lbl = document.querySelector(`.variante-label[data-id="${r.value}"]`);
+      if (lbl) {
+        lbl.style.borderColor='var(--accent)'; lbl.style.color='var(--accent)';
+        if (precoPrincipal) {
+          const vp = lbl.dataset.preco !== '' ? parseFloat(lbl.dataset.preco) : basePreco;
+          precoPrincipal.textContent = vp.toFixed(2).replace('.', ',') + '€';
+        }
+      }
+      document.getElementById('add-cart-btn').dataset.varianteId = r.value;
+    });
   });
-});
+})();
 
 // ── carrinho ──────────────────────────────────────────────────────
 document.getElementById('add-cart-btn')?.addEventListener('click', async function(e) {

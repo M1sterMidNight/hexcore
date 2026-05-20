@@ -161,6 +161,7 @@ CREATE TABLE `produto_variantes` (
   `produto_id` int(11) NOT NULL,
   `nome` varchar(50) NOT NULL,
   `valor` varchar(100) NOT NULL,
+  `preco` decimal(10,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `produto_id` (`produto_id`),
   CONSTRAINT `fk_var_prod` FOREIGN KEY (`produto_id`) REFERENCES `produtos` (`id`) ON DELETE CASCADE
@@ -569,17 +570,17 @@ INSERT INTO `produtos` (`categoria_id`, `titulo`, `slug`, `descricao`, `preco`, 
 (6, 'Cabo USB-C para USB-C 240W 2m',          'cabo-usb-c-para-usb-c-240w-2m',          'Cabo USB 2.0 certificado 240W (48V/5A), compatível com USB4, Thunderbolt 3/4, transfer 40Gbps, ecrã 8K e gaming sem latência.', 14.99,  NULL,   NULL, NULL,          80, 15, 'CBL-CC240', 'cabo usb-c 240w thunderbolt 4 fast charge', 0, 1);
 
 -- variantes dos produtos
-INSERT INTO `produto_variantes` (`produto_id`, `nome`, `valor`) VALUES
-(1, 'Layout', 'PT'),
-(1, 'Layout', 'ES'),
-(1, 'Switch', 'Cherry MX Red'),
-(1, 'Switch', 'Cherry MX Brown'),
-(2, 'Cor', 'Preto'),
-(2, 'Cor', 'Branco'),
-(6, 'Capacidade', '16GB (2x8GB)'),
-(6, 'Capacidade', '32GB (2x16GB)'),
-(10, 'Comprimento', '5 metros'),
-(10, 'Comprimento', '10 metros');
+INSERT INTO `produto_variantes` (`produto_id`, `nome`, `valor`, `preco`) VALUES
+(1, 'Layout', 'PT', NULL),
+(1, 'Layout', 'ES', NULL),
+(1, 'Switch', 'Cherry MX Red', NULL),
+(1, 'Switch', 'Cherry MX Brown', NULL),
+(2, 'Cor', 'Preto', NULL),
+(2, 'Cor', 'Branco', NULL),
+(6, 'Capacidade', '16GB (2x8GB)', NULL),
+(6, 'Capacidade', '32GB (2x16GB)', NULL),
+(10, 'Comprimento', '5 metros', NULL),
+(10, 'Comprimento', '10 metros', NULL);
 
 -- códigos de desconto
 INSERT INTO `codigos_desconto` (`codigo`, `tipo`, `desconto`, `usos_max`, `validade`, `ativo`) VALUES

@@ -60,7 +60,7 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         </div>
       </div>
 
-      <div class="pnl-card p-4">
+      <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Preço & Stock</h6>
         <div class="row g-3">
           <div class="col-6 col-md-3">
@@ -102,6 +102,35 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+      <div class="pnl-card p-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Variantes <small class="text-muted" style="font-weight:400;font-size:.8rem;">ex: Cor, Tamanho, Capacidade</small></h6>
+          <button type="button" id="btn-add-variante" class="btn-hex btn-hex-ghost" style="padding:.25rem .7rem;font-size:.82rem;"><i class="bi bi-plus-lg"></i> Adicionar</button>
+        </div>
+        <table class="w-100" id="tbl-variantes" style="font-size:.85rem;border-collapse:collapse;">
+          <thead>
+            <tr style="color:var(--text-muted);border-bottom:1px solid var(--border);">
+              <th style="padding:.3rem .5rem;font-weight:500;">Tipo</th>
+              <th style="padding:.3rem .5rem;font-weight:500;">Opção</th>
+              <th style="padding:.3rem .5rem;font-weight:500;">Preço (€)</th>
+              <th style="width:36px;"></th>
+            </tr>
+          </thead>
+          <tbody id="variantes-body">
+            <?php foreach ($variantes ?? [] as $v): ?>
+            <tr class="variante-row" style="border-bottom:1px solid var(--border);">
+              <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" value="<?= htmlspecialchars($v['nome']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" value="<?= htmlspecialchars($v['valor']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="number" step="0.01" min="0" name="var_preco[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="base" value="<?= $v['preco'] !== null ? htmlspecialchars($v['preco']) : '' ?>"></td>
+              <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-variante" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+        <p id="variantes-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($variantes) ? 'display:none;' : '' ?>">Sem variantes — este produto tem apenas uma versão.</p>
       </div>
     </div>
 
@@ -158,3 +187,38 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
     </div>
   </div>
 </form>
+
+<script>
+(function () {
+  const body  = document.getElementById('variantes-body');
+  const empty = document.getElementById('variantes-empty');
+
+  function newRow() {
+    const tr = document.createElement('tr');
+    tr.className = 'variante-row';
+    tr.style.borderBottom = '1px solid var(--border)';
+    tr.innerHTML = `
+      <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" required></td>
+      <td style="padding:.3rem .4rem;"><input type="number" step="0.01" min="0" name="var_preco[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="base"></td>
+      <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-variante" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
+    return tr;
+  }
+
+  function syncEmpty() {
+    const has = body.querySelectorAll('.variante-row').length > 0;
+    empty.style.display = has ? 'none' : '';
+  }
+
+  document.getElementById('btn-add-variante').addEventListener('click', () => {
+    body.appendChild(newRow());
+    syncEmpty();
+    body.lastElementChild.querySelector('input').focus();
+  });
+
+  body.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-rm-variante');
+    if (btn) { btn.closest('tr').remove(); syncEmpty(); }
+  });
+})();
+</script>
