@@ -80,32 +80,6 @@ function sendPasswordRecovery(string $to, string $nome, string $token): bool {
     return sendMail($to, $subject, $body);
 }
 
-// email de confirmação enviado ao cliente após pagamento confirmado
-function sendOrderConfirmation(string $to, string $nome, int $encId, float $total): bool {
-    $link    = BASE_URL . '/conta/encomenda/' . $encId;
-    $subject = "Encomenda #HX-$encId confirmada — HEXCORE";
-    $body = '
-    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
-      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
-      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
-      <p>O teu pagamento foi recebido e a encomenda
-         <strong>#HX-' . $encId . '</strong> está confirmada.</p>
-      <p><strong>Total pago:</strong> ' . number_format($total, 2, ',', '.') . '€</p>
-      <p style="text-align:center;margin:2rem 0;">
-        <a href="' . $link . '"
-           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
-                  text-decoration:none;font-weight:700;font-size:1rem;">
-          Ver encomenda
-        </a>
-      </p>
-      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-      <p style="color:#aaa;font-size:.75rem;text-align:center;">
-        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
-      </p>
-    </div>';
-    return sendMail($to, $subject, $body);
-}
-
 // email 1 — confirmação de pagamento (sem fatura, enviado imediatamente após o pagamento)
 function sendOrderConfirmation(string $to, string $nome, int $encId): bool {
     $link    = BASE_URL . '/conta/encomenda/' . $encId;

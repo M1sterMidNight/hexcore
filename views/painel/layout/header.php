@@ -151,7 +151,7 @@
         } catch (Throwable $e) { $stockBaixo = []; }
         try {
             $ticketsList = $db2->query(
-                "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
+                "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10"
             )->fetchAll();
         } catch (Throwable $e) { $ticketsList = []; }
         $totalAlertas = count($stockBaixo) + count($ticketsList);

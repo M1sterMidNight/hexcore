@@ -95,12 +95,12 @@ class CheckoutController {
         auditLog('checkout_iniciado', 'encomendas', $encId);
 
         // gero e submeto automaticamente um form HTML para o PayPal
-        $this->redirectToPayPal($encId, $items, $total, $desconto);
+        $this->redirectToPayPal($encId, $items, $total, $desconto, $portes);
     }
 
     // gera um form HTML que auto-submete para o PayPal
     // o PayPal precisa de cada item em separado para mostrar no resumo de pagamento
-    private function redirectToPayPal(int $encId, array $items, float $total, float $desconto): void {
+    private function redirectToPayPal(int $encId, array $items, float $total, float $desconto, float $portes = 0.0): void {
         $fields = [
             'cmd'           => '_cart',
             'upload'        => '1',

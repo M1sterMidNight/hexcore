@@ -972,7 +972,7 @@ class PainelController {
             "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
         )->fetchAll();
         $tickets = $db->query(
-            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.criado_em DESC LIMIT 10"
+            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10"
         )->fetchAll();
         $this->json(['stock' => $stock, 'tickets' => $tickets, 'total' => count($stock) + count($tickets)]);
     }
