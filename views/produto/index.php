@@ -69,7 +69,7 @@
       ];
       ?>
       <nav id="anchor-nav" class="sticky-top mb-4"
-           style="background:var(--surface);border-bottom:1px solid var(--border);top:var(--nav-h);z-index:90;overflow-x:auto;white-space:nowrap;display:flex;gap:0;margin-left:-1rem;margin-right:-1rem;padding:0 1rem;">
+           style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);top:var(--nav-h);z-index:90;overflow:hidden;white-space:nowrap;display:flex;gap:0;">
         <?php foreach ($anchors as $anc): ?>
         <a href="#<?= $anc['id'] ?>" class="anchor-link"
            style="display:inline-flex;align-items:center;gap:.4rem;padding:.75rem 1.2rem;font-family:'Rajdhani',sans-serif;font-size:.95rem;font-weight:600;color:var(--text-muted);text-decoration:none;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;"
