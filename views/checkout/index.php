@@ -149,7 +149,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
     <!-- resumo -->
     <div class="col-12 col-lg-5">
-      <div class="hx-card p-3 sticky-top" style="top:calc(var(--nav-h) + 1rem);">
+      <div class="hx-card p-4 sticky-top" style="top:calc(var(--nav-h) + 1rem);">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);">
           Resumo da encomenda
         </h6>
@@ -164,7 +164,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </p>
             <p class="text-muted" style="font-size:.75rem;margin:0;">x<?= $item['qt'] ?></p>
           </div>
-          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;">
+          <span style="font-size:.88rem;font-weight:600;white-space:nowrap;flex-shrink:0;margin-left:auto;padding-left:.5rem;">
             <?= number_format($item['preco_final'] * $item['qt'], 2, ',', '.') ?>€
           </span>
         </div>
