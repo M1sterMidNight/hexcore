@@ -46,9 +46,9 @@ $pageTitle = 'Utilizadores'; ?>
             <a href="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
             <?php if (hasRole(ROLE_ADMIN) && $u['id'] !== currentUserId()): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/eliminar"
-                  onsubmit="return confirm('Eliminar completamente <?= addslashes(htmlspecialchars($u['nome'])) ?>?\n\nISTO APAGA TODOS OS DADOS: encomendas, reparações, tickets, avaliações e publicações.\n\nEsta ação é irreversível.');">
+                  onsubmit="return confirmarEliminarUtilizador('<?= addslashes(htmlspecialchars($u['nome'])) ?>')">
               <?= csrfInput() ?>
-              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar tudo"><i class="bi bi-trash"></i></button>
+              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar utilizador permanentemente"><i class="bi bi-trash"></i></button>
             </form>
             <?php endif; ?>
           </td>
@@ -58,5 +58,42 @@ $pageTitle = 'Utilizadores'; ?>
     </table>
   </div>
 </div>
+
+<script>
+function confirmarEliminarUtilizador(nome) {
+  var aviso1 = confirm(
+    '⚠️  ATENÇÃO — AÇÃO EXTREMAMENTE DESTRUTIVA\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Está prestes a eliminar permanentemente a conta de:\n' +
+    '  → ' + nome + '\n\n' +
+    'Serão apagados TODOS os dados ligados a este utilizador:\n' +
+    '  • Encomendas e itens de encomenda\n' +
+    '  • Reparações submetidas\n' +
+    '  • Tickets de suporte\n' +
+    '  • Avaliações de produtos\n' +
+    '  • Carrinho e wishlist\n' +
+    '  • Publicações de blog e social media\n' +
+    '  • Pedidos de restock criados\n\n' +
+    '⚠️  Esta ação NÃO pode ser revertida.\n\n' +
+    'O procedimento CORRETO na maioria dos casos é\n' +
+    'DESATIVAR a conta (ativo = Não) em vez de eliminar,\n' +
+    'para manter o histórico de dados no sistema.\n\n' +
+    'Só deve eliminar em último recurso ou em casos de emergência.\n' +
+    'Apenas administradores têm esta permissão.\n\n' +
+    'Deseja mesmo continuar?'
+  );
+  if (!aviso1) return false;
+
+  return confirm(
+    '🔴  CONFIRMAÇÃO FINAL\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Tem a certeza ABSOLUTA que quer eliminar\n' +
+    'permanentemente "' + nome + '" e TODOS os seus dados?\n\n' +
+    'Esta ação é IRREVERSÍVEL.\n\n' +
+    'Clique OK para confirmar a eliminação definitiva.\n' +
+    'Clique Cancelar para abortar.'
+  );
+}
+</script>
 
 <?php if ($totalPaginas>1): ?><nav class="mt-3"><ul class="hx-pagination"><?php for($i=1;$i<=$totalPaginas;$i++): ?><li class="<?=$i===$p?'active':''?>"><a href="?<?=http_build_query(array_merge($_GET,['p'=>$i]))?>"><?=$i?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
