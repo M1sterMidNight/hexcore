@@ -148,6 +148,7 @@
   display: flex;
   align-items: center;
   gap: .75rem;
+  margin-left: auto;
 }
 
 /* pnl-menu-btn só aparece em mobile (abaixo de 991px) */

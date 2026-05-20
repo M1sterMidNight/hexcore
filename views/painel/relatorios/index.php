@@ -53,7 +53,9 @@ $pageTitle = 'Relatórios'; ?>
   <div class="col-12">
     <div class="pnl-card">
       <div class="pnl-card-head"><h5 class="pnl-card-title">Receita diária</h5></div>
-      <canvas id="receitaChart" height="200"></canvas>
+      <div style="position:relative;height:280px;padding:.5rem 1rem 1rem;">
+        <canvas id="receitaChart"></canvas>
+      </div>
     </div>
   </div>
 </div>
