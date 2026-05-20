@@ -57,10 +57,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               <label class="hx-label">Mensagem *</label>
               <textarea name="mensagem" class="hx-input" rows="6" required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
             </div>
-            <div class="hx-form-group">
-              <label class="hx-label">Verificação: quanto é <strong><?= htmlspecialchars($_SESSION['captcha_q'] ?? '?') ?></strong>? *</label>
-              <input type="number" name="captcha" class="hx-input" required placeholder="Resposta" style="max-width:120px;" autocomplete="off">
-            </div>
+            <?php if (RECAPTCHA_SITE_KEY): ?>
+            <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars(RECAPTCHA_SITE_KEY) ?>" data-theme="dark"></div>
+            <?php endif; ?>
             <button type="submit" class="btn-hex btn-hex-primary">
               <i class="bi bi-send"></i> Enviar mensagem
             </button>
@@ -132,4 +131,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   </div>
 </div>
 
+<?php if (RECAPTCHA_SITE_KEY): ?>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+<?php endif; ?>
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

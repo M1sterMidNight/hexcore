@@ -55,6 +55,10 @@ define('MAIL_SMTP_PORT', 587);
 define('MAIL_SMTP_USER', _env('SECRET_MAIL_SMTP_USER', 'MAIL_SMTP_USER', ''));
 define('MAIL_SMTP_PASS', _env('SECRET_MAIL_SMTP_PASS', 'MAIL_SMTP_PASS', ''));
 
+// reCAPTCHA v2 — chaves em secrets.php (dev) ou env vars (produção)
+define('RECAPTCHA_SITE_KEY',   _env('SECRET_RECAPTCHA_SITE',   'RECAPTCHA_SITE_KEY',   ''));
+define('RECAPTCHA_SECRET_KEY', _env('SECRET_RECAPTCHA_SECRET', 'RECAPTCHA_SECRET_KEY', ''));
+
 // quantos produtos mostrar por página na loja
 define('ITEMS_PER_PAGE', 12);
 

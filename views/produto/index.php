@@ -40,22 +40,33 @@
           <?php endif; ?>
         </div>
         <?php endif; ?>
-        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="height:500px;">
-          <img id="main-img" src="<?= $galleryImgs[0] ?? '' ?>" alt="<?= htmlspecialchars($produto['titulo']) ?>"
+        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="height:420px;">
+          <?php if (!empty($galleryImgs)): ?>
+          <img id="main-img" src="<?= $galleryImgs[0] ?>" alt="<?= htmlspecialchars($produto['titulo']) ?>"
                style="width:100%;height:100%;object-fit:contain;padding:.5rem;transition:opacity .2s;">
           <?php if (count($galleryImgs) > 1): ?>
           <button class="hx-gallery-arrow hx-gallery-prev" id="gallery-prev"><i class="bi bi-chevron-left"></i></button>
           <button class="hx-gallery-arrow hx-gallery-next" id="gallery-next"><i class="bi bi-chevron-right"></i></button>
+          <?php endif; ?>
+          <?php else: ?>
+          <div class="d-flex align-items-center justify-content-center h-100">
+            <div class="text-center" style="color:var(--text-dim);">
+              <i class="bi bi-image" style="font-size:3.5rem;opacity:.25;display:block;margin-bottom:.75rem;"></i>
+              <span style="font-size:.82rem;opacity:.5;">Sem imagem disponível</span>
+            </div>
+          </div>
           <?php endif; ?>
         </div>
       </div>
 
       <!-- navegação âncora sticky -->
       <?php
-      $anchors = [['id'=>'sec-descricao','label'=>'Descrição','icon'=>'bi-file-text']];
-      if (!empty($especGrupos))              $anchors[] = ['id'=>'sec-especificacoes','label'=>'Especificações','icon'=>'bi-list-check'];
-      $anchors[] = ['id'=>'sec-avaliacoes','label'=>'Avaliações'.($ratingCount?' ('.$ratingCount.')':''),'icon'=>'bi-star'];
-      if (!empty($produto['conformidades'])) $anchors[] = ['id'=>'sec-conformidades','label'=>'Conformidades','icon'=>'bi-patch-check'];
+      $anchors = [
+          ['id'=>'sec-descricao',     'label'=>'Descrição',                                      'icon'=>'bi-file-text'],
+          ['id'=>'sec-especificacoes','label'=>'Especificações',                                  'icon'=>'bi-list-check'],
+          ['id'=>'sec-avaliacoes',    'label'=>'Avaliações'.($ratingCount?' ('.$ratingCount.')':''),'icon'=>'bi-star'],
+          ['id'=>'sec-conformidades', 'label'=>'Conformidades',                                   'icon'=>'bi-patch-check'],
+      ];
       ?>
       <nav id="anchor-nav" class="sticky-top mb-4"
            style="background:var(--surface);border-bottom:1px solid var(--border);top:var(--nav-h);z-index:90;overflow-x:auto;white-space:nowrap;display:flex;gap:0;margin-left:-1rem;margin-right:-1rem;padding:0 1rem;">
@@ -83,28 +94,30 @@
       </section>
 
       <!-- Especificações -->
-      <?php if (!empty($especGrupos)): ?>
       <section id="sec-especificacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-list-check" style="color:var(--accent);margin-right:.4rem;"></i> Especificações
         </h3>
-        <?php foreach ($especGrupos as $grupo => $specs): ?>
-        <div class="mb-4">
-          <h6 style="font-family:'Rajdhani',sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);">
-            <?= htmlspecialchars($grupo) ?>
-          </h6>
-          <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
-            <?php foreach ($specs as $spec): ?>
-            <tr style="border-bottom:1px solid var(--border);">
-              <td style="padding:.5rem .75rem;color:var(--text-muted);width:40%;font-weight:500;"><?= htmlspecialchars($spec['chave']) ?></td>
-              <td style="padding:.5rem .75rem;color:var(--text);"><?= htmlspecialchars($spec['valor']) ?></td>
-            </tr>
-            <?php endforeach; ?>
-          </table>
-        </div>
-        <?php endforeach; ?>
+        <?php if (!empty($especGrupos)): ?>
+          <?php foreach ($especGrupos as $grupo => $specs): ?>
+          <div class="mb-4">
+            <h6 style="font-family:'Rajdhani',sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);">
+              <?= htmlspecialchars($grupo) ?>
+            </h6>
+            <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
+              <?php foreach ($specs as $spec): ?>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:.5rem .75rem;color:var(--text-muted);width:40%;font-weight:500;"><?= htmlspecialchars($spec['chave']) ?></td>
+                <td style="padding:.5rem .75rem;color:var(--text);"><?= htmlspecialchars($spec['valor']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </table>
+          </div>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <p class="text-muted" style="font-size:.88rem;">Sem especificações técnicas disponíveis para este produto.</p>
+        <?php endif; ?>
       </section>
-      <?php endif; ?>
 
       <!-- Avaliações -->
       <section id="sec-avaliacoes" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
@@ -198,16 +211,18 @@
       </section>
 
       <!-- Conformidades -->
-      <?php if (!empty($produto['conformidades'])): ?>
       <section id="sec-conformidades" class="hx-card p-4 mb-4" style="scroll-margin-top:calc(var(--nav-h) + 56px);">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;margin-bottom:1.25rem;color:var(--text);">
           <i class="bi bi-patch-check" style="color:var(--accent);margin-right:.4rem;"></i> Conformidades
         </h3>
-        <div style="font-size:.88rem;line-height:1.8;color:var(--text-muted);">
-          <?= nl2br(htmlspecialchars($produto['conformidades'])) ?>
-        </div>
+        <?php if (!empty($produto['conformidades'])): ?>
+          <div style="font-size:.88rem;line-height:1.8;color:var(--text-muted);">
+            <?= nl2br(htmlspecialchars($produto['conformidades'])) ?>
+          </div>
+        <?php else: ?>
+          <p class="text-muted" style="font-size:.88rem;">Sem informações de conformidade disponíveis para este produto.</p>
+        <?php endif; ?>
       </section>
-      <?php endif; ?>
 
     </div><!-- /col-lg-8 -->
 
@@ -245,10 +260,10 @@
         </div>
         <?php endif; ?>
 
-        <!-- mini-specs strip -->
+        <!-- mini-specs strip — suporta | e · como separadores -->
         <?php if (!empty($produto['especificacoes_mini'])): ?>
         <ul style="list-style:none;padding:0;margin:0 0 .75rem;">
-          <?php foreach (array_map('trim', explode('|', $produto['especificacoes_mini'])) as $spec):
+          <?php foreach (array_map('trim', explode('|', str_replace('·', '|', $produto['especificacoes_mini']))) as $spec):
                 if ($spec === '') continue; ?>
           <li style="padding:.18rem 0;font-size:.85rem;color:var(--text-muted);"><i class="bi bi-check2" style="color:var(--accent);margin-right:.4rem;"></i><?= htmlspecialchars($spec) ?></li>
           <?php endforeach; ?>

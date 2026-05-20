@@ -5,16 +5,27 @@
 
 class ContactosController {
 
-    private function gerarCaptcha(): void {
-        $a = rand(1, 9);
-        $b = rand(1, 9);
-        $_SESSION['captcha_q'] = "$a + $b";
-        $_SESSION['captcha_a'] = $a + $b;
+    private function verificarRecaptcha(string $token): bool {
+        // se as chaves não estiverem configuradas, deixa passar (dev/sem config)
+        if (!RECAPTCHA_SECRET_KEY) return true;
+        if (!$token) return false;
+        $ctx = stream_context_create(['http' => [
+            'method'  => 'POST',
+            'header'  => 'Content-Type: application/x-www-form-urlencoded',
+            'content' => http_build_query([
+                'secret'   => RECAPTCHA_SECRET_KEY,
+                'response' => $token,
+                'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
+            ])
+        ]]);
+        $res = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false, $ctx);
+        if (!$res) return false;
+        $data = json_decode($res, true);
+        return !empty($data['success']);
     }
 
     public function index(): void {
         $pageTitle = 'Contactos';
-        $this->gerarCaptcha();
         require BASE_PATH . '/views/contactos/index.php';
     }
 
@@ -30,20 +41,16 @@ class ContactosController {
 
         if (empty($nome) || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || empty($assunto) || empty($mensagem)) {
-            $this->gerarCaptcha();
             $errors    = ['Preenche todos os campos correctamente.'];
-            $formData  = compact('nome', 'email', 'assunto', 'mensagem');
             $pageTitle = 'Contactos';
             require BASE_PATH . '/views/contactos/index.php';
             return;
         }
 
-        // validar captcha
-        $captchaResp = (int)($_POST['captcha'] ?? -1);
-        if ($captchaResp !== (int)($_SESSION['captcha_a'] ?? -999)) {
-            $this->gerarCaptcha();
-            $errors    = ['Verificação de segurança incorreta. Tenta novamente.'];
-            $formData  = compact('nome', 'email', 'assunto', 'mensagem');
+        // verificar reCAPTCHA
+        $recaptchaToken = $_POST['g-recaptcha-response'] ?? '';
+        if (!$this->verificarRecaptcha($recaptchaToken)) {
+            $errors    = ['Verificação de segurança falhou. Confirma que não és um robot.'];
             $pageTitle = 'Contactos';
             require BASE_PATH . '/views/contactos/index.php';
             return;
@@ -53,9 +60,7 @@ class ContactosController {
         $now      = time();
         $history  = array_filter($_SESSION['contact_ts'] ?? [], fn($t) => $now - $t < 3600);
         if (count($history) >= 3) {
-            $this->gerarCaptcha();
             $errors   = ['Enviaste demasiadas mensagens. Aguarda uma hora antes de tentar novamente.'];
-            $formData = compact('nome', 'email', 'assunto', 'mensagem');
             $pageTitle = 'Contactos';
             require BASE_PATH . '/views/contactos/index.php';
             return;
@@ -79,7 +84,6 @@ class ContactosController {
           <p style="color:#aaa;font-size:.75rem;">Recebido em ' . date('d/m/Y \à\s H:i') . '</p>
         </div>';
 
-        $this->gerarCaptcha();
         sendMail(MAIL_FROM, "Contacto: $assunto — $nome", $corpo);
 
         $db = getDB();
