@@ -149,7 +149,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
     <!-- resumo -->
     <div class="col-12 col-lg-5">
-      <div class="hx-card p-3 sticky-top" style="top:calc(var(--nav-h) + 1rem);padding-right:1.25rem!important;">
+      <div class="hx-card sticky-top" style="top:calc(var(--nav-h) + 1rem);overflow:visible;padding:1rem 1.5rem;">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);">
           Resumo da encomenda
         </h6>
