@@ -61,6 +61,12 @@ class CheckoutController {
             redirect('/checkout');
         }
 
+        // guardar NIF e contacto no perfil se solicitado
+        if (!empty($_POST['guardar_dados_pessoais'])) {
+            $db->prepare('UPDATE utilizadores SET nif=?, contacto=? WHERE id=?')
+               ->execute([$nif ?: null, $contacto ?: null, currentUserId()]);
+        }
+
         // guardar morada de envio se solicitado
         if (!empty($_POST['guardar_morada_envio']) && !empty($morada) && !empty($cidade)) {
             $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')

@@ -47,6 +47,11 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                      placeholder="+351 900 000 000">
             </div>
           </div>
+          <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
+            <input type="checkbox" name="guardar_dados_pessoais" value="1" style="accent-color:var(--accent);"
+                   <?= (empty($userData['nif']) || empty($userData['contacto'])) ? 'checked' : '' ?>>
+            <span>Guardar NIF e contacto no meu perfil</span>
+          </label>
         </div>
 
         <!-- Método de entrega -->
