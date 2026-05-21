@@ -26,32 +26,55 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?= csrfInput() ?>
 
         <!-- Dados pessoais -->
+        <?php $temDadosPessoais = !empty($userData['nif']) || !empty($userData['contacto']); ?>
         <div class="hx-card p-4 mb-3">
           <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1.2rem;">Dados pessoais</h5>
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="hx-label">Nome</label>
-              <input type="text" class="hx-input" value="<?= htmlspecialchars($userData['nome']) ?>" disabled style="opacity:.7;">
-              <input type="hidden" name="nome" value="<?= htmlspecialchars($userData['nome']) ?>">
-            </div>
-            <div class="col-6">
-              <label class="hx-label">NIF <small class="text-muted">(para a fatura)</small></label>
-              <input type="text" name="nif" class="hx-input"
-                     value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
-                     placeholder="000000000" maxlength="9">
-            </div>
-            <div class="col-6">
-              <label class="hx-label">Contacto</label>
-              <input type="tel" name="contacto" class="hx-input"
-                     value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
-                     placeholder="+351 900 000 000">
+
+          <input type="hidden" name="nome" value="<?= htmlspecialchars($userData['nome']) ?>">
+
+          <!-- card resumo — visível quando NIF/contacto já estão guardados -->
+          <div id="card-dados-pessoais" <?= !$temDadosPessoais ? 'style="display:none;"' : '' ?>>
+            <div style="display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;background:var(--surface2);border-radius:8px;border:1px solid var(--accent);">
+              <i class="bi bi-person-check-fill" style="color:var(--accent);font-size:1.2rem;flex-shrink:0;"></i>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:.9rem;font-weight:600;"><?= htmlspecialchars($userData['nome']) ?></div>
+                <div style="font-size:.8rem;color:var(--text-muted);">
+                  <?php
+                  $partes = [];
+                  if (!empty($userData['nif']))      $partes[] = 'NIF: ' . htmlspecialchars($userData['nif']);
+                  if (!empty($userData['contacto'])) $partes[] = htmlspecialchars($userData['contacto']);
+                  echo implode(' &nbsp;·&nbsp; ', $partes);
+                  ?>
+                </div>
+              </div>
+              <button type="button" onclick="editarDadosPessoais()"
+                      class="btn-hex btn-hex-ghost" style="padding:.25rem .65rem;font-size:.82rem;flex-shrink:0;">
+                <i class="bi bi-pencil"></i> Editar
+              </button>
             </div>
           </div>
-          <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
-            <input type="checkbox" name="guardar_dados_pessoais" value="1" style="accent-color:var(--accent);"
-                   <?= (empty($userData['nif']) || empty($userData['contacto'])) ? 'checked' : '' ?>>
-            <span>Guardar NIF e contacto no meu perfil</span>
-          </label>
+
+          <!-- formulário — aberto se não há dados, oculto se já existem -->
+          <div id="form-dados-pessoais" <?= $temDadosPessoais ? 'style="display:none;"' : '' ?>>
+            <div class="row g-3 mt-1">
+              <div class="col-6">
+                <label class="hx-label">NIF <small class="text-muted">(para a fatura)</small></label>
+                <input type="text" name="nif" id="inp-nif" class="hx-input"
+                       value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
+                       placeholder="000000000" maxlength="9">
+              </div>
+              <div class="col-6">
+                <label class="hx-label">Contacto</label>
+                <input type="tel" name="contacto" id="inp-contacto" class="hx-input"
+                       value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
+                       placeholder="+351 900 000 000">
+              </div>
+            </div>
+            <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
+              <input type="checkbox" name="guardar_dados_pessoais" value="1" style="accent-color:var(--accent);" checked>
+              <span>Guardar NIF e contacto no meu perfil</span>
+            </label>
+          </div>
         </div>
 
         <!-- Método de entrega -->
@@ -410,6 +433,11 @@ function selecionarMorada(tipo, id, dados) {
 
 function toggleFaturacao(igual) {
   document.getElementById('bloco-faturacao').style.display = igual ? 'none' : '';
+}
+
+function editarDadosPessoais() {
+  document.getElementById('card-dados-pessoais').style.display = 'none';
+  document.getElementById('form-dados-pessoais').style.display = '';
 }
 
 // validação RGPD
