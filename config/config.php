@@ -66,6 +66,10 @@ define('ITEMS_PER_PAGE', 12);
 define('PORTES_VALOR',        3.99);   // valor cobrado abaixo do mínimo
 define('PORTES_GRATIS_ACIMA', 150.00); // envio grátis acima deste valor
 define('LOJA_MORADA',         'Rua da Tecnologia, 42, 3810-000 Aveiro');
+define('EMPRESA_NIF',         '999 999 990');
+define('EMPRESA_CAPITAL',     '50.000,00 €');
+define('EMPRESA_TELEFONE',    '+351 234 000 042');
+define('EMPRESA_WEBSITE',     'hexcore.pt');
 define('IVA_TAXA',            0.23);   // 23% — já incluído no preço
 
 // roles do sistema — por esta ordem de acesso crescente

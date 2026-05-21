@@ -253,9 +253,48 @@ class ContaController {
         $db   = getDB();
         $stmt = $db->prepare('SELECT * FROM utilizadores WHERE id = ? LIMIT 1');
         $stmt->execute([currentUserId()]);
-        $userData  = $stmt->fetch();
+        $userData = $stmt->fetch();
+
+        $mStmt = $db->prepare('SELECT * FROM moradas WHERE user_id = ? ORDER BY id ASC');
+        $mStmt->execute([currentUserId()]);
+        $moradas   = $mStmt->fetchAll();
         $pageTitle = 'Editar perfil';
         require BASE_PATH . '/views/conta/editar.php';
+    }
+
+    // POST — adicionar nova morada ao livro de endereços
+    public function adicionarMorada(): void {
+        requireLogin();
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
+
+        $morada = trim($_POST['morada'] ?? '');
+        $cp     = trim($_POST['codigo_postal'] ?? '');
+        $cidade = trim($_POST['cidade'] ?? '');
+        $pais   = trim($_POST['pais'] ?? 'Portugal');
+
+        if (empty($morada) || empty($cidade)) {
+            setFlash('error', 'Preenche a morada e a cidade.');
+            redirect('/conta/editar');
+        }
+
+        getDB()->prepare(
+            'INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)'
+        )->execute([currentUserId(), $morada, $cp ?: null, $cidade, $pais]);
+
+        setFlash('success', 'Morada adicionada.');
+        redirect('/conta/editar#moradas');
+    }
+
+    // POST — eliminar morada do livro de endereços (verifica ownership)
+    public function eliminarMorada(string $id): void {
+        requireLogin();
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) redirect('/conta/editar');
+
+        getDB()->prepare('DELETE FROM moradas WHERE id = ? AND user_id = ?')
+               ->execute([(int)$id, currentUserId()]);
+
+        setFlash('success', 'Morada removida.');
+        redirect('/conta/editar#moradas');
     }
 
     // processa apenas os dados pessoais (nome, morada, contacto, avatar)

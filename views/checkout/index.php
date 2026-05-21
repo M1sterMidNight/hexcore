@@ -1,12 +1,11 @@
 <?php
-$ivaValor  = round($total * IVA_TAXA / (1 + IVA_TAXA), 2);
+$ivaValor   = round($total * IVA_TAXA / (1 + IVA_TAXA), 2);
 $baseSemIva = round($total - $ivaValor, 2);
 require BASE_PATH . '/views/layouts/header.php'; ?>
 
 <div class="container py-4" style="max-width:940px;">
   <h1 class="section-title mb-4">Finalizar Compra</h1>
 
-  <!-- passos -->
   <div class="d-flex align-items-center gap-2 mb-4" style="font-size:.82rem;">
     <span class="hx-badge hx-badge-muted"><i class="bi bi-bag-check"></i> Carrinho</span>
     <i class="bi bi-chevron-right text-muted"></i>
@@ -22,17 +21,38 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   <?php endforeach; ?>
 
   <div class="row g-4">
-
-    <!-- formulário -->
     <div class="col-12 col-lg-7">
       <form method="POST" action="<?= BASE_URL ?>/checkout" id="checkout-form" novalidate>
         <?= csrfInput() ?>
 
-        <!-- tipo de entrega -->
+        <!-- Dados pessoais -->
+        <div class="hx-card p-4 mb-3">
+          <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1.2rem;">Dados pessoais</h5>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="hx-label">Nome</label>
+              <input type="text" class="hx-input" value="<?= htmlspecialchars($userData['nome']) ?>" disabled style="opacity:.7;">
+              <input type="hidden" name="nome" value="<?= htmlspecialchars($userData['nome']) ?>">
+            </div>
+            <div class="col-6">
+              <label class="hx-label">NIF <small class="text-muted">(para a fatura)</small></label>
+              <input type="text" name="nif" class="hx-input"
+                     value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
+                     placeholder="000000000" maxlength="9">
+            </div>
+            <div class="col-6">
+              <label class="hx-label">Contacto</label>
+              <input type="tel" name="contacto" class="hx-input"
+                     value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
+                     placeholder="+351 900 000 000">
+            </div>
+          </div>
+        </div>
+
+        <!-- Método de entrega -->
         <div class="hx-card p-4 mb-3">
           <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1.2rem;">Método de entrega</h5>
           <div class="d-flex flex-column gap-2">
-
             <label class="hx-entrega-option" id="opt-envio">
               <input type="radio" name="tipo_entrega" value="envio" checked onchange="toggleEntrega(this.value)">
               <div class="hx-entrega-content">
@@ -50,7 +70,6 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <?php endif; ?>
               </div>
             </label>
-
             <label class="hx-entrega-option" id="opt-levantamento">
               <input type="radio" name="tipo_entrega" value="levantamento" onchange="toggleEntrega(this.value)">
               <div class="hx-entrega-content">
@@ -62,68 +81,168 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <p style="font-size:.78rem;color:var(--text-dim);margin:.2rem 0 0 1.7rem;"><?= LOJA_MORADA ?></p>
               </div>
             </label>
-
           </div>
         </div>
 
-        <!-- morada de entrega (ocultada quando levantamento) -->
+        <!-- Morada de envio -->
         <div class="hx-card p-4 mb-3" id="bloco-morada">
-          <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1.2rem;">Morada de entrega</h5>
-          <div class="d-flex flex-column gap-3">
-            <div class="hx-form-group">
-              <label class="hx-label">Morada *</label>
-              <input type="text" name="morada" id="inp-morada" class="hx-input"
-                     value="<?= htmlspecialchars($userData['morada'] ?? '') ?>"
-                     placeholder="Rua, número, andar...">
-            </div>
-            <div class="row g-3">
-              <div class="col-4">
-                <div class="hx-form-group">
-                  <label class="hx-label">Código Postal</label>
-                  <input type="text" name="codigo_postal" class="hx-input"
-                         value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>"
-                         placeholder="0000-000" maxlength="8">
+          <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1.2rem;">Morada de envio</h5>
+
+          <?php if (!empty($moradasGuardadas)): ?>
+          <!-- cards de moradas guardadas -->
+          <div class="d-flex flex-column gap-2 mb-3" id="cards-moradas-envio">
+            <?php foreach ($moradasGuardadas as $i => $m): ?>
+            <label class="hx-entrega-option" style="cursor:pointer;">
+              <input type="radio" name="morada_envio_id" value="<?= $m['id'] ?>"
+                     <?= $i === 0 ? 'checked' : '' ?>
+                     onchange="selecionarMorada('envio', <?= $m['id'] ?>, <?= htmlspecialchars(json_encode($m)) ?>)">
+              <div class="hx-entrega-content" style="flex:1;">
+                <div style="font-size:.88rem;font-weight:600;">Morada <?= $i + 1 ?></div>
+                <div style="font-size:.82rem;color:var(--text-muted);">
+                  <?= htmlspecialchars($m['morada']) ?>, <?= htmlspecialchars($m['codigo_postal'] ?? '') ?> <?= htmlspecialchars($m['cidade']) ?>, <?= htmlspecialchars($m['pais']) ?>
                 </div>
               </div>
-              <div class="col-8">
-                <div class="hx-form-group">
-                  <label class="hx-label">Cidade *</label>
-                  <input type="text" name="cidade" id="inp-cidade" class="hx-input"
-                         value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>"
-                         placeholder="Aveiro">
+            </label>
+            <?php endforeach; ?>
+            <label class="hx-entrega-option" style="cursor:pointer;">
+              <input type="radio" name="morada_envio_id" value="nova" onchange="selecionarMorada('envio', 'nova')">
+              <div class="hx-entrega-content">
+                <i class="bi bi-plus-circle" style="color:var(--accent);"></i>
+                <span style="font-size:.88rem;">Nova morada</span>
+              </div>
+            </label>
+          </div>
+          <?php endif; ?>
+
+          <!-- formulário de morada (oculto se morada guardada selecionada) -->
+          <div id="form-morada-envio" <?= !empty($moradasGuardadas) ? 'style="display:none;"' : '' ?>>
+            <div class="d-flex flex-column gap-3">
+              <div class="hx-form-group">
+                <label class="hx-label">Morada *</label>
+                <input type="text" name="morada" id="inp-morada" class="hx-input"
+                       value="<?= htmlspecialchars($userData['morada'] ?? '') ?>"
+                       placeholder="Rua, número, andar...">
+              </div>
+              <div class="row g-3">
+                <div class="col-4">
+                  <div class="hx-form-group">
+                    <label class="hx-label">Cód. Postal</label>
+                    <input type="text" name="codigo_postal" id="inp-cp" class="hx-input"
+                           value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>"
+                           placeholder="0000-000" maxlength="8">
+                  </div>
+                </div>
+                <div class="col-8">
+                  <div class="hx-form-group">
+                    <label class="hx-label">Cidade *</label>
+                    <input type="text" name="cidade" id="inp-cidade" class="hx-input"
+                           value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>"
+                           placeholder="Aveiro">
+                  </div>
                 </div>
               </div>
+              <div class="hx-form-group">
+                <label class="hx-label">País</label>
+                <input type="text" name="pais" id="inp-pais" class="hx-input"
+                       value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+              </div>
             </div>
-            <div class="row g-3">
-              <div class="col-6">
+            <!-- guardar morada -->
+            <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
+              <input type="checkbox" name="guardar_morada_envio" value="1" style="accent-color:var(--accent);">
+              <span>Guardar esta morada para próximas encomendas</span>
+            </label>
+          </div>
+
+          <!-- campos hidden preenchidos via JS quando morada guardada selecionada -->
+          <?php if (!empty($moradasGuardadas)): ?>
+          <input type="hidden" name="morada"        id="h-morada"  value="<?= htmlspecialchars($moradasGuardadas[0]['morada']) ?>">
+          <input type="hidden" name="codigo_postal" id="h-cp"      value="<?= htmlspecialchars($moradasGuardadas[0]['codigo_postal'] ?? '') ?>">
+          <input type="hidden" name="cidade"        id="h-cidade"  value="<?= htmlspecialchars($moradasGuardadas[0]['cidade']) ?>">
+          <input type="hidden" name="pais"          id="h-pais"    value="<?= htmlspecialchars($moradasGuardadas[0]['pais']) ?>">
+          <?php endif; ?>
+        </div>
+
+        <!-- Morada de faturação -->
+        <div class="hx-card p-4 mb-3" id="bloco-faturacao-wrap">
+          <h5 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">Morada de faturação</h5>
+          <label class="d-flex align-items-center gap-2 mb-3" style="cursor:pointer;font-size:.88rem;">
+            <input type="checkbox" name="fat_igual_envio" id="chk-fat-igual" value="1" checked
+                   style="accent-color:var(--accent);" onchange="toggleFaturacao(this.checked)">
+            <span>Igual à morada de envio</span>
+          </label>
+
+          <div id="bloco-faturacao" style="display:none;">
+            <?php if (!empty($moradasGuardadas)): ?>
+            <div class="d-flex flex-column gap-2 mb-3">
+              <?php foreach ($moradasGuardadas as $i => $m): ?>
+              <label class="hx-entrega-option" style="cursor:pointer;">
+                <input type="radio" name="morada_fat_id" value="<?= $m['id'] ?>"
+                       <?= $i === 0 ? 'checked' : '' ?>
+                       onchange="selecionarMorada('fat', <?= $m['id'] ?>, <?= htmlspecialchars(json_encode($m)) ?>)">
+                <div class="hx-entrega-content" style="flex:1;">
+                  <div style="font-size:.88rem;font-weight:600;">Morada <?= $i + 1 ?></div>
+                  <div style="font-size:.82rem;color:var(--text-muted);">
+                    <?= htmlspecialchars($m['morada']) ?>, <?= htmlspecialchars($m['codigo_postal'] ?? '') ?> <?= htmlspecialchars($m['cidade']) ?>
+                  </div>
+                </div>
+              </label>
+              <?php endforeach; ?>
+              <label class="hx-entrega-option" style="cursor:pointer;">
+                <input type="radio" name="morada_fat_id" value="nova" onchange="selecionarMorada('fat', 'nova')">
+                <div class="hx-entrega-content">
+                  <i class="bi bi-plus-circle" style="color:var(--accent);"></i>
+                  <span style="font-size:.88rem;">Nova morada de faturação</span>
+                </div>
+              </label>
+            </div>
+            <?php endif; ?>
+
+            <div id="form-morada-fat" <?= !empty($moradasGuardadas) ? 'style="display:none;"' : '' ?>>
+              <div class="d-flex flex-column gap-3">
+                <div class="hx-form-group">
+                  <label class="hx-label">Morada de faturação</label>
+                  <input type="text" name="fat_morada" id="fat-inp-morada" class="hx-input" placeholder="Rua, número...">
+                </div>
+                <div class="row g-3">
+                  <div class="col-4">
+                    <div class="hx-form-group">
+                      <label class="hx-label">Cód. Postal</label>
+                      <input type="text" name="fat_codigo_postal" id="fat-inp-cp" class="hx-input" placeholder="0000-000" maxlength="8">
+                    </div>
+                  </div>
+                  <div class="col-8">
+                    <div class="hx-form-group">
+                      <label class="hx-label">Cidade</label>
+                      <input type="text" name="fat_cidade" id="fat-inp-cidade" class="hx-input" placeholder="Lisboa">
+                    </div>
+                  </div>
+                </div>
                 <div class="hx-form-group">
                   <label class="hx-label">País</label>
-                  <input type="text" name="pais" class="hx-input"
-                         value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+                  <input type="text" name="fat_pais" id="fat-inp-pais" class="hx-input" value="Portugal">
                 </div>
               </div>
-              <div class="col-6">
-                <div class="hx-form-group">
-                  <label class="hx-label">NIF <small class="text-muted">(opcional)</small></label>
-                  <input type="text" name="nif" class="hx-input"
-                         value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
-                         placeholder="000000000" maxlength="9">
-                </div>
-              </div>
+              <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
+                <input type="checkbox" name="guardar_morada_fat" value="1" style="accent-color:var(--accent);">
+                <span>Guardar esta morada de faturação</span>
+              </label>
             </div>
-            <div class="hx-form-group">
-              <label class="hx-label">Contacto telefónico</label>
-              <input type="tel" name="contacto" class="hx-input"
-                     value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
-                     placeholder="+351 900 000 000">
-            </div>
+
+            <!-- hidden preenchidos via JS quando morada guardada selecionada para faturação -->
+            <?php if (!empty($moradasGuardadas)): ?>
+            <input type="hidden" name="fat_morada"        id="h-fat-morada" value="<?= htmlspecialchars($moradasGuardadas[0]['morada']) ?>">
+            <input type="hidden" name="fat_codigo_postal" id="h-fat-cp"     value="<?= htmlspecialchars($moradasGuardadas[0]['codigo_postal'] ?? '') ?>">
+            <input type="hidden" name="fat_cidade"        id="h-fat-cidade" value="<?= htmlspecialchars($moradasGuardadas[0]['cidade']) ?>">
+            <input type="hidden" name="fat_pais"          id="h-fat-pais"   value="<?= htmlspecialchars($moradasGuardadas[0]['pais']) ?>">
+            <?php endif; ?>
           </div>
         </div>
 
-        <!-- notas -->
+        <!-- Notas -->
         <div class="hx-card p-4 mb-3">
           <div class="hx-form-group">
-            <label class="hx-label">Notas (opcional)</label>
+            <label class="hx-label">Notas <small class="text-muted">(opcional)</small></label>
             <textarea name="notas" class="hx-input" rows="2" placeholder="Instruções especiais, referências..."></textarea>
           </div>
         </div>
@@ -148,7 +267,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           </div>
         </div>
 
-        <!-- pagamento -->
+        <!-- Pagamento -->
         <div class="hx-card p-4">
           <div class="d-flex align-items-center gap-2 mb-3">
             <i class="bi bi-paypal" style="font-size:1.4rem;color:#003087;"></i>
@@ -165,21 +284,18 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       </form>
     </div>
 
-    <!-- resumo -->
+    <!-- Resumo -->
     <div class="col-12 col-lg-5">
       <div class="hx-card sticky-top" style="top:calc(var(--nav-h) + 1rem);padding:1.25rem;">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);">
           Resumo da encomenda
         </h6>
-
         <?php foreach ($items as $item): ?>
         <div style="display:grid;grid-template-columns:44px 1fr auto;gap:.5rem;align-items:start;margin-bottom:.75rem;">
           <img src="<?= $item['imagem_principal'] ? BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) : '' ?>"
                alt="" style="width:44px;height:44px;object-fit:contain;background:var(--surface2);border-radius:6px;">
           <div>
-            <p style="font-size:.82rem;margin:0;line-height:1.35;">
-              <?= htmlspecialchars($item['titulo']) ?>
-            </p>
+            <p style="font-size:.82rem;margin:0;line-height:1.35;"><?= htmlspecialchars($item['titulo']) ?></p>
             <p class="text-muted" style="font-size:.75rem;margin:.1rem 0 0;">x<?= $item['qt'] ?></p>
           </div>
           <span style="font-size:.88rem;font-weight:600;white-space:nowrap;text-align:right;">
@@ -187,9 +303,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           </span>
         </div>
         <?php endforeach; ?>
-
         <div class="hx-divider my-2"></div>
-
         <div class="d-flex justify-content-between mb-1" style="font-size:.85rem;">
           <span class="text-muted">Subtotal</span>
           <span><?= number_format($subtotal, 2, ',', '.') ?>€</span>
@@ -200,7 +314,6 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <span>-<?= number_format($desconto, 2, ',', '.') ?>€</span>
         </div>
         <?php endif; ?>
-
         <div class="d-flex justify-content-between mb-1" style="font-size:.85rem;" id="linha-portes">
           <span class="text-muted">Portes de envio</span>
           <span id="val-portes">
@@ -211,20 +324,15 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <?php endif; ?>
           </span>
         </div>
-
         <div class="hx-divider my-2"></div>
-
         <div class="d-flex justify-content-between mb-1" style="font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700;">
           <span>Total</span>
           <span style="color:var(--accent);" id="val-total"><?= number_format($total, 2, ',', '.') ?>€</span>
         </div>
-
-        <!-- IVA incluído -->
         <div style="font-size:.75rem;color:var(--text-dim);text-align:right;margin-top:.25rem;">
           IVA incluído (23%): <span id="val-iva"><?= number_format($ivaValor, 2, ',', '.') ?></span>€
           &nbsp;·&nbsp; Base: <span id="val-base"><?= number_format($baseSemIva, 2, ',', '.') ?></span>€
         </div>
-
       </div>
     </div>
 
@@ -232,32 +340,34 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 </div>
 
 <script>
-const PORTES      = <?= PORTES_VALOR ?>;
+const PORTES        = <?= PORTES_VALOR ?>;
 const subtotalBruto = <?= $subtotal - $desconto ?>;
+const temMoradas    = <?= !empty($moradasGuardadas) ? 'true' : 'false' ?>;
 
 function toggleEntrega(tipo) {
-  const blocoMorada  = document.getElementById('bloco-morada');
-  const inpMorada    = document.getElementById('inp-morada');
-  const inpCidade    = document.getElementById('inp-cidade');
-  const linhaPortes  = document.getElementById('linha-portes');
-  const valPortes    = document.getElementById('val-portes');
-  const valTotal     = document.getElementById('val-total');
-  const valIva       = document.getElementById('val-iva');
-  const valBase      = document.getElementById('val-base');
-  const totalBtn     = document.getElementById('total-btn');
-  const badgePortes  = document.getElementById('badge-portes');
+  const blocoMorada = document.getElementById('bloco-morada');
+  const inpMorada   = document.getElementById('inp-morada');
+  const inpCidade   = document.getElementById('inp-cidade');
+  const linhaPortes = document.getElementById('linha-portes');
+  const valPortes   = document.getElementById('val-portes');
+  const valTotal    = document.getElementById('val-total');
+  const valIva      = document.getElementById('val-iva');
+  const valBase     = document.getElementById('val-base');
+  const totalBtn    = document.getElementById('total-btn');
+  const badgePortes = document.getElementById('badge-portes');
+  const blocoFat    = document.getElementById('bloco-faturacao-wrap');
 
   const envio = tipo === 'envio';
   blocoMorada.style.display = envio ? '' : 'none';
-  inpMorada.required = envio;
-  inpCidade.required = envio;
+  blocoFat.style.display    = envio ? '' : 'none';
+  if (inpMorada) inpMorada.required = envio && !temMoradas;
+  if (inpCidade) inpCidade.required = envio && !temMoradas;
 
   const portes = (envio && subtotalBruto < <?= PORTES_GRATIS_ACIMA ?>) ? PORTES : 0;
   const total  = subtotalBruto + portes;
   const iva    = Math.round(total * 0.23 / 1.23 * 100) / 100;
   const base   = Math.round((total - iva) * 100) / 100;
-
-  const fmt = v => v.toFixed(2).replace('.', ',');
+  const fmt    = v => v.toFixed(2).replace('.', ',');
 
   linhaPortes.style.display = envio ? '' : 'none';
   valPortes.innerHTML  = portes > 0 ? fmt(portes) + '€' : '<span style="color:var(--success);">Grátis</span>';
@@ -268,7 +378,36 @@ function toggleEntrega(tipo) {
   totalBtn.textContent = fmt(total);
 }
 
-// validação RGPD antes de submeter
+function selecionarMorada(tipo, id, dados) {
+  const prefixo = tipo === 'envio' ? '' : 'fat-';
+  const hPrefixo = tipo === 'envio' ? 'h-' : 'h-fat-';
+  const formDiv = document.getElementById('form-morada-' + (tipo === 'envio' ? 'envio' : 'fat'));
+
+  if (id === 'nova') {
+    formDiv.style.display = '';
+    // limpa os hiddens para o servidor saber que é nova
+    ['morada','cp','cidade','pais'].forEach(k => {
+      const el = document.getElementById(hPrefixo + k);
+      if (el) el.disabled = true;
+    });
+    const inputs = formDiv.querySelectorAll('input[type="text"]');
+    inputs.forEach(i => { i.required = true; });
+  } else {
+    formDiv.style.display = 'none';
+    // preenche os hiddens com os dados da morada selecionada
+    const map = { morada: 'morada', cp: 'codigo_postal', cidade: 'cidade', pais: 'pais' };
+    for (const [key, field] of Object.entries(map)) {
+      const el = document.getElementById(hPrefixo + key);
+      if (el) { el.value = dados[field] || ''; el.disabled = false; }
+    }
+  }
+}
+
+function toggleFaturacao(igual) {
+  document.getElementById('bloco-faturacao').style.display = igual ? 'none' : '';
+}
+
+// validação RGPD
 document.getElementById('checkout-form').addEventListener('submit', function(e) {
   if (!document.getElementById('chk-rgpd').checked) {
     e.preventDefault();

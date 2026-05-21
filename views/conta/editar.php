@@ -77,6 +77,78 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         </form>
       </div>
 
+      <!-- ── Moradas guardadas ─────────────────────────────────── -->
+      <div class="hx-card p-4 mb-4" id="moradas">
+        <h5 style="font-family:'Rajdhani',sans-serif;font-size:1.1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;">
+          <i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i> Moradas guardadas
+        </h5>
+
+        <?php if (!empty($moradas)): ?>
+        <div class="d-flex flex-column gap-2 mb-4">
+          <?php foreach ($moradas as $i => $m): ?>
+          <div style="display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+            <i class="bi bi-house-door" style="color:var(--accent);flex-shrink:0;font-size:1.1rem;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.88rem;font-weight:600;">Morada <?= $i + 1 ?></div>
+              <div style="font-size:.8rem;color:var(--text-muted);">
+                <?= htmlspecialchars($m['morada']) ?>,
+                <?php if ($m['codigo_postal']): ?><?= htmlspecialchars($m['codigo_postal']) ?> <?php endif; ?>
+                <?= htmlspecialchars($m['cidade']) ?>, <?= htmlspecialchars($m['pais']) ?>
+              </div>
+            </div>
+            <form method="POST" action="<?= BASE_URL ?>/conta/moradas/<?= $m['id'] ?>/eliminar"
+                  onsubmit="return confirm('Eliminar esta morada?');" style="flex-shrink:0;">
+              <?= csrfInput() ?>
+              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.25rem .55rem;color:var(--danger);" title="Eliminar">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </form>
+          </div>
+          <?php endforeach; ?>
+        </div>
+        <?php else: ?>
+        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1.25rem;">Ainda não tens moradas guardadas.</p>
+        <?php endif; ?>
+
+        <details style="border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;">
+          <summary style="cursor:pointer;font-size:.88rem;font-weight:600;color:var(--accent);">
+            <i class="bi bi-plus-circle"></i> Adicionar nova morada
+          </summary>
+          <form method="POST" action="<?= BASE_URL ?>/conta/moradas/adicionar" class="mt-3">
+            <?= csrfInput() ?>
+            <div class="row g-3">
+              <div class="col-12">
+                <div class="hx-form-group">
+                  <label class="hx-label">Morada *</label>
+                  <input type="text" name="morada" class="hx-input" placeholder="Rua, número, andar..." required>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="hx-form-group">
+                  <label class="hx-label">Cód. Postal</label>
+                  <input type="text" name="codigo_postal" class="hx-input" placeholder="0000-000" maxlength="8">
+                </div>
+              </div>
+              <div class="col-8">
+                <div class="hx-form-group">
+                  <label class="hx-label">Cidade *</label>
+                  <input type="text" name="cidade" class="hx-input" placeholder="Aveiro" required>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="hx-form-group">
+                  <label class="hx-label">País</label>
+                  <input type="text" name="pais" class="hx-input" value="Portugal">
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn-hex btn-hex-primary mt-3">
+              <i class="bi bi-floppy"></i> Guardar morada
+            </button>
+          </form>
+        </details>
+      </div>
+
       <!-- ── Segurança ────────────────────────────────────────── -->
       <div class="hx-card p-4">
         <h5 style="font-family:'Rajdhani',sans-serif;font-size:1.1rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:.5rem;">

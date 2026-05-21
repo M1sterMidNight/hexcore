@@ -106,6 +106,8 @@ $routes = [
     'POST /conta/editar'             => ['ContaController',     'editar'],
     'POST /conta/editar/password'    => ['ContaController',     'alterarPassword'],
     'POST /conta/editar/email'       => ['ContaController',     'alterarEmail'],
+    'POST /conta/moradas/adicionar'  => ['ContaController',     'adicionarMorada'],
+    'POST /conta/moradas/{id}/eliminar' => ['ContaController',  'eliminarMorada'],
 
     // reparações (página pública — cliente submete o pedido)
     'GET /reparacoes'                => ['ReparacaoController', 'index'],

@@ -26,6 +26,10 @@ class CheckoutController {
         $userData->execute([$user['id']]);
         $userData = $userData->fetch();
 
+        $moradasStmt = $db->prepare('SELECT * FROM moradas WHERE user_id = ? ORDER BY id ASC');
+        $moradasStmt->execute([$user['id']]);
+        $moradasGuardadas = $moradasStmt->fetchAll();
+
         $codigoDesconto = $_SESSION['checkout_codigo'] ?? '';
         $pageTitle = 'Checkout';
         require BASE_PATH . '/views/checkout/index.php';
@@ -57,6 +61,29 @@ class CheckoutController {
             redirect('/checkout');
         }
 
+        // guardar morada de envio se solicitado
+        if (!empty($_POST['guardar_morada_envio']) && !empty($morada) && !empty($cidade)) {
+            $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')
+               ->execute([currentUserId(), $morada, $codigoPostal ?: null, $cidade, $pais]);
+        }
+
+        // morada de faturação (pode ser diferente da de envio)
+        $fatIgual     = !empty($_POST['fat_igual_envio']);
+        $fatMorada    = $fatIgual ? $morada       : trim($_POST['fat_morada']        ?? $morada);
+        $fatCp        = $fatIgual ? $codigoPostal : trim($_POST['fat_codigo_postal'] ?? $codigoPostal);
+        $fatCidade    = $fatIgual ? $cidade       : trim($_POST['fat_cidade']        ?? $cidade);
+        $fatPais      = $fatIgual ? $pais         : trim($_POST['fat_pais']          ?? $pais);
+        $faturacaoJson = $fatIgual ? null : json_encode([
+            'morada' => $fatMorada, 'codigo_postal' => $fatCp,
+            'cidade' => $fatCidade, 'pais'          => $fatPais,
+        ]);
+
+        // guardar morada de faturação se solicitado
+        if (!empty($_POST['guardar_morada_fat']) && !$fatIgual && !empty($fatMorada)) {
+            $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')
+               ->execute([currentUserId(), $fatMorada, $fatCp ?: null, $fatCidade, $fatPais]);
+        }
+
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
@@ -67,14 +94,14 @@ class CheckoutController {
         // crio a encomenda como "pendente" — só passa a "pago" quando o PayPal confirmar
         $db->prepare(
             'INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto,
-             status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, notas)
-             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?, ?, ?)'
+             status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas)
+             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
                     $tipoEntrega,
                     $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
                     $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
                     $codigoPostal ?: null,
-                    $pais, $contacto ?: null, $nif ?: null, $notas ?: null]);
+                    $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
 
         $encId = (int)$db->lastInsertId();
 
@@ -298,14 +325,16 @@ class CheckoutController {
 
         // guardo os dados do cliente e itens em JSON para snapshot histórico
         // mesmo que o cliente mude a morada depois, a fatura fica correcta
+        $fat = $enc['faturacao_json'] ? json_decode($enc['faturacao_json'], true) : null;
         $dadosCliente = json_encode([
             'nome'          => $enc['nome'],
             'email'         => $enc['email'],
-            'morada'        => $enc['morada_entrega'],
-            'codigo_postal' => $enc['codigo_postal'] ?? '',
-            'cidade'        => $enc['cidade'],
-            'pais'          => $enc['pais'],
+            'morada'        => $fat ? ($fat['morada'] ?? '') : $enc['morada_entrega'],
+            'codigo_postal' => $fat ? ($fat['codigo_postal'] ?? '') : ($enc['codigo_postal'] ?? ''),
+            'cidade'        => $fat ? ($fat['cidade'] ?? '') : $enc['cidade'],
+            'pais'          => $fat ? ($fat['pais'] ?? '') : $enc['pais'],
             'nif'           => $enc['nif'] ?? '',
+            'morada_envio'  => $fat ? $enc['morada_entrega'] : null,
         ]);
         $itemsJson = json_encode($itemsData);
 
