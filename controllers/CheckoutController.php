@@ -42,13 +42,15 @@ class CheckoutController {
         $items = $this->getCartItems($db);
         if (empty($items)) redirect('/carrinho');
 
-        $tipoEntrega = in_array($_POST['tipo_entrega'] ?? '', ['envio','levantamento'])
-                       ? $_POST['tipo_entrega'] : 'envio';
-        $morada   = trim($_POST['morada']   ?? '');
-        $cidade   = trim($_POST['cidade']   ?? '');
-        $pais     = trim($_POST['pais']     ?? 'Portugal');
-        $contacto = trim($_POST['contacto'] ?? '');
-        $notas    = trim($_POST['notas']    ?? '');
+        $tipoEntrega   = in_array($_POST['tipo_entrega'] ?? '', ['envio','levantamento'])
+                         ? $_POST['tipo_entrega'] : 'envio';
+        $morada        = trim($_POST['morada']        ?? '');
+        $cidade        = trim($_POST['cidade']        ?? '');
+        $pais          = trim($_POST['pais']          ?? 'Portugal');
+        $contacto      = trim($_POST['contacto']      ?? '');
+        $notas         = trim($_POST['notas']         ?? '');
+        $nif           = preg_replace('/\D/', '', $_POST['nif'] ?? '');
+        $codigoPostal  = trim($_POST['codigo_postal'] ?? '');
 
         if ($tipoEntrega === 'envio' && (empty($morada) || empty($cidade))) {
             setFlash('error', 'Preenche a morada e a cidade antes de continuar.');
@@ -65,13 +67,14 @@ class CheckoutController {
         // crio a encomenda como "pendente" — só passa a "pago" quando o PayPal confirmar
         $db->prepare(
             'INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto,
-             status, tipo_entrega, morada_entrega, cidade, pais, contacto, notas)
-             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?)'
+             status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, notas)
+             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
                     $tipoEntrega,
                     $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
                     $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
-                    $pais, $contacto ?: null, $notas ?: null]);
+                    $codigoPostal ?: null,
+                    $pais, $contacto ?: null, $nif ?: null, $notas ?: null]);
 
         $encId = (int)$db->lastInsertId();
 
@@ -296,11 +299,13 @@ class CheckoutController {
         // guardo os dados do cliente e itens em JSON para snapshot histórico
         // mesmo que o cliente mude a morada depois, a fatura fica correcta
         $dadosCliente = json_encode([
-            'nome'   => $enc['nome'],
-            'email'  => $enc['email'],
-            'morada' => $enc['morada_entrega'],
-            'cidade' => $enc['cidade'],
-            'pais'   => $enc['pais'],
+            'nome'          => $enc['nome'],
+            'email'         => $enc['email'],
+            'morada'        => $enc['morada_entrega'],
+            'codigo_postal' => $enc['codigo_postal'] ?? '',
+            'cidade'        => $enc['cidade'],
+            'pais'          => $enc['pais'],
+            'nif'           => $enc['nif'] ?? '',
         ]);
         $itemsJson = json_encode($itemsData);
 

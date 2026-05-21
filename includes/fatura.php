@@ -56,8 +56,11 @@ function gerarFaturaHtml(array $fatura): string {
         <p style="color:#666;font-size:.85rem;margin:0;"><?= htmlspecialchars($cli['email'] ?? '') ?></p>
         <p style="color:#666;font-size:.85rem;margin:0;"><?= htmlspecialchars($cli['morada'] ?? '') ?></p>
         <p style="color:#666;font-size:.85rem;margin:0;">
-          <?= htmlspecialchars(($cli['cidade'] ?? '') . ', ' . ($cli['pais'] ?? '')) ?>
+          <?= htmlspecialchars(($cli['codigo_postal'] ?? '') . ' ' . ($cli['cidade'] ?? '') . ', ' . ($cli['pais'] ?? '')) ?>
         </p>
+        <?php if (!empty($cli['nif'])): ?>
+        <p style="color:#666;font-size:.85rem;margin:.2rem 0 0;">NIF: <?= htmlspecialchars($cli['nif']) ?></p>
+        <?php endif; ?>
       </div>
 
       <!-- tabela de itens -->
@@ -160,7 +163,12 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->SetTextColor(100, 100, 100);
     $pdf->Cell(170, 5, $enc($cli['email'] ?? ''), 'LR', 1, 'L', true);
     $pdf->Cell(170, 5, $enc($cli['morada'] ?? ''), 'LR', 1, 'L', true);
-    $pdf->Cell(170, 5, $enc(($cli['cidade'] ?? '') . ', ' . ($cli['pais'] ?? '')), 'LBR', 1, 'L', true);
+    $cpCidade = trim(($cli['codigo_postal'] ?? '') . ' ' . ($cli['cidade'] ?? '')) . ', ' . ($cli['pais'] ?? '');
+    $border = empty($cli['nif']) ? 'LBR' : 'LR';
+    $pdf->Cell(170, 5, $enc($cpCidade), $border, 1, 'L', true);
+    if (!empty($cli['nif'])) {
+        $pdf->Cell(170, 5, $enc('NIF: ' . $cli['nif']), 'LBR', 1, 'L', true);
+    }
     $pdf->Ln(8);
 
     // --- cabeçalho da tabela ---

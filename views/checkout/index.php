@@ -77,7 +77,15 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                      placeholder="Rua, número, andar...">
             </div>
             <div class="row g-3">
-              <div class="col-7">
+              <div class="col-4">
+                <div class="hx-form-group">
+                  <label class="hx-label">Código Postal</label>
+                  <input type="text" name="codigo_postal" class="hx-input"
+                         value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>"
+                         placeholder="0000-000" maxlength="8">
+                </div>
+              </div>
+              <div class="col-8">
                 <div class="hx-form-group">
                   <label class="hx-label">Cidade *</label>
                   <input type="text" name="cidade" id="inp-cidade" class="hx-input"
@@ -85,11 +93,21 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                          placeholder="Aveiro">
                 </div>
               </div>
-              <div class="col-5">
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
                 <div class="hx-form-group">
                   <label class="hx-label">País</label>
                   <input type="text" name="pais" class="hx-input"
                          value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="hx-form-group">
+                  <label class="hx-label">NIF <small class="text-muted">(opcional)</small></label>
+                  <input type="text" name="nif" class="hx-input"
+                         value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
+                         placeholder="000000000" maxlength="9">
                 </div>
               </div>
             </div>
