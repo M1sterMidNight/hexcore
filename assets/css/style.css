@@ -964,3 +964,10 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 .hx-entrega-option input[type="radio"] { margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; }
 .hx-entrega-option:has(input:checked) { border-color: var(--accent); background: rgba(0,229,255,.07); }
 .hx-entrega-content { flex: 1; min-width: 0; }
+
+/* ── Validação de formulários ──────────────────────────────── */
+.hx-char-counter       { font-size: .75rem; color: var(--text-dim); text-align: right; margin-top: .2rem; display: block; }
+.hx-counter-warn       { color: var(--warning); }
+.hx-counter-danger     { color: var(--danger); font-weight: 600; }
+.hx-field-error        { font-size: .75rem; color: var(--danger); display: block; margin-top: .25rem; }
+.hx-input-danger       { border-color: var(--danger) !important; }
