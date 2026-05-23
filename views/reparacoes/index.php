@@ -63,30 +63,54 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             <?php endif; ?>
 
+            <!-- Tipo de dispositivo — carregado da BD -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Tipo de dispositivo *</label>
-                <select name="tipo_dispositivo" class="hx-input" required>
+                <?php
+                  $dbRep   = getDB();
+                  $tiposDB = $dbRep->query('SELECT id, nome FROM reparacao_tipos WHERE ativo=1 ORDER BY ordem, nome')->fetchAll(PDO::FETCH_ASSOC);
+                ?>
+                <select id="sel-tipo" name="tipo_dispositivo" class="hx-input" required>
                   <option value="">Seleccionar...</option>
-                  <?php $tipos = ['Computador portátil','Computador de secretária','Smartphone','Tablet','Consola','Impressora','Monitor','Outro']; ?>
-                  <?php foreach ($tipos as $t): ?>
-                  <option value="<?= $t ?>" <?= (($_POST['tipo_dispositivo'] ?? '') === $t) ? 'selected' : '' ?>><?= $t ?></option>
+                  <?php foreach ($tiposDB as $t): ?>
+                  <option value="<?= htmlspecialchars($t['nome']) ?>" data-id="<?= $t['id'] ?>"
+                          <?= (($_POST['tipo_dispositivo'] ?? '') === $t['nome']) ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($t['nome']) ?>
+                  </option>
                   <?php endforeach; ?>
+                  <option value="Outro" <?= (($_POST['tipo_dispositivo'] ?? '') === 'Outro') ? 'selected' : '' ?>>Outro</option>
                 </select>
               </div>
             </div>
 
+            <!-- Marca — carregada via AJAX conforme o tipo -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Marca *</label>
-                <input type="text" name="marca" class="hx-input" maxlength="100" placeholder="Ex: Asus, Samsung..." value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>" required>
+                <select id="sel-marca" class="hx-input" disabled>
+                  <option value="">Selecciona primeiro o tipo...</option>
+                </select>
+                <div id="marca-outro-wrap" style="display:none;margin-top:.5rem;">
+                  <input type="text" id="marca-outro-input" class="hx-input" maxlength="100"
+                         placeholder="Escreve a marca..." value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>">
+                </div>
+                <input type="hidden" name="marca" id="marca-hidden" value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>">
               </div>
             </div>
 
+            <!-- Modelo — carregado via AJAX conforme a marca -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Modelo *</label>
-                <input type="text" name="modelo" class="hx-input" maxlength="100" placeholder="Ex: VivoBook 15, Galaxy S22..." value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>" required>
+                <select id="sel-modelo" class="hx-input" disabled>
+                  <option value="">Selecciona primeiro a marca...</option>
+                </select>
+                <div id="modelo-outro-wrap" style="display:none;margin-top:.5rem;">
+                  <input type="text" id="modelo-outro-input" class="hx-input" maxlength="100"
+                         placeholder="Escreve o modelo..." value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>">
+                </div>
+                <input type="hidden" name="modelo" id="modelo-hidden" value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>">
               </div>
             </div>
 
@@ -158,4 +182,96 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 <?php if (RECAPTCHA_SITE_KEY): ?>
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 <?php endif; ?>
+<script>
+(function(){
+  const BASE     = '<?= BASE_URL ?>';
+  const selTipo  = document.getElementById('sel-tipo');
+  const selMarca = document.getElementById('sel-marca');
+  const selMod   = document.getElementById('sel-modelo');
+
+  async function loadMarcas(tipoId) {
+    selMarca.innerHTML = '<option value="">A carregar...</option>';
+    selMarca.disabled  = true;
+    selMod.innerHTML   = '<option value="">Selecciona primeiro a marca...</option>';
+    selMod.disabled    = true;
+    hide('marca-outro-wrap'); hide('modelo-outro-wrap');
+    if (!tipoId) { selMarca.innerHTML = '<option value="">Selecciona primeiro o tipo...</option>'; return; }
+    const data = await fetch(`${BASE}/reparacoes/marcas?tipo_id=${tipoId}`).then(r => r.json());
+    selMarca.innerHTML = '<option value="">Seleccionar marca...</option>';
+    data.forEach(m => addOpt(selMarca, m.nome, m.id));
+    selMarca.disabled = false;
+  }
+
+  async function loadModelos(marcaId) {
+    selMod.innerHTML = '<option value="">A carregar...</option>';
+    selMod.disabled  = true;
+    hide('modelo-outro-wrap');
+    if (!marcaId) { selMod.innerHTML = '<option value="">Selecciona primeiro a marca...</option>'; return; }
+    const data = await fetch(`${BASE}/reparacoes/modelos?marca_id=${marcaId}`).then(r => r.json());
+    selMod.innerHTML = '<option value="">Seleccionar modelo...</option>';
+    data.forEach(m => addOpt(selMod, m.nome, m.id));
+    selMod.disabled = false;
+  }
+
+  function addOpt(sel, label, id) {
+    const o = document.createElement('option');
+    o.value = label; o.dataset.id = id; o.textContent = label;
+    sel.appendChild(o);
+  }
+
+  function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+  function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'block'; }
+
+  selTipo.addEventListener('change', () => {
+    const tipoId = selTipo.selectedOptions[0]?.dataset?.id || 0;
+    document.getElementById('marca-hidden').value = '';
+    document.getElementById('modelo-hidden').value = '';
+    loadMarcas(tipoId);
+  });
+
+  selMarca.addEventListener('change', () => {
+    const val    = selMarca.value;
+    const marcaId = selMarca.selectedOptions[0]?.dataset?.id || 0;
+    const outroInput = document.getElementById('marca-outro-input');
+
+    if (val === 'Outro') {
+      show('marca-outro-wrap');
+      outroInput.required = true;
+      document.getElementById('marca-hidden').value  = '';
+      document.getElementById('modelo-hidden').value = 'Outro';
+      selMod.innerHTML = '<option value="">N/A para "Outro"</option>';
+      selMod.disabled  = true;
+      hide('modelo-outro-wrap');
+    } else {
+      hide('marca-outro-wrap');
+      outroInput.required = false;
+      document.getElementById('marca-hidden').value  = val;
+      document.getElementById('modelo-hidden').value = '';
+      loadModelos(marcaId);
+    }
+  });
+
+  document.getElementById('marca-outro-input').addEventListener('input', function() {
+    document.getElementById('marca-hidden').value = this.value;
+  });
+
+  selMod.addEventListener('change', () => {
+    const val = selMod.value;
+    const outroInput = document.getElementById('modelo-outro-input');
+    if (val === 'Outro') {
+      show('modelo-outro-wrap');
+      outroInput.required = true;
+      document.getElementById('modelo-hidden').value = '';
+    } else {
+      hide('modelo-outro-wrap');
+      outroInput.required = false;
+      document.getElementById('modelo-hidden').value = val;
+    }
+  });
+
+  document.getElementById('modelo-outro-input').addEventListener('input', function() {
+    document.getElementById('modelo-hidden').value = this.value;
+  });
+})();
+</script>
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

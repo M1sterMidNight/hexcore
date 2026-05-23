@@ -1008,6 +1008,132 @@ INSERT INTO `produto_especificacoes` (`produto_id`, `grupo`, `chave`, `valor`, `
 ((SELECT id FROM produtos WHERE sku='ASU-ROG-RTX4060TI-O8G'), 'Arrefecimento','Ventoinhas',     'Triple Fan ROG STRIX',   10),
 ((SELECT id FROM produtos WHERE sku='ASU-ROG-RTX4060TI-O8G'), 'Arrefecimento','Comprimento',    '336mm',                  11);
 
+-- ============================================================
+-- Fase 2: Sistema de catálogo de reparações
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS reparacao_tipos (
+  id    INT AUTO_INCREMENT PRIMARY KEY,
+  nome  VARCHAR(100) NOT NULL,
+  ordem INT NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS reparacao_marcas (
+  id      INT AUTO_INCREMENT PRIMARY KEY,
+  tipo_id INT NOT NULL,
+  nome    VARCHAR(100) NOT NULL,
+  ordem   INT NOT NULL DEFAULT 0,
+  ativo   TINYINT(1) NOT NULL DEFAULT 1,
+  FOREIGN KEY (tipo_id) REFERENCES reparacao_tipos(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reparacao_modelos (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  marca_id INT NOT NULL,
+  nome     VARCHAR(100) NOT NULL,
+  ordem    INT NOT NULL DEFAULT 0,
+  ativo    TINYINT(1) NOT NULL DEFAULT 1,
+  FOREIGN KEY (marca_id) REFERENCES reparacao_marcas(id) ON DELETE CASCADE
+);
+
+INSERT INTO reparacao_tipos (nome, ordem) VALUES
+  ('Smartphone',              1),
+  ('Tablet',                  2),
+  ('Consola',                 3),
+  ('Computador portátil',     4),
+  ('Computador de secretária',5),
+  ('Impressora',              6),
+  ('Monitor',                 7);
+
+-- Smartphone
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (1,'Apple',1),(1,'Samsung',2),(1,'Xiaomi',3),(1,'Huawei',4),(1,'OnePlus',5),(1,'Google',6),(1,'Outro',99);
+-- Tablet
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (2,'Apple',1),(2,'Samsung',2),(2,'Lenovo',3),(2,'Huawei',4),(2,'Outro',99);
+-- Consola
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (3,'Sony',1),(3,'Microsoft',2),(3,'Nintendo',3),(3,'Outro',99);
+-- Computador portátil
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (4,'Asus',1),(4,'Lenovo',2),(4,'HP',3),(4,'Dell',4),(4,'Acer',5),(4,'Apple',6),(4,'MSI',7),(4,'Outro',99);
+-- Computador de secretária
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (5,'Asus',1),(5,'HP',2),(5,'Dell',3),(5,'Lenovo',4),(5,'Outro',99);
+-- Impressora
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (6,'HP',1),(6,'Canon',2),(6,'Epson',3),(6,'Brother',4),(6,'Outro',99);
+-- Monitor
+INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES
+  (7,'Samsung',1),(7,'LG',2),(7,'Asus',3),(7,'AOC',4),(7,'Dell',5),(7,'BenQ',6),(7,'Outro',99);
+
+-- Sony (Consola)
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'PlayStation 3',1 FROM reparacao_marcas WHERE nome='Sony' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'PlayStation 4',2 FROM reparacao_marcas WHERE nome='Sony' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'PlayStation 4 Pro',3 FROM reparacao_marcas WHERE nome='Sony' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'PlayStation 5',4 FROM reparacao_marcas WHERE nome='Sony' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'PlayStation 5 Slim',5 FROM reparacao_marcas WHERE nome='Sony' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+
+-- Microsoft (Consola)
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Xbox 360',1 FROM reparacao_marcas WHERE nome='Microsoft' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Xbox One',2 FROM reparacao_marcas WHERE nome='Microsoft' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Xbox One X',3 FROM reparacao_marcas WHERE nome='Microsoft' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Xbox Series S',4 FROM reparacao_marcas WHERE nome='Microsoft' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Xbox Series X',5 FROM reparacao_marcas WHERE nome='Microsoft' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+
+-- Nintendo (Consola)
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'DS / DSi',1 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'3DS / 3DS XL',2 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Wii',3 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Wii U',4 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Switch',5 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Switch Lite',6 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Switch OLED',7 FROM reparacao_marcas WHERE nome='Nintendo' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Consola');
+
+-- Apple (Smartphone)
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 11',1 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 12',2 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 13',3 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 14',4 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 15',5 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'iPhone 16',6 FROM reparacao_marcas WHERE nome='Apple' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+
+-- Samsung (Smartphone)
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Galaxy S21',1 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Galaxy S22',2 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Galaxy S23',3 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Galaxy S24',4 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+INSERT INTO reparacao_modelos (marca_id, nome, ordem)
+SELECT id,'Galaxy A54',5 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
+
 COMMIT;
 
 

@@ -113,6 +113,9 @@ $routes = [
     'GET /reparacoes'                => ['ReparacaoController', 'index'],
     'POST /reparacoes'               => ['ReparacaoController', 'submeter'],
     'POST /reparacoes/submeter'      => ['ReparacaoController', 'submeter'],
+    // AJAX para cascading dropdowns do formulário de reparações
+    'GET /reparacoes/marcas'         => ['ReparacaoController', 'marcasJson'],
+    'GET /reparacoes/modelos'        => ['ReparacaoController', 'modelosJson'],
 
     // painel interno (só admins)
     'GET /painel'                              => ['PainelController', 'dashboard'],
@@ -136,9 +139,20 @@ $routes = [
     'POST /painel/produto/{id}/eliminar'       => ['PainelController', 'eliminarProduto'],
 
     // reparações
-    'GET /painel/reparacoes'                   => ['PainelController', 'reparacoes'],
-    'GET /painel/reparacao/{id}'               => ['PainelController', 'reparacao'],
-    'POST /painel/reparacao/{id}/atualizar'    => ['PainelController', 'atualizarReparacao'],
+    'GET /painel/reparacoes'                              => ['PainelController',              'reparacoes'],
+    'GET /painel/reparacao/{id}'                          => ['PainelController',              'reparacao'],
+    'POST /painel/reparacao/{id}/atualizar'               => ['PainelController',              'atualizarReparacao'],
+    // catálogo de tipos / marcas / modelos (admin)
+    'GET /painel/reparacoes/catalogo'                     => ['CatalogoReparacoesController',  'index'],
+    'POST /painel/reparacoes/catalogo/tipo/adicionar'     => ['CatalogoReparacoesController',  'adicionarTipo'],
+    'POST /painel/reparacoes/catalogo/tipo/editar'        => ['CatalogoReparacoesController',  'editarTipo'],
+    'POST /painel/reparacoes/catalogo/tipo/eliminar'      => ['CatalogoReparacoesController',  'eliminarTipo'],
+    'POST /painel/reparacoes/catalogo/marca/adicionar'    => ['CatalogoReparacoesController',  'adicionarMarca'],
+    'POST /painel/reparacoes/catalogo/marca/editar'       => ['CatalogoReparacoesController',  'editarMarca'],
+    'POST /painel/reparacoes/catalogo/marca/eliminar'     => ['CatalogoReparacoesController',  'eliminarMarca'],
+    'POST /painel/reparacoes/catalogo/modelo/adicionar'   => ['CatalogoReparacoesController',  'adicionarModelo'],
+    'POST /painel/reparacoes/catalogo/modelo/editar'      => ['CatalogoReparacoesController',  'editarModelo'],
+    'POST /painel/reparacoes/catalogo/modelo/eliminar'    => ['CatalogoReparacoesController',  'eliminarModelo'],
 
     // tickets de suporte
     'GET /painel/tickets'                      => ['PainelController', 'tickets'],

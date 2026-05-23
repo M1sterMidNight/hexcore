@@ -89,4 +89,32 @@ class ReparacaoController {
         $errors  = [];
         require BASE_PATH . '/views/reparacoes/index.php';
     }
+
+    // AJAX — marcas activas para um tipo de dispositivo (cascading dropdown)
+    public function marcasJson(): void {
+        header('Content-Type: application/json');
+        $tipoId = (int)($_GET['tipo_id'] ?? 0);
+        if (!$tipoId) { echo json_encode([]); return; }
+
+        $db   = getDB();
+        $stmt = $db->prepare(
+            'SELECT id, nome FROM reparacao_marcas WHERE tipo_id = ? AND ativo = 1 ORDER BY ordem, nome'
+        );
+        $stmt->execute([$tipoId]);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    // AJAX — modelos activos para uma marca (cascading dropdown)
+    public function modelosJson(): void {
+        header('Content-Type: application/json');
+        $marcaId = (int)($_GET['marca_id'] ?? 0);
+        if (!$marcaId) { echo json_encode([]); return; }
+
+        $db   = getDB();
+        $stmt = $db->prepare(
+            'SELECT id, nome FROM reparacao_modelos WHERE marca_id = ? AND ativo = 1 ORDER BY ordem, nome'
+        );
+        $stmt->execute([$marcaId]);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
 }
