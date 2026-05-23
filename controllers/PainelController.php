@@ -1,6 +1,7 @@
 <?php
 require_once BASE_PATH . '/config/auth.php';
 require_once BASE_PATH . '/config/db.php';
+require_once BASE_PATH . '/includes/validation.php';
 
 // ============================================================
 // PainelController.php — painel de administração interno
@@ -287,6 +288,15 @@ class PainelController {
         if (!$titulo)                          $errors[] = 'Título obrigatório.';
         if (!is_numeric($preco) || $preco < 0) $errors[] = 'Preço inválido.';
 
+        $errors = array_merge($errors, validateMaxLength($_POST, [
+            'titulo'             => 200,
+            'sku'                => 50,
+            'descricao'          => 5000,
+            'conformidades'      => 2000,
+            'marca'              => 100,
+            'especificacoes_mini' => 300,
+        ]));
+
         // auto-gera SKU se vazio: CAT3-TITLE6-RAND4 (maiúsculas)
         if (!$sku) {
             $catAbbr = '';
@@ -455,6 +465,16 @@ class PainelController {
         $orcamento   = $_POST['orcamento'] ? (float)str_replace(',', '.', $_POST['orcamento']) : null;
         $tracking    = trim($_POST['tracking_devolucao'] ?? '');
 
+        $lenErrors = validateMaxLength($_POST, [
+            'diagnostico'        => 2000,
+            'tracking_devolucao' => 100,
+        ]);
+        if ($lenErrors) {
+            setFlash('error', implode(' ', $lenErrors));
+            redirect(BASE_URL . "/painel/reparacao/$id");
+            return;
+        }
+
         $db->prepare("UPDATE reparacoes SET status=?,diagnostico=?,orcamento=?,tracking_devolucao=? WHERE id=?")
            ->execute([$status, $diagnostico, $orcamento, $tracking, $id]);
         auditLog('reparacao_update', 'reparacoes', $id);
@@ -587,6 +607,13 @@ class PainelController {
         $errors   = [];
 
         if (!$titulo) $errors[] = 'Título obrigatório.';
+
+        $errors = array_merge($errors, validateMaxLength($_POST, [
+            'titulo'   => 200,
+            'slug'     => 200,
+            'resumo'   => 500,
+            'conteudo' => 50000,
+        ]));
 
         // se não preencher o slug, gero automaticamente a partir do título
         if (!$slug) $slug = strtolower(preg_replace('/[^a-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)));

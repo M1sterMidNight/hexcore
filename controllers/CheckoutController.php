@@ -46,6 +46,22 @@ class CheckoutController {
         $items = $this->getCartItems($db);
         if (empty($items)) redirect('/carrinho');
 
+        require_once BASE_PATH . '/includes/validation.php';
+        $lenErrors = validateMaxLength($_POST, [
+            'morada'              => 200,
+            'cidade'              => 100,
+            'pais'                => 100,
+            'contacto'            => 20,
+            'notas'               => 300,
+            'fat_morada'          => 200,
+            'fat_cidade'          => 100,
+            'fat_pais'            => 100,
+        ]);
+        if ($lenErrors) {
+            setFlash('error', implode(' ', $lenErrors));
+            redirect('/checkout');
+        }
+
         $tipoEntrega   = in_array($_POST['tipo_entrega'] ?? '', ['envio','levantamento'])
                          ? $_POST['tipo_entrega'] : 'envio';
         $morada        = trim($_POST['morada']        ?? '');

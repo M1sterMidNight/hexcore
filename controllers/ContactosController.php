@@ -2,6 +2,7 @@
 // ============================================================
 // ContactosController.php — página de contactos e envio de mensagem
 // ============================================================
+require_once BASE_PATH . '/includes/validation.php';
 
 class ContactosController {
 
@@ -42,6 +43,17 @@ class ContactosController {
         if (empty($nome) || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || empty($assunto) || empty($mensagem)) {
             $errors    = ['Preenche todos os campos correctamente.'];
+            $pageTitle = 'Contactos';
+            require BASE_PATH . '/views/contactos/index.php';
+            return;
+        }
+
+        $lenErrors = validateMaxLength($_POST, [
+            'nome'     => 100,
+            'mensagem' => 1000,
+        ]);
+        if ($lenErrors) {
+            $errors    = $lenErrors;
             $pageTitle = 'Contactos';
             require BASE_PATH . '/views/contactos/index.php';
             return;

@@ -320,8 +320,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         </h6>
         <?php foreach ($items as $item): ?>
         <div style="display:grid;grid-template-columns:44px 1fr auto;gap:.5rem;align-items:start;margin-bottom:.75rem;">
-          <img src="<?= $item['imagem_principal'] ? BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) : '' ?>"
-               alt="" style="width:44px;height:44px;object-fit:contain;background:var(--surface2);border-radius:6px;">
+          <?php if ($item['imagem_principal']): ?><img src="<?= BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) ?>"
+               alt="" style="width:44px;height:44px;object-fit:contain;background:var(--surface2);border-radius:6px;"><?php else: ?><div style="width:44px;height:44px;background:var(--surface2);border-radius:6px;"></div><?php endif; ?>
           <div>
             <p style="font-size:.82rem;margin:0;line-height:1.35;"><?= htmlspecialchars($item['titulo']) ?></p>
             <p class="text-muted" style="font-size:.75rem;margin:.1rem 0 0;">x<?= $item['qt'] ?></p>

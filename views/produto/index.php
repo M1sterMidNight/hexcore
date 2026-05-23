@@ -240,8 +240,8 @@
         <div class="d-flex gap-3 align-items-start mb-1">
           <!-- mini imagem — pop-in da esquerda quando galeria sai do viewport -->
           <div id="mini-img-wrap" style="display:none;flex-shrink:0;">
-            <img src="<?= $galleryImgs[0] ?? '' ?>" alt=""
-                 style="width:72px;height:72px;object-fit:contain;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+            <?php if (!empty($galleryImgs[0])): ?><img src="<?= htmlspecialchars($galleryImgs[0]) ?>" alt=""
+                 style="width:72px;height:72px;object-fit:contain;background:var(--surface2);border-radius:8px;border:1px solid var(--border);"><?php endif; ?>
           </div>
           <div style="flex:1;min-width:0;">
             <div class="d-flex align-items-center gap-2 flex-wrap mb-2">

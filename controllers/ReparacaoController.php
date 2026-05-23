@@ -1,6 +1,7 @@
 <?php
 require_once BASE_PATH . '/config/auth.php';
 require_once BASE_PATH . '/config/db.php';
+require_once BASE_PATH . '/includes/validation.php';
 
 // ============================================================
 // ReparacaoController.php — formulário público de pedido de reparação
@@ -49,6 +50,14 @@ class ReparacaoController {
         if (!$marca)    $errors[] = 'Marca obrigatória.';
         if (!$modelo)   $errors[] = 'Modelo obrigatório.';
         if (!$problema) $errors[] = 'Descrição do problema obrigatória.';
+
+        $errors = array_merge($errors, validateMaxLength($_POST, [
+            'tipo_dispositivo'  => 100,
+            'marca'             => 100,
+            'modelo'            => 100,
+            'problema_descrito' => 1000,
+            'observacoes'       => 500,
+        ]));
 
         if (!$this->verificarRecaptcha($_POST['g-recaptcha-response'] ?? '')) {
             $errors[] = 'Verificação de segurança falhou. Confirma que não és um robot.';
