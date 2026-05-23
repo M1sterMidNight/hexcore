@@ -66,7 +66,7 @@ $pageTitle = 'Novo pedido de restock';
         <div class="col-12">
           <div class="hx-form-group">
             <label class="hx-label">Fornecedor</label>
-            <input type="text" name="fornecedor" class="hx-input"
+            <input type="text" name="fornecedor" class="hx-input" maxlength="100" data-counter
                    value="<?= htmlspecialchars($_POST['fornecedor'] ?? '') ?>"
                    placeholder="Nome ou referência do fornecedor">
           </div>

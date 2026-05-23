@@ -65,7 +65,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               </div>
               <div class="col-6">
                 <label class="hx-label">Contacto</label>
-                <input type="tel" name="contacto" id="inp-contacto" class="hx-input"
+                <input type="tel" name="contacto" id="inp-contacto" class="hx-input" maxlength="20"
                        value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
                        placeholder="+351 900 000 000">
               </div>
@@ -147,7 +147,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="d-flex flex-column gap-3">
               <div class="hx-form-group">
                 <label class="hx-label">Morada *</label>
-                <input type="text" name="morada" id="inp-morada" class="hx-input"
+                <input type="text" name="morada" id="inp-morada" class="hx-input" maxlength="200" data-counter
                        value="<?= htmlspecialchars($userData['morada'] ?? '') ?>"
                        placeholder="Rua, número, andar...">
               </div>
@@ -163,7 +163,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <div class="col-8">
                   <div class="hx-form-group">
                     <label class="hx-label">Cidade *</label>
-                    <input type="text" name="cidade" id="inp-cidade" class="hx-input"
+                    <input type="text" name="cidade" id="inp-cidade" class="hx-input" maxlength="100" data-counter
                            value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>"
                            placeholder="Aveiro">
                   </div>
@@ -171,7 +171,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               </div>
               <div class="hx-form-group">
                 <label class="hx-label">País</label>
-                <input type="text" name="pais" id="inp-pais" class="hx-input"
+                <input type="text" name="pais" id="inp-pais" class="hx-input" maxlength="100" data-counter
                        value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
               </div>
             </div>
@@ -230,7 +230,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               <div class="d-flex flex-column gap-3">
                 <div class="hx-form-group">
                   <label class="hx-label">Morada de faturação</label>
-                  <input type="text" name="fat_morada" id="fat-inp-morada" class="hx-input" placeholder="Rua, número...">
+                  <input type="text" name="fat_morada" id="fat-inp-morada" class="hx-input" maxlength="200" data-counter placeholder="Rua, número...">
                 </div>
                 <div class="row g-3">
                   <div class="col-4">
@@ -242,13 +242,13 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                   <div class="col-8">
                     <div class="hx-form-group">
                       <label class="hx-label">Cidade</label>
-                      <input type="text" name="fat_cidade" id="fat-inp-cidade" class="hx-input" placeholder="Lisboa">
+                      <input type="text" name="fat_cidade" id="fat-inp-cidade" class="hx-input" maxlength="100" data-counter placeholder="Lisboa">
                     </div>
                   </div>
                 </div>
                 <div class="hx-form-group">
                   <label class="hx-label">País</label>
-                  <input type="text" name="fat_pais" id="fat-inp-pais" class="hx-input" value="Portugal">
+                  <input type="text" name="fat_pais" id="fat-inp-pais" class="hx-input" maxlength="100" data-counter value="Portugal">
                 </div>
               </div>
               <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
@@ -271,7 +271,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <div class="hx-card p-4 mb-3">
           <div class="hx-form-group">
             <label class="hx-label">Notas <small class="text-muted">(opcional)</small></label>
-            <textarea name="notas" class="hx-input" rows="2" placeholder="Instruções especiais, referências..."></textarea>
+            <textarea name="notas" class="hx-input" rows="2" maxlength="300" data-counter placeholder="Instruções especiais, referências..."></textarea>
           </div>
         </div>
 

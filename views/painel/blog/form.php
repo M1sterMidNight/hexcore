@@ -24,22 +24,22 @@ $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
         <div class="hx-form-group mb-3">
           <label class="hx-label">Título *</label>
           <!-- id="blogTitulo" necessário para o JS de auto-geração do slug abaixo -->
-          <input type="text" name="titulo" class="hx-input" value="<?= htmlspecialchars($post['titulo'] ?? '') ?>" required id="blogTitulo">
+          <input type="text" name="titulo" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($post['titulo'] ?? '') ?>" required id="blogTitulo">
         </div>
         <div class="hx-form-group mb-3">
           <label class="hx-label">Slug (URL)</label>
           <!-- id="blogSlug" e dataset.manual controlados pelo JS — ver $extraJs abaixo -->
-          <input type="text" name="slug" class="hx-input" value="<?= htmlspecialchars($post['slug'] ?? '') ?>" id="blogSlug" placeholder="gerado-automaticamente">
+          <input type="text" name="slug" class="hx-input" maxlength="200" value="<?= htmlspecialchars($post['slug'] ?? '') ?>" id="blogSlug" placeholder="gerado-automaticamente">
         </div>
         <div class="hx-form-group mb-3">
           <label class="hx-label">Resumo</label>
           <!-- aparece na listagem do blog público e nas meta tags — deve ser curto -->
-          <textarea name="resumo" class="hx-input" rows="2" style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
+          <textarea name="resumo" class="hx-input" rows="2" maxlength="500" data-counter style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
         </div>
         <div class="hx-form-group">
           <label class="hx-label">Conteúdo</label>
           <!-- o conteúdo suporta HTML livre; é sanitizado pelo controller antes de guardar na DB -->
-          <textarea name="conteudo" id="blogConteudo" class="hx-input" rows="16" style="resize:vertical;font-family:monospace;font-size:.85rem;"><?= htmlspecialchars($post['conteudo'] ?? '') ?></textarea>
+          <textarea name="conteudo" id="blogConteudo" class="hx-input" rows="16" maxlength="50000" data-counter style="resize:vertical;font-family:monospace;font-size:.85rem;"><?= htmlspecialchars($post['conteudo'] ?? '') ?></textarea>
           <small class="text-muted">HTML é suportado. Use &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;img&gt;, etc.</small>
         </div>
       </div>

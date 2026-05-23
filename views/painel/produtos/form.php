@@ -31,13 +31,13 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
             <div class="hx-form-group">
               <label class="hx-label">Título *</label>
               <!-- ?? '' para não dar erro quando $produto é null (modo criação) -->
-              <input type="text" name="titulo" class="hx-input" value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
+              <input type="text" name="titulo" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
             </div>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
               <label class="hx-label">SKU <small class="text-muted" style="font-weight:400;">(deixar vazio = auto)</small></label>
-              <input type="text" name="sku" class="hx-input" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
+              <input type="text" name="sku" class="hx-input" maxlength="50" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
             </div>
           </div>
           <div class="col-6">
@@ -54,25 +54,25 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <div class="col-12">
             <div class="hx-form-group">
               <label class="hx-label">Descrição</label>
-              <textarea name="descricao" class="hx-input" rows="5" style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
+              <textarea name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
             </div>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
               <label class="hx-label">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
-              <textarea name="conformidades" class="hx-input" rows="3" style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
+              <textarea name="conformidades" class="hx-input" rows="3" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
             </div>
           </div>
           <div class="col-md-4">
             <div class="hx-form-group">
               <label class="hx-label">Marca</label>
-              <input type="text" name="marca" class="hx-input" value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
+              <input type="text" name="marca" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
             </div>
           </div>
           <div class="col-md-8">
             <div class="hx-form-group">
               <label class="hx-label">Mini-specs <small class="text-muted" style="font-weight:400;">separadas por |</small></label>
-              <input type="text" name="especificacoes_mini" class="hx-input" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
+              <input type="text" name="especificacoes_mini" class="hx-input" maxlength="300" data-counter value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
             </div>
           </div>
         </div>
@@ -140,9 +140,9 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <tbody id="specs-body">
             <?php foreach ($especificacoes ?? [] as $sp): ?>
             <tr class="spec-row" style="border-bottom:1px solid var(--border);">
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="<?= htmlspecialchars($sp['grupo']) ?>"></td>
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" value="<?= htmlspecialchars($sp['chave']) ?>" required></td>
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" value="<?= htmlspecialchars($sp['valor']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="<?= htmlspecialchars($sp['grupo']) ?>"></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" value="<?= htmlspecialchars($sp['chave']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" value="<?= htmlspecialchars($sp['valor']) ?>" required></td>
               <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>
             </tr>
             <?php endforeach; ?>
@@ -168,8 +168,8 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <tbody id="variantes-body">
             <?php foreach ($variantes ?? [] as $v): ?>
             <tr class="variante-row" style="border-bottom:1px solid var(--border);">
-              <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" value="<?= htmlspecialchars($v['nome']) ?>" required></td>
-              <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" value="<?= htmlspecialchars($v['valor']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" value="<?= htmlspecialchars($v['nome']) ?>" required></td>
+              <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" value="<?= htmlspecialchars($v['valor']) ?>" required></td>
               <td style="padding:.3rem .4rem;"><input type="number" step="0.01" min="0" name="var_preco[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="base" value="<?= $v['preco'] !== null ? htmlspecialchars($v['preco']) : '' ?>"></td>
               <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-variante" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>
             </tr>
@@ -245,9 +245,9 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
     tr.className = 'spec-row';
     tr.style.borderBottom = '1px solid var(--border)';
     tr.innerHTML = `
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU"></td>
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" required></td>
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU"></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" required></td>
       <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
     return tr;
   }
@@ -278,8 +278,8 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
     tr.className = 'variante-row';
     tr.style.borderBottom = '1px solid var(--border)';
     tr.innerHTML = `
-      <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" required></td>
-      <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="var_nome[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Cor" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="var_valor[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Preto" required></td>
       <td style="padding:.3rem .4rem;"><input type="number" step="0.01" min="0" name="var_preco[]" class="hx-input" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="base"></td>
       <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-variante" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
     return tr;

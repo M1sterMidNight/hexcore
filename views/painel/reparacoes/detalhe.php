@@ -48,12 +48,12 @@ $pageTitle = 'Reparação #'.$reparacao['id']; ?>
           <div class="col-12 col-md-4">
             <label class="hx-label">Tracking devolução</label>
             <!-- código de rastreamento da transportadora ao devolver o dispositivo reparado -->
-            <input type="text" name="tracking_devolucao" class="hx-input" value="<?= htmlspecialchars($reparacao['tracking_devolucao'] ?? '') ?>">
+            <input type="text" name="tracking_devolucao" class="hx-input" maxlength="100" value="<?= htmlspecialchars($reparacao['tracking_devolucao'] ?? '') ?>">
           </div>
           <div class="col-12">
             <label class="hx-label">Diagnóstico técnico</label>
             <!-- texto interno do técnico — visível ao cliente na sua conta -->
-            <textarea name="diagnostico" class="hx-input" rows="4" style="resize:vertical;"><?= htmlspecialchars($reparacao['diagnostico'] ?? '') ?></textarea>
+            <textarea name="diagnostico" class="hx-input" rows="4" maxlength="2000" data-counter style="resize:vertical;"><?= htmlspecialchars($reparacao['diagnostico'] ?? '') ?></textarea>
           </div>
           <div class="col-12">
             <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-floppy"></i> Guardar</button>
