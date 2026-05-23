@@ -58,7 +58,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Contacto telefónico</label>
-                <input type="tel" name="contacto" class="hx-input" value="<?= htmlspecialchars($_POST['contacto'] ?? '') ?>">
+                <input type="tel" name="contacto" class="hx-input" maxlength="20" value="<?= htmlspecialchars($_POST['contacto'] ?? '') ?>">
               </div>
             </div>
             <?php endif; ?>
@@ -79,28 +79,28 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Marca *</label>
-                <input type="text" name="marca" class="hx-input" placeholder="Ex: Asus, Samsung..." value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>" required>
+                <input type="text" name="marca" class="hx-input" maxlength="100" placeholder="Ex: Asus, Samsung..." value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>" required>
               </div>
             </div>
 
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Modelo *</label>
-                <input type="text" name="modelo" class="hx-input" placeholder="Ex: VivoBook 15, Galaxy S22..." value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>" required>
+                <input type="text" name="modelo" class="hx-input" maxlength="100" placeholder="Ex: VivoBook 15, Galaxy S22..." value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>" required>
               </div>
             </div>
 
             <div class="col-12">
               <div class="hx-form-group">
                 <label class="hx-label">Descrição do problema *</label>
-                <textarea name="problema_descrito" class="hx-input" rows="5" placeholder="Descreve em detalhe o problema que o dispositivo apresenta..." required style="resize:vertical;"><?= htmlspecialchars($_POST['problema_descrito'] ?? '') ?></textarea>
+                <textarea name="problema_descrito" class="hx-input" rows="5" maxlength="1000" data-counter placeholder="Descreve em detalhe o problema que o dispositivo apresenta..." required style="resize:vertical;"><?= htmlspecialchars($_POST['problema_descrito'] ?? '') ?></textarea>
               </div>
             </div>
 
             <div class="col-12">
               <div class="hx-form-group">
                 <label class="hx-label">Observações adicionais</label>
-                <textarea name="observacoes" class="hx-input" rows="3" placeholder="Garantia, histórico de reparações, outros detalhes relevantes..." style="resize:vertical;"><?= htmlspecialchars($_POST['observacoes'] ?? '') ?></textarea>
+                <textarea name="observacoes" class="hx-input" rows="3" maxlength="500" data-counter placeholder="Garantia, histórico de reparações, outros detalhes relevantes..." style="resize:vertical;"><?= htmlspecialchars($_POST['observacoes'] ?? '') ?></textarea>
               </div>
             </div>
           </div>

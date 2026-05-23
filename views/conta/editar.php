@@ -25,37 +25,37 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Nome *</label>
-                <input type="text" name="nome" class="hx-input" value="<?= htmlspecialchars($userData['nome']) ?>" required>
+                <input type="text" name="nome" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['nome']) ?>" required>
               </div>
             </div>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
                 <label class="hx-label">Contacto</label>
-                <input type="tel" name="contacto" class="hx-input" value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>">
+                <input type="tel" name="contacto" class="hx-input" maxlength="20" value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>">
               </div>
             </div>
             <div class="col-12">
               <div class="hx-form-group">
                 <label class="hx-label">Morada</label>
-                <input type="text" name="morada" class="hx-input" value="<?= htmlspecialchars($userData['morada'] ?? '') ?>">
+                <input type="text" name="morada" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($userData['morada'] ?? '') ?>">
               </div>
             </div>
             <div class="col-5">
               <div class="hx-form-group">
                 <label class="hx-label">Código Postal</label>
-                <input type="text" name="codigo_postal" class="hx-input" value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>" placeholder="0000-000">
+                <input type="text" name="codigo_postal" class="hx-input" maxlength="8" value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>" placeholder="0000-000">
               </div>
             </div>
             <div class="col-7">
               <div class="hx-form-group">
                 <label class="hx-label">Cidade</label>
-                <input type="text" name="cidade" class="hx-input" value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>">
+                <input type="text" name="cidade" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>">
               </div>
             </div>
             <div class="col-6">
               <div class="hx-form-group">
                 <label class="hx-label">País</label>
-                <input type="text" name="pais" class="hx-input" value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+                <input type="text" name="pais" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
               </div>
             </div>
             <div class="col-6">

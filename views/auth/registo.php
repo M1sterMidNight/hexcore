@@ -30,7 +30,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
           <div class="hx-form-group">
             <label class="hx-label" for="nome">Nome completo</label>
-            <input type="text" id="nome" name="nome" class="hx-input"
+            <input type="text" id="nome" name="nome" class="hx-input" maxlength="100" data-counter
                    value="<?= htmlspecialchars($formData['nome'] ?? '') ?>"
                    placeholder="João Silva" required autocomplete="name">
           </div>

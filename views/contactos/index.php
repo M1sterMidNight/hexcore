@@ -35,7 +35,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="hx-form-group">
               <label class="hx-label">Nome *</label>
               <!-- pré-preenchido com o nome do utilizador logado se existir -->
-              <input type="text" name="nome" class="hx-input" value="<?= htmlspecialchars($_POST['nome'] ?? (currentUser()['nome'] ?? '')) ?>" required>
+              <input type="text" name="nome" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($_POST['nome'] ?? (currentUser()['nome'] ?? '')) ?>" required>
             </div>
             <div class="hx-form-group">
               <label class="hx-label">Email *</label>
@@ -55,7 +55,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             <div class="hx-form-group">
               <label class="hx-label">Mensagem *</label>
-              <textarea name="mensagem" class="hx-input" rows="6" required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
+              <textarea name="mensagem" class="hx-input" rows="6" maxlength="1000" data-counter required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
             </div>
             <?php if (RECAPTCHA_SITE_KEY): ?>
             <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars(RECAPTCHA_SITE_KEY) ?>" data-theme="dark"></div>
