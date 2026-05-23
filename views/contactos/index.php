@@ -43,7 +43,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             <div class="hx-form-group">
               <label class="hx-label">Assunto *</label>
-              <select name="assunto" class="hx-input" required>
+              <select name="assunto" class="hx-input" required data-outro="assunto-outro-wrap">
                 <option value="">Seleccionar...</option>
                 <option value="Encomenda" <?= (($_POST['assunto'] ?? '') === 'Encomenda') ? 'selected' : '' ?>>Encomenda</option>
                 <option value="Reparação" <?= (($_POST['assunto'] ?? '') === 'Reparação') ? 'selected' : '' ?>>Reparação</option>
@@ -52,6 +52,11 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <option value="Parceria / B2B" <?= (($_POST['assunto'] ?? '') === 'Parceria / B2B') ? 'selected' : '' ?>>Parceria / B2B</option>
                 <option value="Outro" <?= (($_POST['assunto'] ?? '') === 'Outro') ? 'selected' : '' ?>>Outro</option>
               </select>
+              <div id="assunto-outro-wrap" style="display:none;margin-top:.5rem;">
+                <input type="text" name="assunto_outro" class="hx-input" maxlength="200"
+                       placeholder="Descreve o assunto..."
+                       value="<?= htmlspecialchars($_POST['assunto_outro'] ?? '') ?>">
+              </div>
             </div>
             <div class="hx-form-group">
               <label class="hx-label">Mensagem *</label>

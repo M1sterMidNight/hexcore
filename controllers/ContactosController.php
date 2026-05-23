@@ -35,7 +35,10 @@ class ContactosController {
         $csrf     = $_POST['csrf_token'] ?? '';
         $nome     = trim($_POST['nome']     ?? '');
         $email    = trim($_POST['email']    ?? '');
-        $assunto  = trim($_POST['assunto']  ?? '');
+        $assunto = trim($_POST['assunto'] ?? '');
+        if ($assunto === 'Outro') {
+            $assunto = trim($_POST['assunto_outro'] ?? '');
+        }
         $mensagem = trim($_POST['mensagem'] ?? '');
 
         verifyCsrfToken($csrf);
@@ -49,8 +52,9 @@ class ContactosController {
         }
 
         $lenErrors = validateMaxLength($_POST, [
-            'nome'     => 100,
-            'mensagem' => 1000,
+            'nome'         => 100,
+            'mensagem'     => 1000,
+            'assunto_outro' => 200,
         ]);
         if ($lenErrors) {
             $errors    = $lenErrors;
