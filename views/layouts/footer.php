@@ -91,6 +91,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- JS principal do HEXCORE — theme toggle, carrinho, wishlist, toasts, etc. -->
 <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= filemtime(BASE_PATH.'/assets/js/main.js') ?>"></script>
+<script src="<?= BASE_URL ?>/assets/js/validation.js"></script>
 
 <script>
 // toggle do menu mobile — o botão hamburger na navbar controla isto

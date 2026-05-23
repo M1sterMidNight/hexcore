@@ -14,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= BASE_URL ?>/assets/js/main.js"></script>
 <script src="<?= BASE_URL ?>/assets/js/painel.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/validation.js"></script>
 <?php if (!empty($extraJs)): foreach ($extraJs as $js): ?>
 <!-- script inline injectado pelo controller — ex: dados do gráfico de vendas -->
 <script><?= $js ?></script>
