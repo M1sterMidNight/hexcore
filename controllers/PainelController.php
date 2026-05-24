@@ -837,6 +837,45 @@ class PainelController {
         $this->render('utilizadores/index', compact('utilizadores', 'total', 'totalPaginas', 'p', 'q', 'role'));
     }
 
+    public function perfilUtilizador(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+
+        $st = $db->prepare("SELECT * FROM utilizadores WHERE id=?");
+        $st->execute([$id]);
+        $user = $st->fetch();
+        if (!$user) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+
+        $stGasto = $db->prepare("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE user_id=? AND status='pago'");
+        $stGasto->execute([$id]);
+        $stEnc   = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=?");
+        $stEnc->execute([$id]);
+        $stRep   = $db->prepare("SELECT COUNT(*) FROM reparacoes WHERE cliente_id=?");
+        $stRep->execute([$id]);
+        $stTck   = $db->prepare("SELECT COUNT(*) FROM tickets WHERE user_id=?");
+        $stTck->execute([$id]);
+        $stats = [
+            'total_gasto' => (float)$stGasto->fetchColumn(),
+            'encomendas'  => (int)$stEnc->fetchColumn(),
+            'reparacoes'  => (int)$stRep->fetchColumn(),
+            'tickets'     => (int)$stTck->fetchColumn(),
+        ];
+
+        $stUltEnc = $db->prepare("SELECT id, total, status, created_at FROM encomendas WHERE user_id=? ORDER BY created_at DESC LIMIT 5");
+        $stUltEnc->execute([$id]);
+        $ultEncomendas = $stUltEnc->fetchAll();
+
+        $stUltRep = $db->prepare("SELECT id, marca, modelo, tipo_dispositivo, status, data_entrada FROM reparacoes WHERE cliente_id=? ORDER BY data_entrada DESC LIMIT 5");
+        $stUltRep->execute([$id]);
+        $ultReparacoes = $stUltRep->fetchAll();
+
+        $stUltTck = $db->prepare("SELECT id, assunto, status, created_at FROM tickets WHERE user_id=? ORDER BY created_at DESC LIMIT 5");
+        $stUltTck->execute([$id]);
+        $ultTickets = $stUltTck->fetchAll();
+
+        $this->render('utilizadores/perfil', compact('user', 'stats', 'ultEncomendas', 'ultReparacoes', 'ultTickets'));
+    }
+
     public function editarUtilizador(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
         $db = $this->db();

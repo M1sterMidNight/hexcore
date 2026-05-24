@@ -65,7 +65,7 @@
       </a>
       <?php endif; ?>
 
-      <!-- Armazém — stock, produtos e restock -->
+      <!-- Armazém — movimento físico de stock -->
       <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Armazém</p>
       <a href="<?= BASE_URL ?>/painel/stock" class="pnl-nav-item <?= str_contains($cur,'/painel/stock') ? 'active' : '' ?>">
@@ -76,7 +76,9 @@
       </a>
       <?php endif; ?>
 
+      <!-- Loja — catálogo de produtos (só gerente/admin) -->
       <?php if (hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
+      <p class="pnl-nav-label">Loja</p>
       <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos
       </a>
@@ -132,8 +134,9 @@
       </a>
       <?php endif; ?>
 
-      <!-- Configurações e Audit — só admin -->
+      <!-- Administração — só admin -->
       <?php if (hasRole(ROLE_ADMIN)): ?>
+      <p class="pnl-nav-label">Administração</p>
       <a href="<?= BASE_URL ?>/painel/configuracoes" class="pnl-nav-item <?= str_contains($cur,'/painel/configurac') ? 'active' : '' ?>">
         <i class="bi bi-gear"></i> Configurações
       </a>

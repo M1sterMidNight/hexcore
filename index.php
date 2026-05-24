@@ -185,6 +185,7 @@ $routes = [
 
     // utilizadores
     'GET /painel/utilizadores'                 => ['PainelController', 'utilizadores'],
+    'GET /painel/utilizador/{id}'              => ['PainelController', 'perfilUtilizador'],
     'GET /painel/utilizador/{id}/editar'       => ['PainelController', 'editarUtilizador'],
     'POST /painel/utilizador/{id}/guardar'     => ['PainelController', 'guardarUtilizador'],
     'POST /painel/utilizador/{id}/eliminar'    => ['PainelController', 'eliminarUtilizador'],
