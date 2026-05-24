@@ -1039,6 +1039,9 @@ class PainelController {
             'social_twitter',   'social_twitter_ativo',
             'social_youtube',   'social_youtube_ativo',
             'modo_manutencao', 'registos_abertos',
+            'buffer_api_key',
+            'buffer_channel_instagram', 'buffer_channel_facebook',
+            'buffer_channel_tiktok',    'buffer_channel_x',
         ];
         foreach ($chavesPermitidas as $chave) {
             $valor = $_POST[$chave] ?? null;
@@ -1303,7 +1306,7 @@ class PainelController {
              ORDER BY sp.created_at DESC
              LIMIT $limit OFFSET $offset"
         );
-        $posts->execute();
+        $posts->execute($params);
         $posts = $posts->fetchAll();
 
         $this->render('social/index', compact('posts', 'total', 'totalPaginas', 'p', 'plataforma'));
@@ -1335,15 +1338,16 @@ class PainelController {
         $db     = $this->db();
         $errors = [];
 
-        $plataforma      = trim($_POST['plataforma'] ?? '');
-        $status          = trim($_POST['status'] ?? 'rascunho');
-        $titulo          = trim($_POST['titulo'] ?? '');
-        $legenda         = trim($_POST['legenda'] ?? '');
-        $urlPost         = trim($_POST['url_post'] ?? '');
-        $dataPublicacao  = trim($_POST['data_publicacao'] ?? '');
+        $plataforma     = trim($_POST['plataforma'] ?? '');
+        $status         = trim($_POST['status'] ?? 'rascunho');
+        $titulo         = trim($_POST['titulo'] ?? '');
+        $legenda        = trim($_POST['legenda'] ?? '');
+        $urlPost        = trim($_POST['url_post'] ?? '');
+        $dataPublicacao = trim($_POST['data_publicacao'] ?? '');
 
         $plataformasValidas = ['instagram', 'tiktok', 'x', 'facebook'];
-        $statusValidos      = ['rascunho', 'programado', 'publicado'];
+        // 'erro' não é seleccionável no form — só setado pelo cron/sincronizar
+        $statusValidos = ['rascunho', 'programado', 'publicado'];
 
         if (!in_array($plataforma, $plataformasValidas)) $errors[] = 'Plataforma inválida.';
         if (!in_array($status, $statusValidos))           $errors[] = 'Estado inválido.';
@@ -1361,8 +1365,7 @@ class PainelController {
         }
 
         if ($errors) {
-            // re-renderiza com os erros
-            $post = $id ? ($db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1")->execute([$id]) ? null : null) : null;
+            $post = null;
             if ($id) {
                 $st = $db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
                 $st->execute([$id]);
@@ -1372,23 +1375,70 @@ class PainelController {
             return;
         }
 
+        // Buffer: cancela agendamento anterior se mudou plataforma/data/legenda/imagem
+        $bufferPostId = null;
         if ($id) {
-            // edição — só actualiza imagem se foi enviada nova
+            $stOld = $db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
+            $stOld->execute([$id]);
+            $old = $stOld->fetch() ?: [];
+            $bufferPostId = $old['buffer_post_id'] ?? null;
+
+            $mudou = $bufferPostId && $old['status'] === 'programado' && (
+                $old['plataforma']      !== $plataforma ||
+                $old['legenda']         !== $legenda    ||
+                $old['data_publicacao'] !== $dataPublicacao ||
+                $imagem !== null
+            );
+            if ($mudou) {
+                require_once BASE_PATH . '/includes/buffer.php';
+                $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+                if ($apiKey) bufferDeletePost($bufferPostId, $apiKey);
+                $bufferPostId = null;
+            }
+        }
+
+        // Envia ao Buffer se for programado e ainda não tiver buffer_post_id
+        if ($status === 'programado' && !$bufferPostId) {
+            require_once BASE_PATH . '/includes/buffer.php';
+            $configs = $db->query(
+                "SELECT chave, valor FROM configuracoes WHERE chave LIKE 'buffer_%'"
+            )->fetchAll(PDO::FETCH_KEY_PAIR);
+
+            $apiKey    = $configs['buffer_api_key'] ?? '';
+            $channelId = $configs['buffer_channel_' . $plataforma] ?? '';
+
+            if ($apiKey && $channelId) {
+                $imagemExistente = $imagem;
+                if (!$imagemExistente && $id) {
+                    $stImg = $db->prepare("SELECT imagem FROM social_posts WHERE id=? LIMIT 1");
+                    $stImg->execute([$id]);
+                    $imagemExistente = $stImg->fetchColumn() ?: null;
+                }
+                $imageUrl = $imagemExistente ? BASE_URL . '/uploads/' . $imagemExistente : null;
+
+                $bufferPostId = bufferCreatePost($channelId, $legenda, $dataPublicacao, $apiKey, $imageUrl);
+            }
+        }
+
+        if ($id) {
             $imgSql   = $imagem ? ', imagem=?' : '';
             $imgParam = $imagem ? [$imagem] : [];
-            $params   = array_merge([$plataforma, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null], $imgParam, [$id]);
+            $params   = array_merge(
+                [$plataforma, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null, $bufferPostId],
+                $imgParam, [$id]
+            );
             $db->prepare(
-                "UPDATE social_posts SET plataforma=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?$imgSql WHERE id=?"
+                "UPDATE social_posts SET plataforma=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?,buffer_post_id=?$imgSql WHERE id=?"
             )->execute($params);
             auditLog('social_editar', 'social_posts', $id);
         } else {
             $db->prepare(
-                "INSERT INTO social_posts (plataforma,status,titulo,legenda,url_post,data_publicacao,imagem,user_id)
-                 VALUES (?,?,?,?,?,?,?,?)"
+                "INSERT INTO social_posts (plataforma,status,titulo,legenda,url_post,data_publicacao,imagem,user_id,buffer_post_id)
+                 VALUES (?,?,?,?,?,?,?,?,?)"
             )->execute([
                 $plataforma, $status, $titulo, $legenda,
                 $urlPost ?: null, $dataPublicacao ?: null,
-                $imagem, currentUserId(),
+                $imagem, currentUserId(), $bufferPostId,
             ]);
             auditLog('social_criar', 'social_posts', (int)$db->lastInsertId());
         }
@@ -1396,14 +1446,51 @@ class PainelController {
         redirect(BASE_URL . '/painel/social?saved=1');
     }
 
-    // elimina um post social
+    // sincroniza o status de um post com o Buffer (botão manual)
+    public function sincronizarSocial(int $id): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db   = $this->db();
+        $stmt = $db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
+        $stmt->execute([$id]);
+        $post = $stmt->fetch();
+
+        if (!$post || empty($post['buffer_post_id'])) {
+            redirect(BASE_URL . '/painel/social');
+            return;
+        }
+
+        require_once BASE_PATH . '/includes/buffer.php';
+        $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+
+        if ($apiKey) {
+            $bufferStatus = bufferGetPostStatus($post['buffer_post_id'], $apiKey);
+            if ($bufferStatus) {
+                $newStatus = bufferStatusToHexcore($bufferStatus);
+                $db->prepare("UPDATE social_posts SET status=? WHERE id=?")->execute([$newStatus, $id]);
+                auditLog('social_sincronizar', 'social_posts', $id);
+            }
+        }
+
+        redirect(BASE_URL . '/painel/social');
+    }
+
+    // elimina um post social (e cancela no Buffer se ainda estiver programado)
     public function eliminarSocial(int $id): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        $db = $this->db();
+        $db   = $this->db();
+        $stmt = $db->prepare("SELECT buffer_post_id, status FROM social_posts WHERE id=? LIMIT 1");
+        $stmt->execute([$id]);
+        $post = $stmt->fetch();
+
+        if ($post && $post['buffer_post_id'] && $post['status'] === 'programado') {
+            require_once BASE_PATH . '/includes/buffer.php';
+            $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+            if ($apiKey) bufferDeletePost($post['buffer_post_id'], $apiKey);
+        }
 
         $db->prepare("DELETE FROM social_posts WHERE id=?")->execute([$id]);
-
         auditLog('social_eliminar', 'social_posts', $id);
         redirect(BASE_URL . '/painel/social');
     }

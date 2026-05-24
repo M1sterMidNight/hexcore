@@ -79,6 +79,7 @@ $pageTitle = 'Social Media';
         $sc = match($r['status']) {
             'publicado'  => 'hx-badge-success',
             'programado' => 'hx-badge-warning',
+            'erro'       => 'hx-badge-danger',
             default      => 'hx-badge-muted',
         };
         ?>
@@ -109,7 +110,14 @@ $pageTitle = 'Social Media';
                  class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;" title="Editar">
                 <i class="bi bi-pencil"></i>
               </a>
-              <!-- eliminar com confirmação -->
+              <?php if (!empty($r['buffer_post_id']) && in_array($r['status'], ['programado', 'erro'])): ?>
+              <form method="POST" action="<?= BASE_URL ?>/painel/social/<?= $r['id'] ?>/sincronizar">
+                <?= csrfInput() ?>
+                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;" title="Sincronizar estado com Buffer">
+                  <i class="bi bi-arrow-repeat"></i>
+                </button>
+              </form>
+              <?php endif; ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/social/<?= $r['id'] ?>/eliminar"
                     onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($r['titulo'])) ?>')">
                 <?= csrfInput() ?>

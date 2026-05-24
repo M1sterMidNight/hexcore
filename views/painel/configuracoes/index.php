@@ -188,6 +188,56 @@ $slogans = [
         </div>
       </div>
 
+      <!-- Buffer API -->
+      <div class="pnl-card p-4 mt-4">
+        <div class="d-flex align-items-center gap-2 mb-1" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+          <i class="bi bi-calendar-check" style="color:var(--accent);font-size:1.15rem;"></i>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Buffer — Agendamento de Posts</h6>
+        </div>
+        <p style="font-size:.78rem;color:var(--text-muted);margin:.75rem 0 1rem;">
+          Liga o painel ao <strong>Buffer</strong> para agendar publicações directamente. Cria uma conta em
+          <strong>buffer.com</strong>, gera uma chave API em <em>Configurações → API</em> e copia os IDs dos canais de cada plataforma.
+        </p>
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="hx-form-group">
+              <label class="hx-label" style="display:flex;align-items:center;gap:.4rem;">
+                Chave API (Personal Access Token)
+                <span title="Gerada em buffer.com → Settings → API. Nunca partilhar — dá acesso total à conta Buffer." style="cursor:help;color:var(--text-muted);"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
+              </label>
+              <input type="password" name="buffer_api_key" class="hx-input"
+                     value="<?= htmlspecialchars($configs['buffer_api_key'] ?? '') ?>"
+                     placeholder="buf_api_...">
+              <p style="font-size:.73rem;color:var(--text-muted);margin-top:.3rem;">Mantida encriptada na base de dados — nunca incluída no código.</p>
+            </div>
+          </div>
+          <?php
+          $bufferPlataformas = [
+              'buffer_channel_instagram' => ['Instagram', 'bi-instagram',  '#E1306C'],
+              'buffer_channel_facebook'  => ['Facebook',  'bi-facebook',   '#1877F2'],
+              'buffer_channel_tiktok'    => ['TikTok',    'bi-tiktok',      'var(--text)'],
+              'buffer_channel_x'         => ['X/Twitter', 'bi-twitter-x',   'var(--text)'],
+          ];
+          foreach ($bufferPlataformas as $chave => [$nome, $icon, $cor]):
+          ?>
+          <div class="col-12 col-md-6">
+            <div class="hx-form-group">
+              <label class="hx-label">
+                <i class="bi <?= $icon ?>" style="color:<?= $cor ?>;"></i> <?= $nome ?> — Channel ID
+              </label>
+              <input type="text" name="<?= $chave ?>" class="hx-input"
+                     value="<?= htmlspecialchars($configs[$chave] ?? '') ?>"
+                     placeholder="Encontrado no URL do canal em buffer.com">
+            </div>
+          </div>
+          <?php endforeach; ?>
+        </div>
+        <div style="margin-top:.9rem;padding:.6rem .9rem;background:rgba(0,229,255,.06);border-radius:8px;border:1px solid rgba(0,229,255,.15);font-size:.78rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle" style="color:var(--accent);margin-right:.3rem;"></i>
+          O Channel ID encontra-se no URL ao aceder a cada canal em <strong>buffer.com/channels</strong>. Formato: <code style="font-size:.75rem;">64abc123...</code>
+        </div>
+      </div>
+
     </div>
 
     <!-- ── coluna lateral ───────────────────────────────────── -->

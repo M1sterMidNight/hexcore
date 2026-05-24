@@ -57,13 +57,22 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
             <label class="hx-label">Estado *</label>
+            <?php
+            $selSt = fv('status', $post ?? null, 'rascunho');
+            if ($selSt === 'erro'):
+            ?>
+            <div class="mb-1 d-flex align-items-center gap-2 px-2 py-1 rounded"
+                 style="background:rgba(220,53,69,.1);border:1px solid var(--danger);font-size:.8rem;color:var(--danger);">
+              <i class="bi bi-exclamation-triangle-fill"></i> Erro ao publicar no Buffer — escolhe um novo estado abaixo.
+            </div>
+            <?php endif; ?>
             <select name="status" class="hx-input" required style="height:40px;">
               <?php
               $estados = ['rascunho' => 'Rascunho', 'programado' => 'Programado', 'publicado' => 'Publicado'];
-              $selSt = fv('status', $post ?? null, 'rascunho');
+              $defaultSt = $selSt === 'erro' ? 'rascunho' : $selSt;
               foreach ($estados as $val => $label):
               ?>
-              <option value="<?= $val ?>" <?= $selSt === $val ? 'selected' : '' ?>><?= $label ?></option>
+              <option value="<?= $val ?>" <?= $defaultSt === $val ? 'selected' : '' ?>><?= $label ?></option>
               <?php endforeach; ?>
             </select>
           </div>
