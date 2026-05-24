@@ -34,11 +34,18 @@
       <button class="pnl-sidebar-close d-lg-none" id="sidebarClose"><i class="bi bi-x-lg"></i></button>
     </div>
 
-    <!-- avatar com iniciais do nome + role -->
+    <!-- avatar com foto ou iniciais do nome + role -->
     <div class="pnl-user-info">
-      <div class="pnl-avatar"><?= strtoupper(substr(currentUser()['nome'],0,2)) ?></div>
+      <?php $pnlUser = currentUser(); ?>
+      <?php if (!empty($pnlUser['imagem'])): ?>
+        <img src="<?= BASE_URL . '/uploads/' . htmlspecialchars($pnlUser['imagem']) ?>"
+             class="pnl-avatar" alt="<?= htmlspecialchars($pnlUser['nome']) ?>"
+             style="object-fit:cover;">
+      <?php else: ?>
+        <div class="pnl-avatar"><?= strtoupper(substr($pnlUser['nome'], 0, 2)) ?></div>
+      <?php endif; ?>
       <div>
-        <p class="pnl-user-name"><?= htmlspecialchars(currentUser()['nome']) ?></p>
+        <p class="pnl-user-name"><?= htmlspecialchars($pnlUser['nome']) ?></p>
         <p class="pnl-user-role"><?= ucfirst(currentRole()) ?></p>
       </div>
     </div>
@@ -59,7 +66,7 @@
       <?php endif; ?>
 
       <!-- Armazém — stock, produtos e restock -->
-      <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE)): ?>
+      <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Armazém</p>
       <a href="<?= BASE_URL ?>/painel/stock" class="pnl-nav-item <?= str_contains($cur,'/painel/stock') ? 'active' : '' ?>">
         <i class="bi bi-boxes"></i> Stock
