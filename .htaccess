@@ -1,6 +1,14 @@
 Options -Indexes
 RewriteEngine On
 
+# Bloquear acesso directo a pastas sensíveis
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^sql/ - [F,L]
+RewriteRule ^config/ - [F,L]
+RewriteRule ^controllers/ - [F,L]
+RewriteRule ^models/ - [F,L]
+RewriteRule ^views/ - [F,L]
+
 # Serve assets directamente
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
