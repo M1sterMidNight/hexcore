@@ -22,7 +22,7 @@ function initCharCounters() {
 
     field.addEventListener('input', update);
     field.addEventListener('focus', () => { counter.style.display = 'block'; update(); });
-    field.addEventListener('blur',  () => { if (!field.value.length) counter.style.display = 'none'; });
+    field.addEventListener('blur',  () => { counter.style.display = 'none'; });
   });
 }
 

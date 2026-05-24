@@ -6,6 +6,20 @@
 // ============================================================
 $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
 
+<link rel="stylesheet" href="https://cdn.quilljs.com/1.3.7/quill.snow.css">
+<style>
+.ql-toolbar.ql-snow   { border-color:var(--border); border-radius:6px 6px 0 0; background:var(--surface); }
+.ql-container.ql-snow { border-color:var(--border); border-radius:0 0 6px 6px; background:var(--surface2); }
+.ql-editor             { min-height:300px; color:var(--text); font-size:.9rem; line-height:1.65; }
+.ql-stroke             { stroke:var(--text-muted) !important; }
+.ql-fill               { fill:var(--text-muted) !important; }
+.ql-picker-label, .ql-picker-item { color:var(--text-muted) !important; }
+.ql-picker-options     { background:var(--surface) !important; border-color:var(--border) !important; }
+button.ql-active .ql-stroke, button:hover .ql-stroke { stroke:var(--accent) !important; }
+button.ql-active .ql-fill,   button:hover .ql-fill   { fill:var(--accent) !important; }
+button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !important; }
+</style>
+
 <div class="d-flex align-items-center gap-3 mb-4">
   <a href="<?= BASE_URL ?>/painel/blog" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;"><i class="bi bi-arrow-left"></i></a>
   <h1 class="pnl-page-title"><?= $post ? 'Editar Post' : 'Novo Post' ?></h1>
@@ -37,10 +51,9 @@ $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
           <textarea id="resumo" name="resumo" class="hx-input" rows="2" maxlength="500" data-counter style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
         </div>
         <div class="hx-form-group">
-          <label class="hx-label" for="blogConteudo">Conteúdo</label>
-          <!-- o conteúdo suporta HTML livre; é sanitizado pelo controller antes de guardar na DB -->
-          <textarea id="blogConteudo" name="conteudo" class="hx-input" rows="16" maxlength="50000" data-counter style="resize:vertical;font-family:monospace;font-size:.85rem;"><?= htmlspecialchars($post['conteudo'] ?? '') ?></textarea>
-          <small class="text-muted">HTML é suportado. Use &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;img&gt;, etc.</small>
+          <label class="hx-label">Conteúdo</label>
+          <div id="quill-editor"></div>
+          <input type="hidden" id="blogConteudo" name="conteudo" value="<?= htmlspecialchars($post['conteudo'] ?? '') ?>">
         </div>
       </div>
     </div>
@@ -79,9 +92,10 @@ $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
   </div>
 </form>
 
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+
 <?php $extraJs[] = "
-// ao escrever o título, gera o slug automaticamente (minúsculas, sem acentos, hífens)
-// se o utilizador editar o slug manualmente (dataset.manual='1'), pára de o sobrescrever
+// slug auto-gerado a partir do título; pára se o utilizador editar manualmente
 document.getElementById('blogTitulo').addEventListener('input', function(){
   const slug = document.getElementById('blogSlug');
   if (!slug.dataset.manual) {
@@ -90,5 +104,24 @@ document.getElementById('blogTitulo').addEventListener('input', function(){
 });
 document.getElementById('blogSlug').addEventListener('input', function(){
   this.dataset.manual = '1';
+});
+
+// editor WYSIWYG Quill — substitui o textarea de HTML raw
+var quill = new Quill('#quill-editor', {
+  theme: 'snow',
+  modules: {
+    toolbar: [
+      [{ header: [2, 3, false] }],
+      ['bold', 'italic', 'underline'],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      ['blockquote', 'link'],
+      ['clean']
+    ]
+  }
+});
+var _initial = document.getElementById('blogConteudo').value;
+if (_initial) quill.clipboard.dangerouslyPasteHTML(_initial);
+document.querySelector('form').addEventListener('submit', function() {
+  document.getElementById('blogConteudo').value = quill.root.innerHTML;
 });
 "; ?>
