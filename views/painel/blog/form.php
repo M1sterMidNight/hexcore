@@ -93,6 +93,27 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
 </form>
 
 <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script>
+(function () {
+  var quill = new Quill('#quill-editor', {
+    theme: 'snow',
+    modules: {
+      toolbar: [
+        [{ header: [2, 3, false] }],
+        ['bold', 'italic', 'underline'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        ['blockquote', 'link'],
+        ['clean']
+      ]
+    }
+  });
+  var initial = document.getElementById('blogConteudo').value;
+  if (initial) quill.clipboard.dangerouslyPasteHTML(initial);
+  document.getElementById('blogConteudo').closest('form').addEventListener('submit', function () {
+    document.getElementById('blogConteudo').value = quill.root.innerHTML;
+  });
+})();
+</script>
 
 <?php $extraJs[] = "
 // slug auto-gerado a partir do título; pára se o utilizador editar manualmente
@@ -104,24 +125,5 @@ document.getElementById('blogTitulo').addEventListener('input', function(){
 });
 document.getElementById('blogSlug').addEventListener('input', function(){
   this.dataset.manual = '1';
-});
-
-// editor WYSIWYG Quill — substitui o textarea de HTML raw
-var quill = new Quill('#quill-editor', {
-  theme: 'snow',
-  modules: {
-    toolbar: [
-      [{ header: [2, 3, false] }],
-      ['bold', 'italic', 'underline'],
-      [{ list: 'ordered' }, { list: 'bullet' }],
-      ['blockquote', 'link'],
-      ['clean']
-    ]
-  }
-});
-var _initial = document.getElementById('blogConteudo').value;
-if (_initial) quill.clipboard.dangerouslyPasteHTML(_initial);
-document.querySelector('form').addEventListener('submit', function() {
-  document.getElementById('blogConteudo').value = quill.root.innerHTML;
 });
 "; ?>
