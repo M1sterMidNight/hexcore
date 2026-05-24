@@ -57,7 +57,7 @@ $slogans = [
             <div class="hx-form-group">
               <label class="hx-label" style="display:flex;align-items:center;gap:.4rem;">
                 Email de contacto
-                <span title="Aparece na página de Contactos e é usado para receber mensagens do formulário de contacto." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+                <span title="Aparece na página de Contactos e é usado para receber mensagens do formulário de contacto." style="cursor:help;color:var(--text-muted);font-size:.78rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
               </label>
               <input type="email" name="email_contacto" class="hx-input"
                      value="<?= htmlspecialchars($configs['email_contacto'] ?? '') ?>"
@@ -68,7 +68,7 @@ $slogans = [
             <div class="hx-form-group">
               <label class="hx-label" style="display:flex;align-items:center;gap:.4rem;">
                 Descrição / slogan
-                <span title="Aparece no rodapé e nas meta-tags do site para SEO." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+                <span title="Aparece no rodapé e nas meta-tags do site para SEO." style="cursor:help;color:var(--text-muted);font-size:.78rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
               </label>
               <input type="text" name="site_descricao" class="hx-input"
                      value="<?= htmlspecialchars($configs['site_descricao'] ?? '') ?>"
@@ -109,7 +109,7 @@ $slogans = [
         <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
           <i class="bi bi-truck" style="color:var(--accent);font-size:1.15rem;"></i>
           <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Envios e Portes</h6>
-          <span title="Estes valores são usados diretamente no checkout para calcular os portes de cada encomenda. Qualquer alteração entra em vigor imediatamente." style="cursor:help;color:var(--text-muted);font-size:.85rem;margin-left:.2rem;">&#9432;</span>
+          <span title="Estes valores são usados diretamente no checkout para calcular os portes de cada encomenda. Qualquer alteração entra em vigor imediatamente." style="cursor:help;color:var(--text-muted);font-size:.85rem;margin-left:.2rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
         </div>
         <div class="row g-3">
           <div class="col-12 col-md-6">
@@ -207,7 +207,7 @@ $slogans = [
               <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-cone-striped" style="color:var(--danger);font-size:1rem;"></i>
                 <span style="font-size:.9rem;font-weight:600;">Modo manutenção</span>
-                <span title="Quando ativo, o site público mostra uma página de 'Em manutenção' para todos os visitantes. Os utilizadores do painel continuam a ter acesso normal." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+                <span title="Quando ativo, o site público mostra uma página de 'Em manutenção' para todos os visitantes. Os utilizadores do painel continuam a ter acesso normal." style="cursor:help;color:var(--text-muted);font-size:.78rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
               </div>
               <div class="form-check form-switch mb-0">
                 <input type="hidden" name="modo_manutencao" value="0">
@@ -227,7 +227,7 @@ $slogans = [
               <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-person-plus" style="color:var(--success);font-size:1rem;"></i>
                 <span style="font-size:.9rem;font-weight:600;">Registos abertos</span>
-                <span title="Quando desativado, nenhum novo utilizador consegue criar conta no site. Útil para controlar o acesso durante fases de teste." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+                <span title="Quando desativado, nenhum novo utilizador consegue criar conta no site. Útil para controlar o acesso durante fases de teste." style="cursor:help;color:var(--text-muted);font-size:.78rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
               </div>
               <div class="form-check form-switch mb-0">
                 <input type="hidden" name="registos_abertos" value="0">

@@ -32,7 +32,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               <div class="hx-form-group">
                 <label class="hx-label" for="nome_publico">
                   Nome público
-                  <span title="Este é o nome que aparece publicamente nas tuas avaliações de produtos. Se deixares em branco, usamos o teu primeiro nome." style="cursor:help;color:var(--text-muted);font-size:.8rem;margin-left:.3rem;">&#9432;</span>
+                  <span title="Este é o nome que aparece publicamente nas tuas avaliações de produtos. Se deixares em branco, usamos o teu primeiro nome." style="cursor:help;color:var(--text-muted);font-size:.8rem;margin-left:.3rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
                 </label>
                 <input type="text" id="nome_publico" name="nome_publico" class="hx-input" maxlength="50" data-counter autocomplete="off" placeholder="Ex: João S." value="<?= htmlspecialchars($userData['nome_publico'] ?? '') ?>">
               </div>
