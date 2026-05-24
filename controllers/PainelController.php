@@ -601,6 +601,7 @@ class PainelController {
         $post = $st->fetch();
         if (!$post) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
         $categorias = $db->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
+        $errors = [];
         $this->render('blog/form', compact('post', 'categorias', 'errors'));
     }
 
@@ -916,6 +917,7 @@ class PainelController {
         $user = $st->fetch();
         if (!$user) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
         $departamentos = $db->query("SELECT * FROM departamentos ORDER BY nome")->fetchAll();
+        $errors = [];
         $this->render('utilizadores/editar', compact('user', 'departamentos', 'errors'));
     }
 
