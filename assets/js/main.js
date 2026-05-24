@@ -180,6 +180,7 @@ document.addEventListener('click', e => {
 // product card image hover cycling
 (function initCardHover() {
   document.addEventListener('mouseenter', e => {
+    if (!(e.target instanceof Element)) return;
     const card = e.target.closest('.product-card[data-images]');
     if (!card || card._hoverTimer) return;
     const imgs = JSON.parse(card.dataset.images || '[]');
@@ -194,6 +195,7 @@ document.addEventListener('click', e => {
   }, true);
 
   document.addEventListener('mouseleave', e => {
+    if (!(e.target instanceof Element)) return;
     const card = e.target.closest('.product-card[data-images]');
     if (!card || !card._hoverTimer) return;
     if (card.contains(e.relatedTarget)) return;
