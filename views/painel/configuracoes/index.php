@@ -225,7 +225,7 @@ $slogans = [
               <label class="hx-label">
                 <i class="bi <?= $icon ?>" style="color:<?= $cor ?>;"></i> <?= $nome ?> — Channel ID
               </label>
-              <input type="text" name="<?= $chave ?>" class="hx-input"
+              <input type="password" name="<?= $chave ?>" class="hx-input"
                      value="<?= htmlspecialchars($configs[$chave] ?? '') ?>"
                      placeholder="Encontrado no URL do canal em buffer.com">
             </div>
