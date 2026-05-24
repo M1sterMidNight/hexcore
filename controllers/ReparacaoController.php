@@ -69,12 +69,13 @@ class ReparacaoController {
             return;
         }
 
-        $db     = getDB();
-        $userId = isLoggedIn() ? currentUserId() : null;
+        $db            = getDB();
+        $userId        = isLoggedIn() ? currentUserId() : null;
+        $metodoEntrega = in_array($_POST['metodo_entrega'] ?? '', ['presencial','correio']) ? $_POST['metodo_entrega'] : 'presencial';
 
         $clienteId = $userId ?: 0;
-        $db->prepare("INSERT INTO reparacoes (cliente_id, tipo_dispositivo, marca, modelo, problema_descrito) VALUES (?,?,?,?,?)")
-           ->execute([$clienteId, $tipo, $marca, $modelo, $problema]);
+        $db->prepare("INSERT INTO reparacoes (cliente_id, tipo_dispositivo, marca, modelo, problema_descrito, metodo_entrega, status) VALUES (?,?,?,?,?,?,'aguarda_equipamento')")
+           ->execute([$clienteId, $tipo, $marca, $modelo, $problema, $metodoEntrega]);
 
         $newId = (int)$db->lastInsertId();
         auditLog('reparacao_nova', 'reparacoes', $newId);

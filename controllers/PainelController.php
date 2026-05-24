@@ -459,8 +459,8 @@ class PainelController {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db          = $this->db();
-        $statusRep   = ['pendente','em_analise','aguarda_pecas','em_reparacao','pronto','entregue','cancelado','sem_reparacao'];
-        $status      = in_array($_POST['status'] ?? '', $statusRep, true) ? $_POST['status'] : 'em_analise';
+        $statusRep   = ['aguarda_equipamento','recebido','em_diagnostico','aguarda_aprovacao','em_reparacao','aguarda_pecas','concluido','entregue','cancelado'];
+        $status      = in_array($_POST['status'] ?? '', $statusRep, true) ? $_POST['status'] : 'recebido';
         $diagnostico = trim($_POST['diagnostico']    ?? '');
         $orcamento   = $_POST['orcamento'] ? (float)str_replace(',', '.', $_POST['orcamento']) : null;
         $tracking    = trim($_POST['tracking_devolucao'] ?? '');

@@ -67,7 +67,7 @@
         <h6>Newsletter</h6>
         <p class="text-muted" style="font-size:.82rem;">Ofertas exclusivas no teu email.</p>
         <form id="newsletter-form" class="d-flex gap-2 mt-2">
-          <input type="email" name="email" class="hx-input" placeholder="email@..." style="height:36px;font-size:.82rem;" required>
+          <input type="email" name="email" class="hx-input" placeholder="email@..." style="height:36px;font-size:.82rem;" autocomplete="email" required>
           <button type="submit" class="btn-hex btn-hex-primary" style="height:36px;padding:0 .9rem;white-space:nowrap;">
             <i class="bi bi-send"></i>
           </button>

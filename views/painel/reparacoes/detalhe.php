@@ -32,28 +32,38 @@ $pageTitle = 'Reparação #'.$reparacao['id']; ?>
         <?= csrfInput() ?>
         <div class="row g-2">
           <div class="col-12 col-md-4">
-            <label class="hx-label">Estado</label>
+            <label class="hx-label" for="status">Estado</label>
             <!-- estado actual já pré-seleccionado -->
-            <select name="status" class="hx-input">
-              <?php foreach (['recebido','analise','orcamento','aprovado','reparacao','pronto','entregue','cancelado'] as $s): ?>
-              <option value="<?=$s?>" <?=$reparacao['status']===$s?'selected':''?>><?= ucfirst($s) ?></option>
+            <select id="status" name="status" class="hx-input">
+              <?php foreach ([
+                'aguarda_equipamento' => 'A aguardar equipamento',
+                'recebido'            => 'Recebido',
+                'em_diagnostico'      => 'Em diagnóstico',
+                'aguarda_aprovacao'   => 'Aguarda aprovação',
+                'em_reparacao'        => 'Em reparação',
+                'aguarda_pecas'       => 'Aguarda peças',
+                'concluido'           => 'Concluído',
+                'entregue'            => 'Entregue',
+                'cancelado'           => 'Cancelado',
+              ] as $val => $label): ?>
+              <option value="<?= $val ?>" <?= $reparacao['status'] === $val ? 'selected' : '' ?>><?= $label ?></option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="col-12 col-md-4">
-            <label class="hx-label">Orçamento (€)</label>
+            <label class="hx-label" for="orcamento">Orçamento (€)</label>
             <!-- o orçamento é definido aqui pelo técnico; o cliente vê-o na sua conta/reparacao_detalhe.php -->
-            <input type="number" name="orcamento" class="hx-input" step="0.01" min="0" value="<?= htmlspecialchars($reparacao['orcamento'] ?? '') ?>">
+            <input type="number" id="orcamento" name="orcamento" class="hx-input" step="0.01" min="0" autocomplete="off" value="<?= htmlspecialchars($reparacao['orcamento'] ?? '') ?>">
           </div>
           <div class="col-12 col-md-4">
-            <label class="hx-label">Tracking devolução</label>
+            <label class="hx-label" for="tracking_devolucao">Tracking devolução</label>
             <!-- código de rastreamento da transportadora ao devolver o dispositivo reparado -->
-            <input type="text" name="tracking_devolucao" class="hx-input" maxlength="100" value="<?= htmlspecialchars($reparacao['tracking_devolucao'] ?? '') ?>">
+            <input type="text" id="tracking_devolucao" name="tracking_devolucao" class="hx-input" maxlength="100" autocomplete="off" value="<?= htmlspecialchars($reparacao['tracking_devolucao'] ?? '') ?>">
           </div>
           <div class="col-12">
-            <label class="hx-label">Diagnóstico técnico</label>
+            <label class="hx-label" for="diagnostico">Diagnóstico técnico</label>
             <!-- texto interno do técnico — visível ao cliente na sua conta -->
-            <textarea name="diagnostico" class="hx-input" rows="4" maxlength="2000" data-counter style="resize:vertical;"><?= htmlspecialchars($reparacao['diagnostico'] ?? '') ?></textarea>
+            <textarea id="diagnostico" name="diagnostico" class="hx-input" rows="4" maxlength="2000" data-counter style="resize:vertical;"><?= htmlspecialchars($reparacao['diagnostico'] ?? '') ?></textarea>
           </div>
           <div class="col-12">
             <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-floppy"></i> Guardar</button>

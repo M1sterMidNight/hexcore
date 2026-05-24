@@ -82,16 +82,16 @@ $pageTitle = 'Stock'; ?>
       <!-- campo hidden preenchido pelo JS com o data-id do botão clicado -->
       <input type="hidden" name="produto_id" id="stockProdId">
       <div class="hx-form-group mb-3">
-        <label class="hx-label">Tipo</label>
+        <label class="hx-label" for="stock-tipo">Tipo</label>
         <!-- "add" soma ao stock actual; "set" substitui o valor completamente -->
-        <select name="tipo" class="hx-input">
+        <select id="stock-tipo" name="tipo" class="hx-input">
           <option value="add">Adicionar ao stock</option>
           <option value="set">Definir stock exacto</option>
         </select>
       </div>
       <div class="hx-form-group mb-3">
-        <label class="hx-label">Quantidade</label>
-        <input type="number" name="quantidade" class="hx-input" min="0" value="1" required>
+        <label class="hx-label" for="stock-quantidade">Quantidade</label>
+        <input type="number" id="stock-quantidade" name="quantidade" class="hx-input" min="0" value="1" autocomplete="off" required>
       </div>
       <button type="submit" class="btn-hex btn-hex-primary w-100">Guardar</button>
     </form>

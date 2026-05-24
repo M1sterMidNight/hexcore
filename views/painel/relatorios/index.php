@@ -14,12 +14,12 @@ $pageTitle = 'Relatórios'; ?>
 <div class="pnl-card mb-4">
   <form method="GET" class="d-flex flex-wrap gap-2 p-3 align-items-end">
     <div>
-      <label class="hx-label">De</label>
-      <input type="date" name="de" class="hx-input" value="<?= htmlspecialchars($de) ?>">
+      <label class="hx-label" for="rel-de">De</label>
+      <input type="date" id="rel-de" name="de" class="hx-input" value="<?= htmlspecialchars($de) ?>">
     </div>
     <div>
-      <label class="hx-label">Até</label>
-      <input type="date" name="ate" class="hx-input" value="<?= htmlspecialchars($ate) ?>">
+      <label class="hx-label" for="rel-ate">Até</label>
+      <input type="date" id="rel-ate" name="ate" class="hx-input" value="<?= htmlspecialchars($ate) ?>">
     </div>
     <button type="submit" class="btn-hex btn-hex-primary" style="padding:.4rem 1rem;">Aplicar</button>
   </form>

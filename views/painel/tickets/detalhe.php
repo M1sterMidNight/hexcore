@@ -37,17 +37,17 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
         <?= csrfInput() ?>
         <div class="row g-2">
           <div class="col-12 col-md-4">
-            <label class="hx-label">Estado</label>
-            <select name="status" class="hx-input">
+            <label class="hx-label" for="ticket-status">Estado</label>
+            <select id="ticket-status" name="status" class="hx-input">
               <?php foreach (['aberto','em_analise','resolvido','fechado'] as $s): ?>
               <option value="<?=$s?>" <?=$ticket['status']===$s?'selected':''?>><?= str_replace('_',' ',ucfirst($s)) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="col-12">
-            <label class="hx-label">Resposta</label>
+            <label class="hx-label" for="resposta">Resposta</label>
             <!-- pré-preenchida com a resposta anterior se já existir — permite editar sem perder o texto -->
-            <textarea name="resposta" class="hx-input" rows="5" style="resize:vertical;"><?= htmlspecialchars($ticket['resposta'] ?? '') ?></textarea>
+            <textarea id="resposta" name="resposta" class="hx-input" rows="5" style="resize:vertical;"><?= htmlspecialchars($ticket['resposta'] ?? '') ?></textarea>
           </div>
           <div class="col-12">
             <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Enviar resposta</button>

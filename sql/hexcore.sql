@@ -290,7 +290,7 @@ CREATE TABLE `reparacoes` (
   `morada_devolucao` varchar(255) DEFAULT NULL,
   `tracking_envio` varchar(100) DEFAULT NULL,
   `tracking_devolucao` varchar(100) DEFAULT NULL,
-  `status` enum('recebido','em_diagnostico','aguarda_aprovacao','em_reparacao','aguarda_pecas','concluido','entregue','cancelado') NOT NULL DEFAULT 'recebido',
+  `status` enum('aguarda_equipamento','recebido','em_diagnostico','aguarda_aprovacao','em_reparacao','aguarda_pecas','concluido','entregue','cancelado') NOT NULL DEFAULT 'aguarda_equipamento',
   `data_entrada` timestamp NOT NULL DEFAULT current_timestamp(),
   `data_estimada` date DEFAULT NULL,
   `data_conclusao` timestamp NULL DEFAULT NULL,

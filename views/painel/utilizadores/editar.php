@@ -25,20 +25,20 @@ $pageTitle = 'Editar Utilizador'; ?>
         <div class="row g-3">
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Nome *</label>
-              <input type="text" name="nome" class="hx-input" value="<?= htmlspecialchars($user['nome']) ?>" required>
+              <label class="hx-label" for="nome">Nome *</label>
+              <input type="text" id="nome" name="nome" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($user['nome']) ?>" required>
             </div>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Email *</label>
-              <input type="email" name="email" class="hx-input" value="<?= htmlspecialchars($user['email']) ?>" required>
+              <label class="hx-label" for="email">Email *</label>
+              <input type="email" id="email" name="email" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($user['email']) ?>" required>
             </div>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Role</label>
-              <select name="role" class="hx-input">
+              <label class="hx-label" for="role">Role</label>
+              <select id="role" name="role" class="hx-input">
                 <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_ADMIN] as $r): ?>
                 <option value="<?=$r?>" <?=$user['role']===$r?'selected':''?>><?= ucfirst($r) ?></option>
                 <?php endforeach; ?>
@@ -47,8 +47,8 @@ $pageTitle = 'Editar Utilizador'; ?>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Departamento (trabalhadores)</label>
-              <select name="departamento_id" class="hx-input">
+              <label class="hx-label" for="departamento_id">Departamento (trabalhadores)</label>
+              <select id="departamento_id" name="departamento_id" class="hx-input">
                 <option value="">Nenhum</option>
                 <?php foreach ($departamentos as $d): ?>
                 <option value="<?=$d['id']?>" <?=($user['departamento_id']??'')==$d['id']?'selected':''?>><?= htmlspecialchars($d['nome']) ?></option>

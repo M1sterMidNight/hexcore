@@ -18,8 +18,8 @@ $pageTitle = 'Categorias'; ?>
       <?= csrfInput() ?>
       <div class="row g-3">
         <div class="col-md-5">
-          <label class="hx-label">Título *</label>
-          <input type="text" name="titulo" id="fTitulo" class="hx-input" required placeholder="Ex: Placas Gráficas">
+          <label class="hx-label" for="fTitulo">Título *</label>
+          <input type="text" id="fTitulo" name="titulo" class="hx-input" autocomplete="off" required placeholder="Ex: Placas Gráficas">
         </div>
         <div class="col-md-4">
           <label class="hx-label">Imagem (opcional)</label>

@@ -24,50 +24,50 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="row g-3">
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Nome *</label>
-                <input type="text" name="nome" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['nome']) ?>" required>
+                <label class="hx-label" for="nome">Nome *</label>
+                <input type="text" id="nome" name="nome" class="hx-input" maxlength="100" data-counter autocomplete="name" value="<?= htmlspecialchars($userData['nome']) ?>" required>
               </div>
             </div>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Contacto</label>
-                <input type="tel" name="contacto" class="hx-input" maxlength="20" value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>">
+                <label class="hx-label" for="contacto">Contacto</label>
+                <input type="tel" id="contacto" name="contacto" class="hx-input" maxlength="20" autocomplete="tel" value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>">
               </div>
             </div>
             <div class="col-12">
               <div class="hx-form-group">
-                <label class="hx-label">Morada</label>
-                <input type="text" name="morada" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($userData['morada'] ?? '') ?>">
+                <label class="hx-label" for="morada">Morada</label>
+                <input type="text" id="morada" name="morada" class="hx-input" maxlength="200" data-counter autocomplete="street-address" value="<?= htmlspecialchars($userData['morada'] ?? '') ?>">
               </div>
             </div>
             <div class="col-5">
               <div class="hx-form-group">
-                <label class="hx-label">Código Postal</label>
-                <input type="text" name="codigo_postal" class="hx-input" maxlength="8" value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>" placeholder="0000-000">
+                <label class="hx-label" for="codigo_postal">Código Postal</label>
+                <input type="text" id="codigo_postal" name="codigo_postal" class="hx-input" maxlength="8" autocomplete="postal-code" value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>" placeholder="0000-000">
               </div>
             </div>
             <div class="col-7">
               <div class="hx-form-group">
-                <label class="hx-label">Cidade</label>
-                <input type="text" name="cidade" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>">
+                <label class="hx-label" for="cidade">Cidade</label>
+                <input type="text" id="cidade" name="cidade" class="hx-input" maxlength="100" data-counter autocomplete="address-level2" value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>">
               </div>
             </div>
             <div class="col-6">
               <div class="hx-form-group">
-                <label class="hx-label">País</label>
-                <input type="text" name="pais" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
+                <label class="hx-label" for="pais">País</label>
+                <input type="text" id="pais" name="pais" class="hx-input" maxlength="100" data-counter autocomplete="country-name" value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
               </div>
             </div>
             <div class="col-6">
               <div class="hx-form-group">
-                <label class="hx-label">NIF</label>
-                <input type="text" name="nif" class="hx-input" value="<?= htmlspecialchars($userData['nif'] ?? '') ?>" placeholder="000000000" maxlength="9">
+                <label class="hx-label" for="nif">NIF</label>
+                <input type="text" id="nif" name="nif" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($userData['nif'] ?? '') ?>" placeholder="000000000" maxlength="9">
               </div>
             </div>
             <div class="col-12">
               <div class="hx-form-group">
-                <label class="hx-label">Foto de perfil</label>
-                <input type="file" name="imagem" class="hx-input" accept="image/*" style="padding:.4rem;">
+                <label class="hx-label" for="imagem">Foto de perfil</label>
+                <input type="file" id="imagem" name="imagem" class="hx-input" accept="image/*" style="padding:.4rem;">
               </div>
             </div>
           </div>
@@ -119,26 +119,26 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="row g-3">
               <div class="col-12">
                 <div class="hx-form-group">
-                  <label class="hx-label">Morada *</label>
-                  <input type="text" name="morada" class="hx-input" placeholder="Rua, número, andar..." required>
+                  <label class="hx-label" for="nova-morada">Morada *</label>
+                  <input type="text" id="nova-morada" name="morada" class="hx-input" autocomplete="street-address" placeholder="Rua, número, andar..." required>
                 </div>
               </div>
               <div class="col-4">
                 <div class="hx-form-group">
-                  <label class="hx-label">Cód. Postal</label>
-                  <input type="text" name="codigo_postal" class="hx-input" placeholder="0000-000" maxlength="8">
+                  <label class="hx-label" for="nova-cp">Cód. Postal</label>
+                  <input type="text" id="nova-cp" name="codigo_postal" class="hx-input" autocomplete="postal-code" placeholder="0000-000" maxlength="8">
                 </div>
               </div>
               <div class="col-8">
                 <div class="hx-form-group">
-                  <label class="hx-label">Cidade *</label>
-                  <input type="text" name="cidade" class="hx-input" placeholder="Aveiro" required>
+                  <label class="hx-label" for="nova-cidade">Cidade *</label>
+                  <input type="text" id="nova-cidade" name="cidade" class="hx-input" autocomplete="address-level2" placeholder="Aveiro" required>
                 </div>
               </div>
               <div class="col-12">
                 <div class="hx-form-group">
-                  <label class="hx-label">País</label>
-                  <input type="text" name="pais" class="hx-input" value="Portugal">
+                  <label class="hx-label" for="nova-pais">País</label>
+                  <input type="text" id="nova-pais" name="pais" class="hx-input" autocomplete="country-name" value="Portugal">
                 </div>
               </div>
             </div>
@@ -163,20 +163,20 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="row g-3">
               <div class="col-12 col-md-5">
                 <div class="hx-form-group">
-                  <label class="hx-label">Email atual</label>
-                  <input type="email" class="hx-input" value="<?= htmlspecialchars($userData['email']) ?>" disabled style="opacity:.6;">
+                  <label class="hx-label" for="email-atual">Email atual</label>
+                  <input type="email" id="email-atual" class="hx-input" autocomplete="email" value="<?= htmlspecialchars($userData['email']) ?>" disabled style="opacity:.6;">
                 </div>
               </div>
               <div class="col-12 col-md-7">
                 <div class="hx-form-group">
-                  <label class="hx-label">Novo email</label>
-                  <input type="email" name="novo_email" class="hx-input" placeholder="novo@email.com" required autocomplete="email">
+                  <label class="hx-label" for="novo-email">Novo email</label>
+                  <input type="email" id="novo-email" name="novo_email" class="hx-input" placeholder="novo@email.com" required autocomplete="email">
                 </div>
               </div>
               <div class="col-12 col-md-5">
                 <div class="hx-form-group">
-                  <label class="hx-label">Password atual (confirmação)</label>
-                  <input type="password" name="pass_atual" class="hx-input" required autocomplete="current-password">
+                  <label class="hx-label" for="pass-atual-email">Password atual (confirmação)</label>
+                  <input type="password" id="pass-atual-email" name="pass_atual" class="hx-input" required autocomplete="current-password">
                 </div>
               </div>
             </div>
@@ -194,20 +194,20 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="row g-3">
               <div class="col-12 col-md-4">
                 <div class="hx-form-group">
-                  <label class="hx-label">Password atual</label>
-                  <input type="password" name="pass_atual" class="hx-input" required autocomplete="current-password">
+                  <label class="hx-label" for="pass-atual">Password atual</label>
+                  <input type="password" id="pass-atual" name="pass_atual" class="hx-input" required autocomplete="current-password">
                 </div>
               </div>
               <div class="col-12 col-md-4">
                 <div class="hx-form-group">
-                  <label class="hx-label">Nova password</label>
-                  <input type="password" name="pass_nova" class="hx-input" required autocomplete="new-password" minlength="8">
+                  <label class="hx-label" for="pass-nova">Nova password</label>
+                  <input type="password" id="pass-nova" name="pass_nova" class="hx-input" required autocomplete="new-password" minlength="8">
                 </div>
               </div>
               <div class="col-12 col-md-4">
                 <div class="hx-form-group">
-                  <label class="hx-label">Repetir nova password</label>
-                  <input type="password" name="pass_confirma" class="hx-input" required autocomplete="new-password" minlength="8">
+                  <label class="hx-label" for="pass-confirma">Repetir nova password</label>
+                  <input type="password" id="pass-confirma" name="pass_confirma" class="hx-input" required autocomplete="new-password" minlength="8">
                 </div>
               </div>
             </div>

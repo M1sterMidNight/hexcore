@@ -33,17 +33,17 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <?= csrfInput() ?>
           <div class="d-flex flex-column gap-3">
             <div class="hx-form-group">
-              <label class="hx-label">Nome *</label>
+              <label class="hx-label" for="nome">Nome *</label>
               <!-- pré-preenchido com o nome do utilizador logado se existir -->
-              <input type="text" name="nome" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($_POST['nome'] ?? (currentUser()['nome'] ?? '')) ?>" required>
+              <input type="text" id="nome" name="nome" class="hx-input" maxlength="100" data-counter autocomplete="name" value="<?= htmlspecialchars($_POST['nome'] ?? (currentUser()['nome'] ?? '')) ?>" required>
             </div>
             <div class="hx-form-group">
-              <label class="hx-label">Email *</label>
-              <input type="email" name="email" class="hx-input" value="<?= htmlspecialchars($_POST['email'] ?? (currentUser()['email'] ?? '')) ?>" required>
+              <label class="hx-label" for="email">Email *</label>
+              <input type="email" id="email" name="email" class="hx-input" autocomplete="email" value="<?= htmlspecialchars($_POST['email'] ?? (currentUser()['email'] ?? '')) ?>" required>
             </div>
             <div class="hx-form-group">
-              <label class="hx-label">Assunto *</label>
-              <select name="assunto" class="hx-input" required data-outro="assunto-outro-wrap">
+              <label class="hx-label" for="assunto">Assunto *</label>
+              <select id="assunto" name="assunto" class="hx-input" required data-outro="assunto-outro-wrap">
                 <option value="">Seleccionar...</option>
                 <option value="Encomenda" <?= (($_POST['assunto'] ?? '') === 'Encomenda') ? 'selected' : '' ?>>Encomenda</option>
                 <option value="Reparação" <?= (($_POST['assunto'] ?? '') === 'Reparação') ? 'selected' : '' ?>>Reparação</option>
@@ -59,8 +59,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               </div>
             </div>
             <div class="hx-form-group">
-              <label class="hx-label">Mensagem *</label>
-              <textarea name="mensagem" class="hx-input" rows="6" maxlength="1000" data-counter required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
+              <label class="hx-label" for="mensagem">Mensagem *</label>
+              <textarea id="mensagem" name="mensagem" class="hx-input" rows="6" maxlength="1000" data-counter required style="resize:vertical;"><?= htmlspecialchars($_POST['mensagem'] ?? '') ?></textarea>
             </div>
             <?php if (RECAPTCHA_SITE_KEY): ?>
             <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars(RECAPTCHA_SITE_KEY) ?>" data-theme="dark"></div>

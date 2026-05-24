@@ -18,12 +18,12 @@ $pageTitle = 'Subcategorias'; ?>
       <?= csrfInput() ?>
       <div class="row g-3">
         <div class="col-md-4">
-          <label class="hx-label">Título *</label>
-          <input type="text" name="titulo" id="fTitulo" class="hx-input" required placeholder="Ex: Placas Gráficas">
+          <label class="hx-label" for="fTitulo">Título *</label>
+          <input type="text" id="fTitulo" name="titulo" class="hx-input" autocomplete="off" required placeholder="Ex: Placas Gráficas">
         </div>
         <div class="col-md-3">
-          <label class="hx-label">Categoria pai *</label>
-          <select name="categoria_id" id="fCategoria" class="hx-input" required>
+          <label class="hx-label" for="fCategoria">Categoria pai *</label>
+          <select id="fCategoria" name="categoria_id" class="hx-input" required>
             <option value="">Selecionar...</option>
             <?php foreach ($categorias as $c): ?>
             <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['titulo']) ?></option>
@@ -31,8 +31,8 @@ $pageTitle = 'Subcategorias'; ?>
           </select>
         </div>
         <div class="col-md-2">
-          <label class="hx-label">Ordem</label>
-          <input type="number" name="ordem" id="fOrdem" class="hx-input" value="0" min="0" style="max-width:100px;">
+          <label class="hx-label" for="fOrdem">Ordem</label>
+          <input type="number" id="fOrdem" name="ordem" class="hx-input" value="0" min="0" style="max-width:100px;">
         </div>
         <div class="col-md-3 d-flex align-items-end gap-3">
           <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">

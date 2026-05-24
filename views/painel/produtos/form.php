@@ -29,21 +29,21 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         <div class="row g-3">
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Título *</label>
+              <label class="hx-label" for="titulo">Título *</label>
               <!-- ?? '' para não dar erro quando $produto é null (modo criação) -->
-              <input type="text" name="titulo" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
+              <input type="text" id="titulo" name="titulo" class="hx-input" maxlength="200" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
             </div>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
-              <label class="hx-label">SKU <small class="text-muted" style="font-weight:400;">(deixar vazio = auto)</small></label>
-              <input type="text" name="sku" class="hx-input" maxlength="50" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
+              <label class="hx-label" for="sku">SKU <small class="text-muted" style="font-weight:400;">(deixar vazio = auto)</small></label>
+              <input type="text" id="sku" name="sku" class="hx-input" maxlength="50" autocomplete="off" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
             </div>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
-              <label class="hx-label">Categoria</label>
-              <select name="categoria_id" class="hx-input">
+              <label class="hx-label" for="categoria_id">Categoria</label>
+              <select id="categoria_id" name="categoria_id" class="hx-input">
                 <option value="">Sem categoria</option>
                 <?php foreach ($categorias as $c): ?>
                 <option value="<?=$c['id']?>" <?=($produto['categoria_id']??'')==$c['id']?'selected':''?>><?= htmlspecialchars($c['nome']) ?></option>
@@ -53,26 +53,26 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Descrição</label>
-              <textarea name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
+              <label class="hx-label" for="descricao">Descrição</label>
+              <textarea id="descricao" name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
             </div>
           </div>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
-              <textarea name="conformidades" class="hx-input" rows="3" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
+              <label class="hx-label" for="conformidades">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
+              <textarea id="conformidades" name="conformidades" class="hx-input" rows="3" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
             </div>
           </div>
           <div class="col-md-4">
             <div class="hx-form-group">
-              <label class="hx-label">Marca</label>
-              <input type="text" name="marca" class="hx-input" maxlength="100" data-counter value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
+              <label class="hx-label" for="marca">Marca</label>
+              <input type="text" id="marca" name="marca" class="hx-input" maxlength="100" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
             </div>
           </div>
           <div class="col-md-8">
             <div class="hx-form-group">
-              <label class="hx-label">Mini-specs <small class="text-muted" style="font-weight:400;">separadas por |</small></label>
-              <input type="text" name="especificacoes_mini" class="hx-input" maxlength="300" data-counter value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
+              <label class="hx-label" for="especificacoes_mini">Mini-specs <small class="text-muted" style="font-weight:400;">separadas por |</small></label>
+              <input type="text" id="especificacoes_mini" name="especificacoes_mini" class="hx-input" maxlength="300" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
             </div>
           </div>
         </div>
@@ -83,40 +83,40 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         <div class="row g-3">
           <div class="col-6 col-md-3">
             <div class="hx-form-group">
-              <label class="hx-label">Preço (€) *</label>
-              <input type="number" step="0.01" name="preco" class="hx-input" value="<?= htmlspecialchars($produto['preco'] ?? '') ?>" required>
+              <label class="hx-label" for="preco">Preço (€) *</label>
+              <input type="number" id="preco" step="0.01" name="preco" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco'] ?? '') ?>" required>
             </div>
           </div>
           <div class="col-6 col-md-3">
             <div class="hx-form-group">
-              <label class="hx-label">Preço promo (€)</label>
+              <label class="hx-label" for="preco_promo">Preço promo (€)</label>
               <!-- só activo se as datas abaixo estiverem preenchidas; o _product_card.php faz essa verificação -->
-              <input type="number" step="0.01" name="preco_promo" class="hx-input" value="<?= htmlspecialchars($produto['preco_promo'] ?? '') ?>">
+              <input type="number" id="preco_promo" step="0.01" name="preco_promo" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco_promo'] ?? '') ?>">
             </div>
           </div>
           <div class="col-6 col-md-3">
             <div class="hx-form-group">
-              <label class="hx-label">Stock</label>
-              <input type="number" name="stock" class="hx-input" min="0" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
+              <label class="hx-label" for="stock">Stock</label>
+              <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
             </div>
           </div>
           <div class="col-6 col-md-3">
             <div class="hx-form-group">
-              <label class="hx-label">Stock mínimo</label>
+              <label class="hx-label" for="stock_minimo">Stock mínimo</label>
               <!-- quando stock <= este valor dispara o alerta vermelho no painel/stock e no dashboard -->
-              <input type="number" name="stock_minimo" class="hx-input" min="0" value="<?= htmlspecialchars($produto['stock_minimo'] ?? '5') ?>">
+              <input type="number" id="stock_minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock_minimo'] ?? '5') ?>">
             </div>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
-              <label class="hx-label">Promo início</label>
-              <input type="date" name="promo_inicio" class="hx-input" value="<?= htmlspecialchars($produto['promo_inicio'] ?? '') ?>">
+              <label class="hx-label" for="promo_inicio">Promo início</label>
+              <input type="date" id="promo_inicio" name="promo_inicio" class="hx-input" value="<?= htmlspecialchars($produto['promo_inicio'] ?? '') ?>">
             </div>
           </div>
           <div class="col-6">
             <div class="hx-form-group">
-              <label class="hx-label">Promo fim</label>
-              <input type="date" name="promo_fim" class="hx-input" value="<?= htmlspecialchars($produto['promo_fim'] ?? '') ?>">
+              <label class="hx-label" for="promo_fim">Promo fim</label>
+              <input type="date" id="promo_fim" name="promo_fim" class="hx-input" value="<?= htmlspecialchars($produto['promo_fim'] ?? '') ?>">
             </div>
           </div>
         </div>
@@ -193,8 +193,8 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <span>Em destaque na homepage</span>
         </label>
         <div class="hx-form-group mb-3">
-          <label class="hx-label">Disponibilidade</label>
-          <select name="disponibilidade" class="hx-input" style="height:36px;font-size:.85rem;">
+          <label class="hx-label" for="disponibilidade">Disponibilidade</label>
+          <select id="disponibilidade" name="disponibilidade" class="hx-input" style="height:36px;font-size:.85rem;">
             <option value="em_stock"      <?= ($produto['disponibilidade'] ?? 'em_stock') === 'em_stock'      ? 'selected' : '' ?>>Em stock</option>
             <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
             <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>

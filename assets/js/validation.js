@@ -3,7 +3,7 @@
 
 function initCharCounters() {
   document.querySelectorAll('input[maxlength], textarea[maxlength]').forEach(field => {
-    if (!field.dataset.counter) return;
+    if (!('counter' in field.dataset)) return;
 
     const max     = parseInt(field.maxLength);
     const counter = document.createElement('small');
@@ -20,17 +20,19 @@ function initCharCounters() {
       field.classList.toggle('hx-input-danger', len > max);
     };
 
-    field.addEventListener('input',  update);
-    field.addEventListener('focus',  update);
-    field.addEventListener('blur',   () => { if (!field.value.length) counter.style.display = 'none'; });
+    field.addEventListener('input', update);
+    field.addEventListener('focus', () => { counter.style.display = 'block'; update(); });
+    field.addEventListener('blur',  () => { if (!field.value.length) counter.style.display = 'none'; });
   });
 }
 
 function initInlineValidation() {
   document.querySelectorAll('form').forEach(form => {
     form.setAttribute('novalidate', '');
+    let submitted = false;
 
     form.addEventListener('submit', e => {
+      submitted = true;
       const errors = validateForm(form);
       if (errors.length) {
         e.preventDefault();
@@ -39,8 +41,8 @@ function initInlineValidation() {
       }
     });
 
-    form.querySelectorAll('[required]').forEach(field => {
-      field.addEventListener('blur', () => validateField(field));
+    form.querySelectorAll('[required], [maxlength]').forEach(field => {
+      field.addEventListener('blur', () => { if (submitted) validateField(field); });
     });
   });
 }
@@ -48,7 +50,7 @@ function initInlineValidation() {
 function validateField(field) {
   clearError(field);
   const val = field.value.trim();
-  const max = parseInt(field.maxLength) || 0;
+  const max = field.maxLength > 0 ? field.maxLength : 0;
 
   if (field.required && !val) {
     showError(field, 'Este campo é obrigatório.');

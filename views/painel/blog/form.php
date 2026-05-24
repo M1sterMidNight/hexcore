@@ -22,24 +22,24 @@ $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
     <div class="col-12 col-lg-8">
       <div class="pnl-card p-4 mb-3">
         <div class="hx-form-group mb-3">
-          <label class="hx-label">Título *</label>
+          <label class="hx-label" for="blogTitulo">Título *</label>
           <!-- id="blogTitulo" necessário para o JS de auto-geração do slug abaixo -->
-          <input type="text" name="titulo" class="hx-input" maxlength="200" data-counter value="<?= htmlspecialchars($post['titulo'] ?? '') ?>" required id="blogTitulo">
+          <input type="text" id="blogTitulo" name="titulo" class="hx-input" maxlength="200" data-counter autocomplete="off" value="<?= htmlspecialchars($post['titulo'] ?? '') ?>" required>
         </div>
         <div class="hx-form-group mb-3">
-          <label class="hx-label">Slug (URL)</label>
+          <label class="hx-label" for="blogSlug">Slug (URL)</label>
           <!-- id="blogSlug" e dataset.manual controlados pelo JS — ver $extraJs abaixo -->
-          <input type="text" name="slug" class="hx-input" maxlength="200" value="<?= htmlspecialchars($post['slug'] ?? '') ?>" id="blogSlug" placeholder="gerado-automaticamente">
+          <input type="text" id="blogSlug" name="slug" class="hx-input" maxlength="200" autocomplete="off" value="<?= htmlspecialchars($post['slug'] ?? '') ?>" placeholder="gerado-automaticamente">
         </div>
         <div class="hx-form-group mb-3">
-          <label class="hx-label">Resumo</label>
+          <label class="hx-label" for="resumo">Resumo</label>
           <!-- aparece na listagem do blog público e nas meta tags — deve ser curto -->
-          <textarea name="resumo" class="hx-input" rows="2" maxlength="500" data-counter style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
+          <textarea id="resumo" name="resumo" class="hx-input" rows="2" maxlength="500" data-counter style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
         </div>
         <div class="hx-form-group">
-          <label class="hx-label">Conteúdo</label>
+          <label class="hx-label" for="blogConteudo">Conteúdo</label>
           <!-- o conteúdo suporta HTML livre; é sanitizado pelo controller antes de guardar na DB -->
-          <textarea name="conteudo" id="blogConteudo" class="hx-input" rows="16" maxlength="50000" data-counter style="resize:vertical;font-family:monospace;font-size:.85rem;"><?= htmlspecialchars($post['conteudo'] ?? '') ?></textarea>
+          <textarea id="blogConteudo" name="conteudo" class="hx-input" rows="16" maxlength="50000" data-counter style="resize:vertical;font-family:monospace;font-size:.85rem;"><?= htmlspecialchars($post['conteudo'] ?? '') ?></textarea>
           <small class="text-muted">HTML é suportado. Use &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;img&gt;, etc.</small>
         </div>
       </div>
@@ -50,8 +50,8 @@ $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">Publicação</h6>
         <div class="hx-form-group mb-3">
-          <label class="hx-label">Categoria</label>
-          <select name="categoria_id" class="hx-input">
+          <label class="hx-label" for="blog-cat">Categoria</label>
+          <select id="blog-cat" name="categoria_id" class="hx-input">
             <option value="">Sem categoria</option>
             <?php foreach ($categorias as $cat): ?>
             <option value="<?=$cat['id']?>" <?= ($post['categoria_id'] ?? '') == $cat['id'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['nome']) ?></option>

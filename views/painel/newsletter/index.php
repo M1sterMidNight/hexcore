@@ -35,14 +35,14 @@ $pageTitle = 'Newsletter'; ?>
         <form method="POST" action="<?= BASE_URL ?>/painel/newsletter/enviar">
           <?= csrfInput() ?>
           <div class="hx-form-group mb-3">
-            <label class="hx-label">Assunto *</label>
-            <input type="text" name="assunto" class="hx-input" required
+            <label class="hx-label" for="nl-assunto">Assunto *</label>
+            <input type="text" id="nl-assunto" name="assunto" class="hx-input" autocomplete="off" required
                    value="<?= htmlspecialchars($_POST['assunto'] ?? '') ?>"
                    placeholder="ex: Novidades de Maio — HEXCORE">
           </div>
           <div class="hx-form-group mb-4">
-            <label class="hx-label">Corpo do email *</label>
-            <textarea name="corpo" class="hx-input" rows="8" required
+            <label class="hx-label" for="nl-corpo">Corpo do email *</label>
+            <textarea id="nl-corpo" name="corpo" class="hx-input" rows="8" required
                       style="resize:vertical;"
                       placeholder="Escreve aqui o conteúdo da newsletter..."><?= htmlspecialchars($_POST['corpo'] ?? '') ?></textarea>
             <p class="text-muted mt-1" style="font-size:.75rem;">

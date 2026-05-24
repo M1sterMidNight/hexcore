@@ -58,14 +58,14 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div id="form-dados-pessoais" <?= $temDadosPessoais ? 'style="display:none;"' : '' ?>>
             <div class="row g-3 mt-1">
               <div class="col-6">
-                <label class="hx-label">NIF <small class="text-muted">(para a fatura)</small></label>
-                <input type="text" name="nif" id="inp-nif" class="hx-input"
+                <label class="hx-label" for="inp-nif">NIF <small class="text-muted">(para a fatura)</small></label>
+                <input type="text" name="nif" id="inp-nif" class="hx-input" autocomplete="off"
                        value="<?= htmlspecialchars($userData['nif'] ?? '') ?>"
                        placeholder="000000000" maxlength="9">
               </div>
               <div class="col-6">
-                <label class="hx-label">Contacto</label>
-                <input type="tel" name="contacto" id="inp-contacto" class="hx-input" maxlength="20"
+                <label class="hx-label" for="inp-contacto">Contacto</label>
+                <input type="tel" name="contacto" id="inp-contacto" class="hx-input" autocomplete="tel" maxlength="20"
                        value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
                        placeholder="+351 900 000 000">
               </div>
@@ -146,32 +146,32 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div id="form-morada-envio" <?= !empty($moradasGuardadas) ? 'style="display:none;"' : '' ?>>
             <div class="d-flex flex-column gap-3">
               <div class="hx-form-group">
-                <label class="hx-label">Morada *</label>
-                <input type="text" name="morada" id="inp-morada" class="hx-input" maxlength="200" data-counter
+                <label class="hx-label" for="inp-morada">Morada *</label>
+                <input type="text" name="morada" id="inp-morada" class="hx-input" autocomplete="street-address" maxlength="200" data-counter
                        value="<?= htmlspecialchars($userData['morada'] ?? '') ?>"
                        placeholder="Rua, número, andar...">
               </div>
               <div class="row g-3">
                 <div class="col-4">
                   <div class="hx-form-group">
-                    <label class="hx-label">Cód. Postal</label>
-                    <input type="text" name="codigo_postal" id="inp-cp" class="hx-input"
+                    <label class="hx-label" for="inp-cp">Cód. Postal</label>
+                    <input type="text" name="codigo_postal" id="inp-cp" class="hx-input" autocomplete="postal-code"
                            value="<?= htmlspecialchars($userData['codigo_postal'] ?? '') ?>"
                            placeholder="0000-000" maxlength="8">
                   </div>
                 </div>
                 <div class="col-8">
                   <div class="hx-form-group">
-                    <label class="hx-label">Cidade *</label>
-                    <input type="text" name="cidade" id="inp-cidade" class="hx-input" maxlength="100" data-counter
+                    <label class="hx-label" for="inp-cidade">Cidade *</label>
+                    <input type="text" name="cidade" id="inp-cidade" class="hx-input" autocomplete="address-level2" maxlength="100" data-counter
                            value="<?= htmlspecialchars($userData['cidade'] ?? '') ?>"
                            placeholder="Aveiro">
                   </div>
                 </div>
               </div>
               <div class="hx-form-group">
-                <label class="hx-label">País</label>
-                <input type="text" name="pais" id="inp-pais" class="hx-input" maxlength="100" data-counter
+                <label class="hx-label" for="inp-pais">País</label>
+                <input type="text" name="pais" id="inp-pais" class="hx-input" autocomplete="country-name" maxlength="100" data-counter
                        value="<?= htmlspecialchars($userData['pais'] ?? 'Portugal') ?>">
               </div>
             </div>
@@ -229,26 +229,26 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div id="form-morada-fat" <?= !empty($moradasGuardadas) ? 'style="display:none;"' : '' ?>>
               <div class="d-flex flex-column gap-3">
                 <div class="hx-form-group">
-                  <label class="hx-label">Morada de faturação</label>
-                  <input type="text" name="fat_morada" id="fat-inp-morada" class="hx-input" maxlength="200" data-counter placeholder="Rua, número...">
+                  <label class="hx-label" for="fat-inp-morada">Morada de faturação</label>
+                  <input type="text" name="fat_morada" id="fat-inp-morada" class="hx-input" autocomplete="street-address" maxlength="200" data-counter placeholder="Rua, número...">
                 </div>
                 <div class="row g-3">
                   <div class="col-4">
                     <div class="hx-form-group">
-                      <label class="hx-label">Cód. Postal</label>
-                      <input type="text" name="fat_codigo_postal" id="fat-inp-cp" class="hx-input" placeholder="0000-000" maxlength="8">
+                      <label class="hx-label" for="fat-inp-cp">Cód. Postal</label>
+                      <input type="text" name="fat_codigo_postal" id="fat-inp-cp" class="hx-input" autocomplete="postal-code" placeholder="0000-000" maxlength="8">
                     </div>
                   </div>
                   <div class="col-8">
                     <div class="hx-form-group">
-                      <label class="hx-label">Cidade</label>
-                      <input type="text" name="fat_cidade" id="fat-inp-cidade" class="hx-input" maxlength="100" data-counter placeholder="Lisboa">
+                      <label class="hx-label" for="fat-inp-cidade">Cidade</label>
+                      <input type="text" name="fat_cidade" id="fat-inp-cidade" class="hx-input" autocomplete="address-level2" maxlength="100" data-counter placeholder="Lisboa">
                     </div>
                   </div>
                 </div>
                 <div class="hx-form-group">
-                  <label class="hx-label">País</label>
-                  <input type="text" name="fat_pais" id="fat-inp-pais" class="hx-input" maxlength="100" data-counter value="Portugal">
+                  <label class="hx-label" for="fat-inp-pais">País</label>
+                  <input type="text" name="fat_pais" id="fat-inp-pais" class="hx-input" autocomplete="country-name" maxlength="100" data-counter value="Portugal">
                 </div>
               </div>
               <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
@@ -270,8 +270,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <!-- Notas -->
         <div class="hx-card p-4 mb-3">
           <div class="hx-form-group">
-            <label class="hx-label">Notas <small class="text-muted">(opcional)</small></label>
-            <textarea name="notas" class="hx-input" rows="2" maxlength="300" data-counter placeholder="Instruções especiais, referências..."></textarea>
+            <label class="hx-label" for="notas">Notas <small class="text-muted">(opcional)</small></label>
+            <textarea id="notas" name="notas" class="hx-input" rows="2" maxlength="300" data-counter placeholder="Instruções especiais, referências..."></textarea>
           </div>
         </div>
 
