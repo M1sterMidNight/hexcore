@@ -54,7 +54,8 @@ $pageTitle = 'Produtos'; ?>
                 <i class="bi bi-<?=$pr['ativo']?'eye-slash':'eye'?>"></i>
               </button>
             </form>
-            <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar" onsubmit="return confirm('Eliminar produto \"<?= addslashes(htmlspecialchars($pr['titulo'])) ?>\"? Esta ação é irreversível e remove o produto da base de dados.');">
+            <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar"
+                  onsubmit="return confirmarEliminarProduto('<?= addslashes(htmlspecialchars($pr['titulo'])) ?>')">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
@@ -65,6 +66,36 @@ $pageTitle = 'Produtos'; ?>
     </table>
   </div>
 </div>
+
+<script>
+function confirmarEliminarProduto(nome) {
+  var aviso1 = confirm(
+    '⚠️  ATENÇÃO — AÇÃO DESTRUTIVA\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Está prestes a eliminar permanentemente o produto:\n' +
+    '  → ' + nome + '\n\n' +
+    'Serão removidos da base de dados:\n' +
+    '  • Especificações e variantes do produto\n' +
+    '  • Avaliações de clientes\n' +
+    '  • Entradas no carrinho e na wishlist\n\n' +
+    '⚠️  Se o produto tiver encomendas associadas,\n' +
+    'a eliminação será bloqueada automaticamente.\n\n' +
+    'O procedimento recomendado é DESATIVAR o produto\n' +
+    '(botão do olho) em vez de eliminar.\n\n' +
+    'Deseja mesmo continuar?'
+  );
+  if (!aviso1) return false;
+
+  return confirm(
+    '🔴  CONFIRMAÇÃO FINAL\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Tem a certeza ABSOLUTA que quer eliminar\n' +
+    'permanentemente "' + nome + '"?\n\n' +
+    'Esta ação é IRREVERSÍVEL.\n\n' +
+    'Clique OK para confirmar a eliminação definitiva.'
+  );
+}
+</script>
 
 <!-- paginação compacta — array_merge mantém filtros activos ao mudar de página -->
 <?php if ($totalPaginas>1): ?><nav class="mt-3"><ul class="hx-pagination"><?php for($i=1;$i<=$totalPaginas;$i++): ?><li class="<?=$i===$p?'active':''?>"><a href="?<?=http_build_query(array_merge($_GET,['p'=>$i]))?>"><?=$i?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
