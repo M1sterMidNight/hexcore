@@ -174,7 +174,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <p class="text-muted mb-0" style="font-size:.88rem;">Promoções exclusivas e novidades directo no teu email.</p>
       </div>
       <form id="newsletter-inline" class="d-flex gap-2">
-        <input type="email" name="email" class="hx-input" placeholder="O teu email..." style="width:260px;max-width:100%;height:40px;" required>
+        <input type="email" name="email" class="hx-input" placeholder="O teu email..." style="width:260px;max-width:100%;height:40px;" autocomplete="email" required>
         <button type="submit" class="btn-hex btn-hex-primary" style="height:40px;white-space:nowrap;">Subscrever</button>
       </form>
     </div>
