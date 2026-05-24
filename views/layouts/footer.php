@@ -14,12 +14,30 @@
         <p class="text-muted" style="font-size:.88rem;line-height:1.7;">
           A tua loja de gaming e tecnologia. Produtos, reparações e blog especializado.
         </p>
+        <?php
+        $_sc = getSiteConfigs();
+        $_sociais = [
+            'instagram' => ['Instagram', 'bi-instagram'],
+            'tiktok'    => ['TikTok',    'bi-tiktok'],
+            'facebook'  => ['Facebook',  'bi-facebook'],
+            'twitter'   => ['X/Twitter', 'bi-twitter-x'],
+            'youtube'   => ['YouTube',   'bi-youtube'],
+        ];
+        $hasSocial = false;
+        foreach ($_sociais as $k => [$t, $i]) {
+            if (!empty($_sc['social_'.$k]) && ($_sc['social_'.$k.'_ativo'] ?? '1') === '1') { $hasSocial = true; break; }
+        }
+        if ($hasSocial): ?>
         <div class="hx-footer-social d-flex gap-2 mt-3">
-          <a href="#" title="Instagram"><i class="bi bi-instagram"></i></a>
-          <a href="#" title="TikTok"><i class="bi bi-tiktok"></i></a>
-          <a href="#" title="Facebook"><i class="bi bi-facebook"></i></a>
-          <a href="#" title="X/Twitter"><i class="bi bi-twitter-x"></i></a>
+          <?php foreach ($_sociais as $k => [$titulo, $icon]):
+            if (empty($_sc['social_'.$k]) || ($_sc['social_'.$k.'_ativo'] ?? '1') !== '1') continue;
+          ?>
+          <a href="<?= htmlspecialchars($_sc['social_'.$k]) ?>" title="<?= $titulo ?>" target="_blank" rel="noopener noreferrer">
+            <i class="bi <?= $icon ?>"></i>
+          </a>
+          <?php endforeach; ?>
         </div>
+        <?php endif; ?>
       </div>
 
       <!-- Links da loja — os IDs de categoria correspondem à seed da BD -->

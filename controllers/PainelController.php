@@ -998,7 +998,11 @@ class PainelController {
         $chavesPermitidas = [
             'site_nome', 'site_descricao', 'email_contacto', 'telefone', 'morada',
             'envio_custo', 'envio_gratis_acima',
-            'social_instagram', 'social_facebook', 'social_twitter', 'social_youtube',
+            'social_instagram', 'social_instagram_ativo',
+            'social_tiktok',    'social_tiktok_ativo',
+            'social_facebook',  'social_facebook_ativo',
+            'social_twitter',   'social_twitter_ativo',
+            'social_youtube',   'social_youtube_ativo',
             'modo_manutencao', 'registos_abertos',
         ];
         foreach ($chavesPermitidas as $chave) {

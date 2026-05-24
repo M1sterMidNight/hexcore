@@ -199,6 +199,20 @@ function clearLoginFail(int $userId): void {
        ->execute([$userId]);
 }
 
+// devolve todas as configurações do site em array chave→valor (cached por request)
+// usado no footer e em qualquer view pública que precise das configs
+function getSiteConfigs(): array {
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    try {
+        $cache = getDB()->query("SELECT chave, valor FROM configuracoes ORDER BY chave")
+                        ->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+    } catch (Throwable) {
+        $cache = [];
+    }
+    return $cache;
+}
+
 // regista uma acção no audit_log — qualquer operação sensível deve chamar isto
 // o try/catch garante que um erro no audit nunca quebra a operação principal
 // anterior/novo guardam o estado antes/depois para poder fazer auditoria completa

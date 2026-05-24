@@ -1,116 +1,267 @@
 <?php
 // ============================================================
 // painel/configuracoes/index.php — configurações globais do site
-// só admin tem acesso (requireRole(ROLE_ADMIN) no controller)
-// variáveis: $configs (array chave→valor da tabela configuracoes)
+// só admin tem acesso | variáveis: $configs (chave→valor)
 // ============================================================
-$pageTitle = 'Configurações'; ?>
+$pageTitle = 'Configurações';
+
+$sociais = [
+    'instagram' => ['Instagram', 'bi-instagram',  '#E1306C'],
+    'tiktok'    => ['TikTok',    'bi-tiktok',      '#000'],
+    'facebook'  => ['Facebook',  'bi-facebook',    '#1877F2'],
+    'twitter'   => ['X/Twitter', 'bi-twitter-x',   '#000'],
+    'youtube'   => ['YouTube',   'bi-youtube',      '#FF0000'],
+];
+$slogans = [
+    'Gaming, hardware e reparações de confiança',
+    'O teu paraíso tech em Aveiro',
+    'Periféricos, hardware e reparações — tudo num só lugar',
+    'A loja gamer que te percebe',
+    'Onde a tecnologia encontra a paixão',
+];
+?>
 
 <div class="d-flex align-items-center justify-content-between mb-4">
   <h1 class="pnl-page-title">Configurações do Site</h1>
 </div>
 
-<!-- mensagem de sucesso após guardar — o controller faz redirect com ?saved=1 -->
 <?php if (isset($_GET['saved'])): ?>
-<div class="hx-alert hx-alert-success mb-4"><i class="bi bi-check-circle-fill"></i> Configurações guardadas com sucesso.</div>
+<div class="hx-alert hx-alert-success mb-4">
+  <i class="bi bi-check-circle-fill"></i> Configurações guardadas com sucesso.
+</div>
 <?php endif; ?>
 
 <form method="POST" action="<?= BASE_URL ?>/painel/configuracoes/guardar">
   <?= csrfInput() ?>
-  <div class="row g-3">
-    <!-- coluna principal — loja, envios e redes sociais -->
+  <div class="row g-4">
+
+    <!-- ── coluna principal ─────────────────────────────────── -->
     <div class="col-12 col-lg-8">
-      <!-- informações gerais da loja — aparecem no rodapé, páginas de contacto, etc. -->
-      <div class="pnl-card p-4 mb-3">
-        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Loja</h6>
+
+      <!-- Loja -->
+      <div class="pnl-card p-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+          <i class="bi bi-shop" style="color:var(--accent);font-size:1.15rem;"></i>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Informações da Loja</h6>
+        </div>
         <div class="row g-3">
-          <div class="col-12">
+          <div class="col-12 col-md-6">
             <div class="hx-form-group">
               <label class="hx-label">Nome da loja</label>
-              <!-- ?? 'HEXCORE' é o valor padrão se a chave não existir na tabela configuracoes -->
-              <input type="text" name="site_nome" class="hx-input" value="<?= htmlspecialchars($configs['site_nome'] ?? 'HEXCORE') ?>">
-            </div>
-          </div>
-          <div class="col-12">
-            <div class="hx-form-group">
-              <label class="hx-label">Descrição / slogan</label>
-              <input type="text" name="site_descricao" class="hx-input" value="<?= htmlspecialchars($configs['site_descricao'] ?? '') ?>">
+              <input type="text" name="site_nome" class="hx-input"
+                     value="<?= htmlspecialchars($configs['site_nome'] ?? 'HEXCORE') ?>"
+                     placeholder="HEXCORE">
             </div>
           </div>
           <div class="col-12 col-md-6">
             <div class="hx-form-group">
-              <label class="hx-label">Email de contacto</label>
-              <input type="email" name="email_contacto" class="hx-input" value="<?= htmlspecialchars($configs['email_contacto'] ?? '') ?>">
+              <label class="hx-label" style="display:flex;align-items:center;gap:.4rem;">
+                Email de contacto
+                <span title="Aparece na página de Contactos e é usado para receber mensagens do formulário de contacto." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+              </label>
+              <input type="email" name="email_contacto" class="hx-input"
+                     value="<?= htmlspecialchars($configs['email_contacto'] ?? '') ?>"
+                     placeholder="geral@hexcore.pt">
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="hx-form-group">
+              <label class="hx-label" style="display:flex;align-items:center;gap:.4rem;">
+                Descrição / slogan
+                <span title="Aparece no rodapé e nas meta-tags do site para SEO." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+              </label>
+              <input type="text" name="site_descricao" class="hx-input"
+                     value="<?= htmlspecialchars($configs['site_descricao'] ?? '') ?>"
+                     placeholder="<?= htmlspecialchars($slogans[0]) ?>"
+                     list="slogans-list">
+              <datalist id="slogans-list">
+                <?php foreach ($slogans as $s): ?>
+                  <option value="<?= htmlspecialchars($s) ?>">
+                <?php endforeach; ?>
+              </datalist>
+              <p style="font-size:.74rem;color:var(--text-muted);margin-top:.35rem;">
+                <i class="bi bi-lightbulb" style="color:var(--warning);"></i>
+                Sugestões: clica no campo para ver exemplos ou escreve o teu.
+              </p>
             </div>
           </div>
           <div class="col-12 col-md-6">
             <div class="hx-form-group">
               <label class="hx-label">Telefone</label>
-              <input type="text" name="telefone" class="hx-input" value="<?= htmlspecialchars($configs['telefone'] ?? '') ?>">
+              <input type="text" name="telefone" class="hx-input"
+                     value="<?= htmlspecialchars($configs['telefone'] ?? '') ?>"
+                     placeholder="+351 000 000 000">
             </div>
           </div>
-          <div class="col-12">
+          <div class="col-12 col-md-6">
             <div class="hx-form-group">
               <label class="hx-label">Morada</label>
-              <input type="text" name="morada" class="hx-input" value="<?= htmlspecialchars($configs['morada'] ?? '') ?>">
+              <input type="text" name="morada" class="hx-input"
+                     value="<?= htmlspecialchars($configs['morada'] ?? '') ?>"
+                     placeholder="Rua Exemplo, 123 — Aveiro">
             </div>
           </div>
         </div>
       </div>
 
-      <!-- regras de envio — o CheckoutController usa estes valores para calcular portes -->
-      <div class="pnl-card p-4 mb-3">
-        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Envios</h6>
+      <!-- Envios -->
+      <div class="pnl-card p-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+          <i class="bi bi-truck" style="color:var(--accent);font-size:1.15rem;"></i>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Envios e Portes</h6>
+          <span title="Estes valores são usados diretamente no checkout para calcular os portes de cada encomenda. Qualquer alteração entra em vigor imediatamente." style="cursor:help;color:var(--text-muted);font-size:.85rem;margin-left:.2rem;">&#9432;</span>
+        </div>
         <div class="row g-3">
           <div class="col-12 col-md-6">
             <div class="hx-form-group">
-              <label class="hx-label">Custo de envio (€)</label>
-              <input type="number" step="0.01" name="envio_custo" class="hx-input" value="<?= htmlspecialchars($configs['envio_custo'] ?? '4.99') ?>">
+              <label class="hx-label">Custo de envio</label>
+              <div style="position:relative;">
+                <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
+                <input type="number" step="0.01" min="0" name="envio_custo" class="hx-input"
+                       style="padding-left:1.8rem;"
+                       value="<?= htmlspecialchars($configs['envio_custo'] ?? '4.99') ?>">
+              </div>
             </div>
           </div>
           <div class="col-12 col-md-6">
             <div class="hx-form-group">
-              <label class="hx-label">Envio grátis acima de (€)</label>
-              <!-- quando o total do carrinho >= este valor os portes ficam a 0 -->
-              <input type="number" step="0.01" name="envio_gratis_acima" class="hx-input" value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? '50') ?>">
+              <label class="hx-label">Envio grátis a partir de</label>
+              <div style="position:relative;">
+                <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
+                <input type="number" step="0.01" min="0" name="envio_gratis_acima" class="hx-input"
+                       style="padding-left:1.8rem;"
+                       value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? '50') ?>">
+              </div>
             </div>
           </div>
         </div>
+        <div style="margin-top:.9rem;padding:.6rem .9rem;background:rgba(0,229,255,.06);border-radius:8px;border:1px solid rgba(0,229,255,.15);font-size:.78rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle" style="color:var(--accent);margin-right:.3rem;"></i>
+          Estes valores afetam <strong>diretamente</strong> o checkout — o cliente vê os portes calculados em tempo real.
+        </div>
       </div>
 
-      <!-- redes sociais — aparecem no rodapé do site público -->
+      <!-- Redes Sociais -->
       <div class="pnl-card p-4">
-        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Redes sociais</h6>
-        <div class="row g-3">
-          <?php foreach (['instagram'=>'Instagram','facebook'=>'Facebook','twitter'=>'X / Twitter','youtube'=>'YouTube'] as $k => $l): ?>
-          <div class="col-12 col-md-6">
-            <div class="hx-form-group">
-              <label class="hx-label"><?= $l ?></label>
-              <!-- chave no formato social_instagram, social_facebook, etc. -->
-              <input type="url" name="social_<?=$k?>" class="hx-input" value="<?= htmlspecialchars($configs['social_'.$k] ?? '') ?>" placeholder="https://...">
+        <div class="d-flex align-items-center gap-2 mb-1" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+          <i class="bi bi-share" style="color:var(--accent);font-size:1.15rem;"></i>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Redes Sociais</h6>
+        </div>
+        <p style="font-size:.78rem;color:var(--text-muted);margin:.75rem 0 1rem;">
+          Ativa as plataformas que queres mostrar e coloca o URL do teu perfil. Os ícones aparecem automaticamente no rodapé do site.
+        </p>
+
+        <div class="d-flex flex-column gap-2">
+          <?php foreach ($sociais as $key => [$nome, $icon, $cor]): ?>
+          <?php
+            $ativo = ($configs['social_'.$key.'_ativo'] ?? '1') === '1';
+            $url   = $configs['social_'.$key] ?? '';
+          ?>
+          <div class="social-row d-flex align-items-center gap-3"
+               style="padding:.7rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);transition:opacity .2s;"
+               id="row-<?= $key ?>">
+            <!-- ícone + nome -->
+            <div style="width:130px;display:flex;align-items:center;gap:.6rem;flex-shrink:0;">
+              <i class="bi <?= $icon ?>" style="font-size:1.15rem;color:<?= $cor ?>;"></i>
+              <span style="font-size:.88rem;font-weight:600;"><?= $nome ?></span>
+            </div>
+            <!-- toggle ativo/inativo -->
+            <div class="form-check form-switch mb-0" style="flex-shrink:0;">
+              <input type="hidden" name="social_<?= $key ?>_ativo" value="0">
+              <input class="form-check-input social-toggle" type="checkbox"
+                     role="switch" id="ativo-<?= $key ?>"
+                     name="social_<?= $key ?>_ativo" value="1"
+                     data-target="url-<?= $key ?>"
+                     <?= $ativo ? 'checked' : '' ?>>
+            </div>
+            <!-- URL -->
+            <div style="flex:1;min-width:0;">
+              <input type="url" id="url-<?= $key ?>"
+                     name="social_<?= $key ?>"
+                     class="hx-input" style="font-size:.83rem;height:34px;<?= !$ativo ? 'opacity:.4;' : '' ?>"
+                     value="<?= htmlspecialchars($url) ?>"
+                     placeholder="https://<?= $key === 'twitter' ? 'x.com' : ($key.'.com') ?>/hexcore"
+                     <?= !$ativo ? 'disabled' : '' ?>>
             </div>
           </div>
           <?php endforeach; ?>
         </div>
       </div>
+
     </div>
 
-    <!-- coluna lateral sticky — controlos de modo de manutenção e registos -->
+    <!-- ── coluna lateral ───────────────────────────────────── -->
     <div class="col-12 col-lg-4">
-      <div class="pnl-card p-4 mb-3" style="position:sticky;top:80px;">
-        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Manutenção</h6>
-        <!-- modo manutenção bloqueia o acesso ao site público para visitantes normais -->
-        <label class="d-flex align-items-center gap-2 mb-3">
-          <input type="checkbox" name="modo_manutencao" <?= ($configs['modo_manutencao'] ?? '0') == '1' ? 'checked' : '' ?> style="width:18px;height:18px;">
-          <span>Modo manutenção</span>
-        </label>
-        <!-- registos_abertos=0 impede novos registos no site — útil para controlar acesso -->
-        <label class="d-flex align-items-center gap-2 mb-4">
-          <input type="checkbox" name="registos_abertos" <?= ($configs['registos_abertos'] ?? '1') == '1' ? 'checked' : '' ?> style="width:18px;height:18px;">
-          <span>Registos abertos</span>
-        </label>
-        <button type="submit" class="btn-hex btn-hex-primary w-100"><i class="bi bi-floppy"></i> Guardar configurações</button>
+      <div style="position:sticky;top:80px;">
+
+        <!-- Manutenção -->
+        <div class="pnl-card p-4 mb-4">
+          <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+            <i class="bi bi-tools" style="color:var(--warning);font-size:1.1rem;"></i>
+            <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Manutenção</h6>
+          </div>
+
+          <!-- Modo Manutenção -->
+          <div style="padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);margin-bottom:.75rem;">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-cone-striped" style="color:var(--danger);font-size:1rem;"></i>
+                <span style="font-size:.9rem;font-weight:600;">Modo manutenção</span>
+                <span title="Quando ativo, o site público mostra uma página de 'Em manutenção' para todos os visitantes. Os utilizadores do painel continuam a ter acesso normal." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input type="hidden" name="modo_manutencao" value="0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       name="modo_manutencao" value="1"
+                       <?= ($configs['modo_manutencao'] ?? '0') == '1' ? 'checked' : '' ?>>
+              </div>
+            </div>
+            <p style="font-size:.74rem;color:var(--text-muted);margin:0 0 0 1.6rem;">
+              O site fica inacessível ao público. O painel continua a funcionar normalmente.
+            </p>
+          </div>
+
+          <!-- Registos Abertos -->
+          <div style="padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-person-plus" style="color:var(--success);font-size:1rem;"></i>
+                <span style="font-size:.9rem;font-weight:600;">Registos abertos</span>
+                <span title="Quando desativado, nenhum novo utilizador consegue criar conta no site. Útil para controlar o acesso durante fases de teste." style="cursor:help;color:var(--text-muted);font-size:.78rem;">&#9432;</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input type="hidden" name="registos_abertos" value="0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       name="registos_abertos" value="1"
+                       <?= ($configs['registos_abertos'] ?? '1') == '1' ? 'checked' : '' ?>>
+              </div>
+            </div>
+            <p style="font-size:.74rem;color:var(--text-muted);margin:0 0 0 1.6rem;">
+              Se desligado, a página de registo fica desativada.
+            </p>
+          </div>
+        </div>
+
+        <!-- Guardar -->
+        <button type="submit" class="btn-hex btn-hex-primary w-100" style="height:44px;font-size:.95rem;">
+          <i class="bi bi-floppy"></i> Guardar configurações
+        </button>
+        <p style="font-size:.73rem;color:var(--text-muted);text-align:center;margin-top:.6rem;">
+          As alterações entram em vigor imediatamente.
+        </p>
+
       </div>
     </div>
   </div>
 </form>
+
+<script>
+// toggle das redes sociais — desativa/ativa o input URL conforme o switch
+document.querySelectorAll('.social-toggle').forEach(toggle => {
+  const input = document.getElementById(toggle.dataset.target);
+  toggle.addEventListener('change', () => {
+    input.disabled = !toggle.checked;
+    input.style.opacity = toggle.checked ? '1' : '0.4';
+  });
+});
+</script>
