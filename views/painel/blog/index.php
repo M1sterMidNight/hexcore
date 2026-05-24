@@ -28,7 +28,8 @@ $pageTitle = 'Blog'; ?>
           <td class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
             <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" target="_blank" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-eye"></i></a>
-            <form method="POST" action="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/eliminar" onsubmit="return confirm('Eliminar o post \'<?= addslashes(htmlspecialchars($p['titulo'])) ?>\'? Esta ação é irreversível.');">
+            <form method="POST" action="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/eliminar"
+                  onsubmit="return confirmarEliminarPost('<?= addslashes(htmlspecialchars($p['titulo'])) ?>')">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
@@ -39,6 +40,27 @@ $pageTitle = 'Blog'; ?>
     </table>
   </div>
 </div>
+
+<script>
+function confirmarEliminarPost(nome) {
+  if (!confirm(
+    '⚠️  ATENÇÃO — AÇÃO DESTRUTIVA\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Está prestes a eliminar permanentemente o post:\n' +
+    '  → ' + nome + '\n\n' +
+    'Esta ação remove o post e a sua imagem de destaque.\n\n' +
+    'Deseja mesmo continuar?'
+  )) return false;
+  return confirm(
+    '🔴  CONFIRMAÇÃO FINAL\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Tem a certeza ABSOLUTA que quer eliminar\n' +
+    'permanentemente "' + nome + '"?\n\n' +
+    'Esta ação é IRREVERSÍVEL.\n\n' +
+    'Clique OK para confirmar a eliminação definitiva.'
+  );
+}
+</script>
 
 <!-- paginação simples — blog não tem filtros, só ?p= -->
 <?php if ($totalPaginas>1): ?><nav class="mt-3"><ul class="hx-pagination"><?php for($i=1;$i<=$totalPaginas;$i++): ?><li class="<?=$i===$p?'active':''?>"><a href="?p=<?=$i?>"><?=$i?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
