@@ -117,7 +117,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
                       placeholder="Texto que vai aparecer na publicação...&#10;Podes incluir hashtags e emojis."
                       style="resize:vertical;"><?= htmlspecialchars(fv('legenda', $post ?? null)) ?></textarea>
             <div class="text-end text-muted mt-1" style="font-size:.75rem;">
-              <span id="charCount">0</span> caracteres
+              <span id="charCount">0 / 2200</span>
             </div>
           </div>
         </div>
@@ -126,10 +126,13 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12" id="wrapPrimeiroComentario" style="display:none;">
           <div class="hx-form-group">
             <label class="hx-label">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
-            <textarea name="primeiro_comentario" class="hx-input" rows="3"
+            <textarea name="primeiro_comentario" id="primeiroComentarioEl" class="hx-input" rows="3"
                       placeholder="Hashtags ou menções no primeiro comentário..."
                       style="resize:vertical;"><?= htmlspecialchars(fv('primeiro_comentario', $post ?? null)) ?></textarea>
-            <p class="text-muted mt-1" style="font-size:.75rem;">Publicado automaticamente como primeiro comentário após o post (apenas Instagram).</p>
+            <div class="d-flex justify-content-between mt-1" style="font-size:.75rem;">
+              <span class="text-muted">Publicado automaticamente como primeiro comentário (apenas Instagram).</span>
+              <span id="commentCount" class="text-muted">0 caracteres</span>
+            </div>
           </div>
         </div>
 
@@ -181,13 +184,15 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
 </div>
 
 <script>
-const legendaEl   = document.getElementById('legendaEl');
-const charCountEl = document.getElementById('charCount');
-const plataformaEl = document.getElementById('plataformaEl');
-const tipoEl      = document.getElementById('tipoConteudo');
-const statusEl    = document.getElementById('statusEl');
-const wrapData    = document.getElementById('wrapDataPublicacao');
-const wrapComment = document.getElementById('wrapPrimeiroComentario');
+const legendaEl         = document.getElementById('legendaEl');
+const charCountEl       = document.getElementById('charCount');
+const primeiroComEl     = document.getElementById('primeiroComentarioEl');
+const commentCountEl    = document.getElementById('commentCount');
+const plataformaEl      = document.getElementById('plataformaEl');
+const tipoEl            = document.getElementById('tipoConteudo');
+const statusEl          = document.getElementById('statusEl');
+const wrapData          = document.getElementById('wrapDataPublicacao');
+const wrapComment       = document.getElementById('wrapPrimeiroComentario');
 
 const LIMITES = { instagram: 2200, tiktok: 2200, x: 280, facebook: 63206 };
 
@@ -244,21 +249,29 @@ function atualizarData() {
     wrapData.style.display = statusEl.value === 'programado' ? '' : 'none';
 }
 
+function renderCount(el, countEl, n, lim) {
+    countEl.textContent = `${n} / ${lim}`;
+    countEl.style.color = n > lim ? 'var(--danger)' : n > lim * 0.9 ? 'var(--warning)' : '';
+}
+
 function updateCount() {
-    const n   = legendaEl.value.length;
     const plt = plataformaEl.value;
     const lim = LIMITES[plt] || 2200;
-    charCountEl.textContent = n;
-    charCountEl.style.color = n > lim ? 'var(--danger)' : '';
-    if (n > lim) charCountEl.textContent += ` / ${lim} ⚠`;
+    renderCount(legendaEl, charCountEl, legendaEl.value.length, lim);
+}
+
+function updateCommentCount() {
+    renderCount(primeiroComEl, commentCountEl, primeiroComEl.value.length, 2200);
 }
 
 plataformaEl?.addEventListener('change', () => { atualizarTipos(); updateCount(); });
 tipoEl?.addEventListener('change', atualizarMedia);
 statusEl?.addEventListener('change', atualizarData);
 legendaEl?.addEventListener('input', updateCount);
+primeiroComEl?.addEventListener('input', updateCommentCount);
 
 atualizarTipos();
 atualizarData();
 updateCount();
+updateCommentCount();
 </script>
