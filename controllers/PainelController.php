@@ -407,14 +407,29 @@ class PainelController {
         $pr->execute([$id]);
         $row = $pr->fetch();
         if (!$row) { redirect(BASE_URL . '/painel/produtos'); return; }
-        // apaga imagem do disco se existir
+
+        // verificar se tem encomendas ou restock — ambos têm ON DELETE RESTRICT
+        $temEncomendas = $db->prepare("SELECT 1 FROM encomendas_itens WHERE produto_id=? LIMIT 1");
+        $temEncomendas->execute([$id]);
+        $temRestock = $db->prepare("SELECT 1 FROM restock_pedidos WHERE produto_id=? LIMIT 1");
+        $temRestock->execute([$id]);
+        if ($temEncomendas->fetch() || $temRestock->fetch()) {
+            setFlash('error', 'Não é possível eliminar este produto porque tem encomendas ou pedidos de restock associados. Desativa-o em vez disso.');
+            redirect(BASE_URL . '/painel/produtos');
+            return;
+        }
+
         if ($row['imagem_principal']) {
             $path = BASE_PATH . '/uploads/' . $row['imagem_principal'];
             if (file_exists($path)) unlink($path);
         }
-        $db->prepare("DELETE FROM produtos WHERE id=?")->execute([$id]);
-        auditLog('produto_eliminado', 'produtos', $id);
-        setFlash('success', 'Produto eliminado com sucesso.');
+        try {
+            $db->prepare("DELETE FROM produtos WHERE id=?")->execute([$id]);
+            auditLog('produto_eliminado', 'produtos', $id);
+            setFlash('success', 'Produto eliminado com sucesso.');
+        } catch (Throwable $e) {
+            setFlash('error', 'Não foi possível eliminar o produto. Verifica se tem dados associados.');
+        }
         redirect(BASE_URL . '/painel/produtos');
     }
 
@@ -643,6 +658,24 @@ class PainelController {
             $id = $db->lastInsertId();
         }
         auditLog('blog_post_save', 'blog_posts', (int)$id);
+        redirect(BASE_URL . '/painel/blog');
+    }
+
+    public function eliminarPost(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        $st = $db->prepare("SELECT imagem_destaque FROM blog_posts WHERE id=? LIMIT 1");
+        $st->execute([$id]);
+        $post = $st->fetch();
+        if (!$post) { redirect(BASE_URL . '/painel/blog'); return; }
+        if ($post['imagem_destaque']) {
+            $path = BASE_PATH . '/uploads/' . $post['imagem_destaque'];
+            if (file_exists($path)) unlink($path);
+        }
+        $db->prepare("DELETE FROM blog_posts WHERE id=?")->execute([$id]);
+        auditLog('blog_post_eliminar', 'blog_posts', $id);
+        setFlash('success', 'Post eliminado.');
         redirect(BASE_URL . '/painel/blog');
     }
 

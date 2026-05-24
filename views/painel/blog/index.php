@@ -27,8 +27,11 @@ $pageTitle = 'Blog'; ?>
           <td class="text-muted" style="font-size:.8rem;"><?= date('d/m/Y',strtotime($p['created_at'])) ?></td>
           <td class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
-            <!-- botão de preview — abre o post público numa tab nova usando o slug -->
             <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" target="_blank" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-eye"></i></a>
+            <form method="POST" action="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/eliminar" onsubmit="return confirm('Eliminar o post \'<?= addslashes(htmlspecialchars($p['titulo'])) ?>\'? Esta ação é irreversível.');">
+              <?= csrfInput() ?>
+              <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
+            </form>
           </td>
         </tr>
         <?php endforeach; ?>
