@@ -45,28 +45,51 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <?php if (!isLoggedIn()): ?>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Nome *</label>
-                <input type="text" name="nome" class="hx-input" value="<?= htmlspecialchars($_POST['nome'] ?? '') ?>" required>
+                <label class="hx-label" for="nome">Nome *</label>
+                <input type="text" id="nome" name="nome" class="hx-input" autocomplete="name" value="<?= htmlspecialchars($_POST['nome'] ?? '') ?>" required>
               </div>
             </div>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Email *</label>
-                <input type="email" name="email" class="hx-input" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+                <label class="hx-label" for="email">Email *</label>
+                <input type="email" id="email" name="email" class="hx-input" autocomplete="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
               </div>
             </div>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Contacto telefónico</label>
-                <input type="tel" name="contacto" class="hx-input" maxlength="20" value="<?= htmlspecialchars($_POST['contacto'] ?? '') ?>">
+                <label class="hx-label" for="contacto">Contacto telefónico</label>
+                <input type="tel" id="contacto" name="contacto" class="hx-input" maxlength="20" autocomplete="tel" value="<?= htmlspecialchars($_POST['contacto'] ?? '') ?>">
               </div>
             </div>
             <?php endif; ?>
 
+            <!-- Método de entrega -->
+            <div class="col-12">
+              <div class="hx-form-group">
+                <label class="hx-label" for="metodo-presencial">Método de entrega *</label>
+                <div class="d-flex flex-column flex-sm-row gap-2 mt-1">
+                  <label class="hx-entrega-option flex-fill" style="cursor:pointer;padding:.75rem 1rem;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:.75rem;">
+                    <input type="radio" id="metodo-presencial" name="metodo_entrega" value="presencial" <?= (($_POST['metodo_entrega'] ?? 'presencial') === 'presencial') ? 'checked' : '' ?> style="accent-color:var(--accent);">
+                    <div>
+                      <div style="font-weight:600;font-size:.9rem;"><i class="bi bi-shop" style="color:var(--accent);"></i> Entregar em loja</div>
+                      <div style="font-size:.78rem;color:var(--text-muted);">Trás o equipamento à nossa loja</div>
+                    </div>
+                  </label>
+                  <label class="hx-entrega-option flex-fill" style="cursor:pointer;padding:.75rem 1rem;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:.75rem;">
+                    <input type="radio" id="metodo-correio" name="metodo_entrega" value="correio" <?= (($_POST['metodo_entrega'] ?? '') === 'correio') ? 'checked' : '' ?> style="accent-color:var(--accent);">
+                    <div>
+                      <div style="font-weight:600;font-size:.9rem;"><i class="bi bi-box-seam" style="color:var(--accent);"></i> Envio por correio</div>
+                      <div style="font-size:.78rem;color:var(--text-muted);">Envia o equipamento para a nossa morada</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
             <!-- Tipo de dispositivo — carregado da BD -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Tipo de dispositivo *</label>
+                <label class="hx-label" for="sel-tipo">Tipo de dispositivo *</label>
                 <?php
                   $dbRep   = getDB();
                   $tiposDB = $dbRep->query('SELECT id, nome FROM reparacao_tipos WHERE ativo=1 ORDER BY ordem, nome')->fetchAll(PDO::FETCH_ASSOC);
@@ -87,7 +110,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <!-- Marca — carregada via AJAX conforme o tipo -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Marca *</label>
+                <label class="hx-label" for="sel-marca">Marca *</label>
                 <select id="sel-marca" class="hx-input" disabled>
                   <option value="">Selecciona primeiro o tipo...</option>
                 </select>
@@ -102,7 +125,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <!-- Modelo — carregado via AJAX conforme a marca -->
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label">Modelo *</label>
+                <label class="hx-label" for="sel-modelo">Modelo *</label>
                 <select id="sel-modelo" class="hx-input" disabled>
                   <option value="">Selecciona primeiro a marca...</option>
                 </select>
@@ -116,15 +139,15 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
             <div class="col-12">
               <div class="hx-form-group">
-                <label class="hx-label">Descrição do problema *</label>
-                <textarea name="problema_descrito" class="hx-input" rows="5" maxlength="1000" data-counter placeholder="Descreve em detalhe o problema que o dispositivo apresenta..." required style="resize:vertical;"><?= htmlspecialchars($_POST['problema_descrito'] ?? '') ?></textarea>
+                <label class="hx-label" for="problema_descrito">Descrição do problema *</label>
+                <textarea id="problema_descrito" name="problema_descrito" class="hx-input" rows="5" maxlength="1000" data-counter placeholder="Descreve em detalhe o problema que o dispositivo apresenta..." required style="resize:vertical;"><?= htmlspecialchars($_POST['problema_descrito'] ?? '') ?></textarea>
               </div>
             </div>
 
             <div class="col-12">
               <div class="hx-form-group">
-                <label class="hx-label">Observações adicionais</label>
-                <textarea name="observacoes" class="hx-input" rows="3" maxlength="500" data-counter placeholder="Garantia, histórico de reparações, outros detalhes relevantes..." style="resize:vertical;"><?= htmlspecialchars($_POST['observacoes'] ?? '') ?></textarea>
+                <label class="hx-label" for="observacoes">Observações adicionais</label>
+                <textarea id="observacoes" name="observacoes" class="hx-input" rows="3" maxlength="500" data-counter placeholder="Garantia, histórico de reparações, outros detalhes relevantes..." style="resize:vertical;"><?= htmlspecialchars($_POST['observacoes'] ?? '') ?></textarea>
               </div>
             </div>
           </div>
@@ -135,7 +158,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="d-flex align-items-center gap-3 p-3 mb-4" style="background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent);">
             <i class="bi bi-info-circle-fill" style="color:var(--accent);font-size:1.2rem;flex-shrink:0;"></i>
             <p class="mb-0" style="font-size:.85rem;color:var(--text-dim);">
-              Após submissão, a nossa equipa técnica irá avaliar o dispositivo e apresentar um orçamento. O diagnóstico inicial é <strong style="color:var(--text);">gratuito</strong>.
+              Após recebermos o equipamento, realizamos um diagnóstico rápido por <strong style="color:var(--text);">20€</strong>.
             </p>
           </div>
 
@@ -156,8 +179,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <div class="col-12 col-md-4">
           <div class="hx-card p-4 text-center">
             <i class="bi bi-search" style="font-size:2rem;color:var(--accent);"></i>
-            <h6 class="mt-2 mb-1" style="font-family:'Rajdhani',sans-serif;font-weight:700;">Diagnóstico gratuito</h6>
-            <p class="text-muted mb-0" style="font-size:.8rem;">Avaliação do problema sem custos</p>
+            <h6 class="mt-2 mb-1" style="font-family:'Rajdhani',sans-serif;font-weight:700;">Diagnóstico rápido — 20€</h6>
+            <p class="text-muted mb-0" style="font-size:.8rem;">Realizado rapidamente após entrega do equipamento</p>
           </div>
         </div>
         <div class="col-12 col-md-4">
@@ -171,7 +194,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="hx-card p-4 text-center">
             <i class="bi bi-clock" style="font-size:2rem;color:var(--accent);"></i>
             <h6 class="mt-2 mb-1" style="font-family:'Rajdhani',sans-serif;font-weight:700;">Prazo rápido</h6>
-            <p class="text-muted mb-0" style="font-size:.8rem;">A maioria das reparações em 48-72h</p>
+            <p class="text-muted mb-0" style="font-size:.8rem;">A maioria das reparações em 2 a 3 dias úteis após aceitação do orçamento</p>
           </div>
         </div>
       </div>
