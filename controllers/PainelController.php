@@ -1368,4 +1368,109 @@ class PainelController {
         auditLog('social_eliminar', 'social_posts', $id);
         redirect(BASE_URL . '/painel/social');
     }
+
+    // slides da homepage
+
+    public function slides(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        $slides = $this->db()->query("SELECT * FROM slides ORDER BY ordem ASC, id ASC")->fetchAll();
+        $this->render('slides/index', compact('slides'));
+    }
+
+    public function criarSlideForm(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        $slide  = null;
+        $errors = [];
+        $this->render('slides/form', compact('slide', 'errors'));
+    }
+
+    public function editarSlideForm(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        $st = $this->db()->prepare("SELECT * FROM slides WHERE id=? LIMIT 1");
+        $st->execute([$id]);
+        $slide  = $st->fetch() ?: null;
+        $errors = [];
+        if (!$slide) { redirect(BASE_URL . '/painel/slides'); return; }
+        $this->render('slides/form', compact('slide', 'errors'));
+    }
+
+    public function guardarSlide(?int $id = null): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $nome       = trim($_POST['nome']        ?? '');
+        $subtitulo  = trim($_POST['subtitulo']   ?? '');
+        $link       = trim($_POST['link']        ?? '');
+        $textoBotao = trim($_POST['texto_botao'] ?? '');
+        $ordem      = (int)($_POST['ordem']      ?? 0);
+        $ativo      = isset($_POST['ativo']) ? 1 : 0;
+
+        if (!$nome) $errors[] = 'O nome do slide é obrigatório.';
+
+        $imagem = null;
+        if (!empty($_FILES['imagem']['name'])) {
+            require_once BASE_PATH . '/includes/upload.php';
+            $uploadErr = null;
+            $imagem    = handleUpload('imagem', 'slides', $uploadErr);
+            if ($uploadErr) $errors[] = $uploadErr;
+        } elseif (!$id) {
+            $errors[] = 'A imagem é obrigatória.';
+        }
+
+        if ($errors) {
+            $slide = null;
+            if ($id) {
+                $st = $db->prepare("SELECT * FROM slides WHERE id=? LIMIT 1");
+                $st->execute([$id]);
+                $slide = $st->fetch() ?: null;
+            }
+            $this->render('slides/form', compact('slide', 'errors'));
+            return;
+        }
+
+        if ($id) {
+            $imgSql   = $imagem ? ', imagem=?' : '';
+            $imgParam = $imagem ? [$imagem] : [];
+            $params   = array_merge([$nome, $subtitulo ?: null, $link ?: null, $textoBotao ?: null, $ordem, $ativo], $imgParam, [$id]);
+            $db->prepare(
+                "UPDATE slides SET nome=?,subtitulo=?,link=?,texto_botao=?,ordem=?,ativo=?$imgSql WHERE id=?"
+            )->execute($params);
+            auditLog('slide_editar', 'slides', $id);
+        } else {
+            $db->prepare(
+                "INSERT INTO slides (nome,subtitulo,imagem,link,texto_botao,ordem,ativo) VALUES (?,?,?,?,?,?,?)"
+            )->execute([$nome, $subtitulo ?: null, $imagem, $link ?: null, $textoBotao ?: null, $ordem, $ativo]);
+            auditLog('slide_criar', 'slides', (int)$db->lastInsertId());
+        }
+
+        setFlash('success', $id ? 'Slide atualizado.' : 'Slide criado com sucesso.');
+        redirect(BASE_URL . '/painel/slides');
+    }
+
+    public function toggleSlide(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $this->db()->prepare("UPDATE slides SET ativo = 1 - ativo WHERE id=?")->execute([$id]);
+        auditLog('slide_toggle', 'slides', $id);
+        redirect(BASE_URL . '/painel/slides');
+    }
+
+    public function eliminarSlide(int $id): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        $st = $db->prepare("SELECT imagem FROM slides WHERE id=? LIMIT 1");
+        $st->execute([$id]);
+        $slide = $st->fetch();
+        if ($slide && $slide['imagem']) {
+            require_once BASE_PATH . '/includes/upload.php';
+            deleteUpload($slide['imagem']);
+        }
+        $db->prepare("DELETE FROM slides WHERE id=?")->execute([$id]);
+        auditLog('slide_eliminar', 'slides', $id);
+        setFlash('success', 'Slide eliminado.');
+        redirect(BASE_URL . '/painel/slides');
+    }
 }

@@ -215,6 +215,15 @@ $routes = [
     'GET /painel/newsletter'                   => ['PainelController', 'newsletter'],
     'POST /painel/newsletter/enviar'           => ['PainelController', 'enviarNewsletter'],
 
+    // slides da homepage
+    'GET /painel/slides'                       => ['PainelController', 'slides'],
+    'GET /painel/slides/criar'                 => ['PainelController', 'criarSlideForm'],
+    'POST /painel/slides/guardar'              => ['PainelController', 'guardarSlide'],
+    'GET /painel/slides/{id}/editar'           => ['PainelController', 'editarSlideForm'],
+    'POST /painel/slides/{id}/guardar'         => ['PainelController', 'guardarSlide'],
+    'POST /painel/slides/{id}/toggle'          => ['PainelController', 'toggleSlide'],
+    'POST /painel/slides/{id}/eliminar'        => ['PainelController', 'eliminarSlide'],
+
     // AJAX avulso
     'POST /avaliacao'                          => ['ProdutoController',    'submitAvaliacao'],
     'POST /newsletter'                         => ['NewsletterController', 'subscrever'],

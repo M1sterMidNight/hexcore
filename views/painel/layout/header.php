@@ -58,7 +58,7 @@
       </a>
 
       <!-- Vendas — só quem é do depto Vendas ou gerente/admin -->
-      <?php if (hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE)): ?>
+      <?php if (hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Vendas</p>
       <a href="<?= BASE_URL ?>/painel/encomendas" class="pnl-nav-item <?= str_contains($cur,'/painel/encomenda') ? 'active' : '' ?>">
         <i class="bi bi-bag-check"></i> Encomendas
@@ -91,7 +91,7 @@
       <?php endif; ?>
 
       <!-- Suporte — reparações e tickets -->
-      <?php if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE)): ?>
+      <?php if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Suporte</p>
       <a href="<?= BASE_URL ?>/painel/reparacoes" class="pnl-nav-item <?= str_contains($cur,'/painel/reparaca') && !str_contains($cur,'/catalogo') ? 'active' : '' ?>">
         <i class="bi bi-tools"></i> Reparações
@@ -137,6 +137,9 @@
       <!-- Administração — só admin -->
       <?php if (hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Administração</p>
+      <a href="<?= BASE_URL ?>/painel/slides" class="pnl-nav-item <?= str_contains($cur,'/painel/slide') ? 'active' : '' ?>">
+        <i class="bi bi-images"></i> Slides
+      </a>
       <a href="<?= BASE_URL ?>/painel/configuracoes" class="pnl-nav-item <?= str_contains($cur,'/painel/configurac') ? 'active' : '' ?>">
         <i class="bi bi-gear"></i> Configurações
       </a>
