@@ -191,6 +191,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <p style="font-size:.9rem;font-weight:600;margin-bottom:1rem;color:var(--text-muted);">ALTERAR PASSWORD</p>
           <form method="POST" action="<?= BASE_URL ?>/conta/editar/password">
             <?= csrfInput() ?>
+            <input type="text" name="username" autocomplete="username" value="<?= htmlspecialchars(currentUser()['email']) ?>" style="display:none;" aria-hidden="true">
             <div class="row g-3">
               <div class="col-12 col-md-4">
                 <div class="hx-form-group">
