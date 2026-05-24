@@ -1338,13 +1338,18 @@ class PainelController {
         $db     = $this->db();
         $errors = [];
 
-        $plataforma     = trim($_POST['plataforma'] ?? '');
-        $status         = trim($_POST['status'] ?? 'rascunho');
-        $titulo         = trim($_POST['titulo'] ?? '');
-        $legenda        = trim($_POST['legenda'] ?? '');
-        $urlPost        = trim($_POST['url_post'] ?? '');
-        $dataPublicacao = trim($_POST['data_publicacao'] ?? '');
-        $tipoConteudo   = trim($_POST['tipo_conteudo'] ?? 'post');
+        $plataforma         = trim($_POST['plataforma'] ?? '');
+        $status             = trim($_POST['status'] ?? 'rascunho');
+        $titulo             = trim($_POST['titulo'] ?? '');
+        $legenda            = trim($_POST['legenda'] ?? '');
+        $urlPost            = trim($_POST['url_post'] ?? '');
+        $dataPublicacao     = trim($_POST['data_publicacao'] ?? '');
+        $tipoConteudo       = trim($_POST['tipo_conteudo'] ?? 'post');
+        $primeiroComentario = trim($_POST['primeiro_comentario'] ?? '');
+
+        // 'agora' é opção UI — converte para 'programado' e activa envio imediato
+        $publishNow = ($status === 'agora');
+        if ($publishNow) $status = 'programado';
 
         $plataformasValidas = ['instagram', 'tiktok', 'x', 'facebook'];
         // 'erro' não é seleccionável no form — só setado pelo cron/sincronizar
@@ -1354,14 +1359,14 @@ class PainelController {
         if (!in_array($status, $statusValidos))           $errors[] = 'Estado inválido.';
         if (!$titulo)                                     $errors[] = 'O título é obrigatório.';
         if (!$legenda)                                    $errors[] = 'A legenda é obrigatória.';
-        if ($status === 'programado' && !$dataPublicacao) $errors[] = 'Data de publicação obrigatória para posts programados.';
+        if ($status === 'programado' && !$publishNow && !$dataPublicacao) $errors[] = 'Data de publicação obrigatória para posts programados.';
 
-        // upload da imagem se enviada
+        // upload de imagem/vídeo
         $imagem = null;
-        if (!empty($_FILES['imagem']['name'])) {
+        if (!empty($_FILES['media']['name'])) {
             require_once BASE_PATH . '/includes/upload.php';
             $uploadErr = null;
-            $imagem    = handleUpload('imagem', 'social', $uploadErr);
+            $imagem    = handleUploadMedia('media', 'social', $uploadErr);
             if ($uploadErr) $errors[] = $uploadErr;
         }
 
@@ -1409,15 +1414,15 @@ class PainelController {
             $channelId = $configs['buffer_channel_' . $plataforma] ?? '';
 
             if ($apiKey && $channelId) {
-                $imagemExistente = $imagem;
-                if (!$imagemExistente && $id) {
+                $mediaExistente = $imagem;
+                if (!$mediaExistente && $id) {
                     $stImg = $db->prepare("SELECT imagem FROM social_posts WHERE id=? LIMIT 1");
                     $stImg->execute([$id]);
-                    $imagemExistente = $stImg->fetchColumn() ?: null;
+                    $mediaExistente = $stImg->fetchColumn() ?: null;
                 }
-                $imageUrl = $imagemExistente ? BASE_URL . '/uploads/' . $imagemExistente : null;
+                $mediaUrl = $mediaExistente ? BASE_URL . '/uploads/' . $mediaExistente : null;
 
-                $bufferPostId = bufferCreatePost($channelId, $plataforma, $legenda, $dataPublicacao, $tipoConteudo, $apiKey, $imageUrl, $titulo);
+                $bufferPostId = bufferCreatePost($channelId, $plataforma, $legenda, $dataPublicacao, $tipoConteudo, $apiKey, $mediaUrl, $titulo, $publishNow);
             }
         }
 
@@ -1425,19 +1430,19 @@ class PainelController {
             $imgSql   = $imagem ? ', imagem=?' : '';
             $imgParam = $imagem ? [$imagem] : [];
             $params   = array_merge(
-                [$plataforma, $tipoConteudo, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null, $bufferPostId],
+                [$plataforma, $tipoConteudo, $status, $titulo, $legenda, $primeiroComentario ?: null, $urlPost ?: null, $dataPublicacao ?: null, $bufferPostId],
                 $imgParam, [$id]
             );
             $db->prepare(
-                "UPDATE social_posts SET plataforma=?,tipo_conteudo=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?,buffer_post_id=?$imgSql WHERE id=?"
+                "UPDATE social_posts SET plataforma=?,tipo_conteudo=?,status=?,titulo=?,legenda=?,primeiro_comentario=?,url_post=?,data_publicacao=?,buffer_post_id=?$imgSql WHERE id=?"
             )->execute($params);
             auditLog('social_editar', 'social_posts', $id);
         } else {
             $db->prepare(
-                "INSERT INTO social_posts (plataforma,tipo_conteudo,status,titulo,legenda,url_post,data_publicacao,imagem,user_id,buffer_post_id)
-                 VALUES (?,?,?,?,?,?,?,?,?,?)"
+                "INSERT INTO social_posts (plataforma,tipo_conteudo,status,titulo,legenda,primeiro_comentario,url_post,data_publicacao,imagem,user_id,buffer_post_id)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?)"
             )->execute([
-                $plataforma, $tipoConteudo, $status, $titulo, $legenda,
+                $plataforma, $tipoConteudo, $status, $titulo, $legenda, $primeiroComentario ?: null,
                 $urlPost ?: null, $dataPublicacao ?: null,
                 $imagem, currentUserId(), $bufferPostId,
             ]);

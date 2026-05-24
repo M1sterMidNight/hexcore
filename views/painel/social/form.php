@@ -1,9 +1,7 @@
 <?php
 // ============================================================
-// painel/social/form.php — formulário para criar/editar post social
-// variáveis vindas de PainelController::criarSocialForm() ou editarSocialForm():
-//   $post    — dados do post a editar (null para criação)
-//   $errors  — mensagens de validação
+// painel/social/form.php — formulário criar/editar post social
+// variáveis: $post (null=criar), $errors
 // ============================================================
 
 $editando  = !empty($post);
@@ -12,7 +10,6 @@ $action    = $editando
     ? BASE_URL . '/painel/social/' . $post['id'] . '/guardar'
     : BASE_URL . '/painel/social/guardar';
 
-// valida para o fieldValue — usa dados do POST (reenvio com erros) ou dados do post a editar
 function fv(string $field, ?array $post, mixed $default = ''): mixed {
     return $_POST[$field] ?? $post[$field] ?? $default;
 }
@@ -41,7 +38,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
             <label class="hx-label">Plataforma *</label>
-            <select name="plataforma" class="hx-input" required style="height:40px;">
+            <select name="plataforma" id="plataformaEl" class="hx-input" required style="height:40px;">
               <?php
               $plataformas = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'x' => 'X (Twitter)', 'facebook' => 'Facebook'];
               $selPlt = fv('plataforma', $post ?? null);
@@ -75,15 +72,30 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
               <i class="bi bi-exclamation-triangle-fill"></i> Erro ao publicar no Buffer — escolhe um novo estado abaixo.
             </div>
             <?php endif; ?>
-            <select name="status" class="hx-input" required style="height:40px;">
+            <select name="status" id="statusEl" class="hx-input" required style="height:40px;">
               <?php
-              $estados = ['rascunho' => 'Rascunho', 'programado' => 'Programado', 'publicado' => 'Publicado'];
-              $defaultSt = $selSt === 'erro' ? 'rascunho' : $selSt;
+              $estados = [
+                  'agora'      => 'Publicar agora',
+                  'rascunho'   => 'Rascunho',
+                  'programado' => 'Programado',
+                  'publicado'  => 'Publicado',
+              ];
+              $defaultSt = in_array($selSt, ['erro']) ? 'rascunho' : $selSt;
               foreach ($estados as $val => $label):
               ?>
               <option value="<?= $val ?>" <?= $defaultSt === $val ? 'selected' : '' ?>><?= $label ?></option>
               <?php endforeach; ?>
             </select>
+          </div>
+        </div>
+
+        <!-- data de publicação programada (só visível quando "Programado") -->
+        <div class="col-12 col-md-6" id="wrapDataPublicacao">
+          <div class="hx-form-group">
+            <label class="hx-label">Data de publicação</label>
+            <input type="datetime-local" name="data_publicacao" id="dataPublicacaoEl" class="hx-input"
+                   value="<?= htmlspecialchars(fv('data_publicacao', $post ?? null)) ?>">
+            <p class="text-muted mt-1" style="font-size:.75rem;">Obrigatório se o estado for "Programado".</p>
           </div>
         </div>
 
@@ -101,30 +113,47 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12">
           <div class="hx-form-group">
             <label class="hx-label">Legenda / Texto *</label>
-            <textarea name="legenda" class="hx-input" rows="6" required
+            <textarea name="legenda" id="legendaEl" class="hx-input" rows="6" required
                       placeholder="Texto que vai aparecer na publicação...&#10;Podes incluir hashtags e emojis."
                       style="resize:vertical;"><?= htmlspecialchars(fv('legenda', $post ?? null)) ?></textarea>
-            <!-- contador de caracteres actualizado em JS -->
             <div class="text-end text-muted mt-1" style="font-size:.75rem;">
               <span id="charCount">0</span> caracteres
             </div>
           </div>
         </div>
 
-        <!-- imagem -->
+        <!-- primeiro comentário (só Instagram) -->
+        <div class="col-12" id="wrapPrimeiroComentario" style="display:none;">
+          <div class="hx-form-group">
+            <label class="hx-label">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
+            <textarea name="primeiro_comentario" class="hx-input" rows="3"
+                      placeholder="Hashtags ou menções no primeiro comentário..."
+                      style="resize:vertical;"><?= htmlspecialchars(fv('primeiro_comentario', $post ?? null)) ?></textarea>
+            <p class="text-muted mt-1" style="font-size:.75rem;">Publicado automaticamente como primeiro comentário após o post (apenas Instagram).</p>
+          </div>
+        </div>
+
+        <!-- média: imagem ou vídeo -->
         <div class="col-12">
           <div class="hx-form-group">
-            <label class="hx-label">Imagem</label>
+            <label class="hx-label" id="mediaLabel">Imagem / Vídeo</label>
             <?php if ($editando && !empty($post['imagem'])): ?>
+            <?php $ext = strtolower(pathinfo($post['imagem'], PATHINFO_EXTENSION)); ?>
             <div class="mb-2">
-              <img src="<?= BASE_URL ?>/<?= htmlspecialchars($post['imagem']) ?>"
-                   alt="Imagem actual" style="max-height:120px;border-radius:4px;border:1px solid var(--border);">
-              <p class="text-muted mt-1" style="font-size:.75rem;">Imagem actual — substitui ao carregar uma nova.</p>
+              <?php if (in_array($ext, ['mp4', 'mov', 'avi', 'webm'])): ?>
+              <video src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['imagem']) ?>"
+                     controls style="max-height:120px;border-radius:4px;border:1px solid var(--border);"></video>
+              <?php else: ?>
+              <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['imagem']) ?>"
+                   alt="Média actual" style="max-height:120px;border-radius:4px;border:1px solid var(--border);">
+              <?php endif; ?>
+              <p class="text-muted mt-1" style="font-size:.75rem;">Ficheiro actual — substitui ao carregar um novo.</p>
             </div>
             <?php endif; ?>
-            <input type="file" name="imagem" class="hx-input" accept="image/jpeg,image/png,image/webp,image/gif"
+            <input type="file" name="media" id="mediaInput" class="hx-input"
+                   accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
                    style="padding:.4rem;">
-            <p class="text-muted mt-1" style="font-size:.75rem;">JPG, PNG, WEBP ou GIF — máx. 5 MB</p>
+            <p class="text-muted mt-1" style="font-size:.75rem;" id="mediaHint">Imagens: JPG, PNG, WebP, GIF — máx. 5 MB &nbsp;|&nbsp; Vídeos: MP4, MOV — máx. 500 MB</p>
           </div>
         </div>
 
@@ -136,16 +165,6 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
                    value="<?= htmlspecialchars(fv('url_post', $post ?? null)) ?>"
                    placeholder="https://instagram.com/p/...">
             <p class="text-muted mt-1" style="font-size:.75rem;">Preenche depois de o post estar publicado na plataforma.</p>
-          </div>
-        </div>
-
-        <!-- data de publicação programada -->
-        <div class="col-12 col-md-6" id="wrapDataPublicacao">
-          <div class="hx-form-group">
-            <label class="hx-label">Data de publicação</label>
-            <input type="datetime-local" name="data_publicacao" class="hx-input"
-                   value="<?= htmlspecialchars(fv('data_publicacao', $post ?? null)) ?>">
-            <p class="text-muted mt-1" style="font-size:.75rem;">Obrigatório se o estado for "Programado".</p>
           </div>
         </div>
 
@@ -162,10 +181,13 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
 </div>
 
 <script>
-const legendaEl   = document.querySelector('[name="legenda"]');
+const legendaEl   = document.getElementById('legendaEl');
 const charCountEl = document.getElementById('charCount');
-const plataformaEl = document.querySelector('[name="plataforma"]');
+const plataformaEl = document.getElementById('plataformaEl');
 const tipoEl      = document.getElementById('tipoConteudo');
+const statusEl    = document.getElementById('statusEl');
+const wrapData    = document.getElementById('wrapDataPublicacao');
+const wrapComment = document.getElementById('wrapPrimeiroComentario');
 
 const LIMITES = { instagram: 2200, tiktok: 2200, x: 280, facebook: 63206 };
 
@@ -202,6 +224,24 @@ function atualizarTipos() {
         if (val === tipoAtual) o.selected = true;
         tipoEl.appendChild(o);
     });
+    atualizarMedia();
+    atualizarComentario();
+}
+
+function atualizarMedia() {
+    const tipo  = tipoEl.value;
+    const label = document.getElementById('mediaLabel');
+    // reel e vídeo TikTok são sempre vídeo; os outros aceitam imagem ou vídeo
+    const soVideo = (tipo === 'reel' || tipo === 'video');
+    label.textContent = soVideo ? 'Vídeo' : 'Imagem / Vídeo';
+}
+
+function atualizarComentario() {
+    wrapComment.style.display = plataformaEl.value === 'instagram' ? '' : 'none';
+}
+
+function atualizarData() {
+    wrapData.style.display = statusEl.value === 'programado' ? '' : 'none';
 }
 
 function updateCount() {
@@ -214,8 +254,11 @@ function updateCount() {
 }
 
 plataformaEl?.addEventListener('change', () => { atualizarTipos(); updateCount(); });
+tipoEl?.addEventListener('change', atualizarMedia);
+statusEl?.addEventListener('change', atualizarData);
 legendaEl?.addEventListener('input', updateCount);
 
 atualizarTipos();
+atualizarData();
 updateCount();
 </script>

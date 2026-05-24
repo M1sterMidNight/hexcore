@@ -33,7 +33,8 @@ const BUFFER_TIPOS = [
     'x'         => ['post'],
 ];
 
-// Cria um post agendado no Buffer — devolve o ID Buffer ou null em caso de erro
+// Cria um post no Buffer — devolve o ID Buffer ou null em caso de erro
+// $publishNow=true → agenda para daqui a 2 minutos (Buffer publica quase imediatamente)
 function bufferCreatePost(
     string  $channelId,
     string  $platform,
@@ -41,15 +42,22 @@ function bufferCreatePost(
     string  $scheduledAt,
     string  $tipoConteudo,
     string  $apiKey,
-    ?string $imageUrl = null,
-    ?string $titulo   = null
+    ?string $imageUrl    = null,
+    ?string $titulo      = null,
+    bool    $publishNow  = false
 ): ?string {
+    if ($publishNow) {
+        $dueAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+2 minutes')->format(DateTimeInterface::ATOM);
+    } else {
+        $dueAt = (new DateTimeImmutable($scheduledAt))->format(DateTimeInterface::ATOM);
+    }
+
     $input = [
         'channelId'      => $channelId,
         'text'           => $text,
         'schedulingType' => 'automatic',
         'mode'           => 'customScheduled',
-        'dueAt'          => (new DateTimeImmutable($scheduledAt))->format(DateTimeInterface::ATOM),
+        'dueAt'          => $dueAt,
         'assets'         => $imageUrl ? [['type' => 'image', 'url' => $imageUrl]] : [],
     ];
 

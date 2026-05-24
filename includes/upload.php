@@ -54,6 +54,54 @@ function handleUpload(string $fileKey, string $destSubDir, ?string &$error = nul
     return $destSubDir . '/' . $nome;
 }
 
+// variante para posts sociais: aceita imagens e vídeos com limite maior
+function handleUploadMedia(string $fileKey, string $destSubDir, ?string &$error = null): ?string {
+    if (empty($_FILES[$fileKey]['name'])) return null;
+
+    $file = $_FILES[$fileKey];
+
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        $error = 'Erro no upload (código ' . $file['error'] . ').';
+        return null;
+    }
+
+    $mime = mime_content_type($file['tmp_name']);
+
+    $imageTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+    $videoTypes = ['video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/x-msvideo' => 'avi', 'video/webm' => 'webm'];
+    $allTypes   = $imageTypes + $videoTypes;
+
+    if (!isset($allTypes[$mime])) {
+        $error = 'Tipo de ficheiro não permitido. Aceite: JPG, PNG, WebP, GIF, MP4, MOV.';
+        return null;
+    }
+
+    $isVideo = isset($videoTypes[$mime]);
+    $maxSize = $isVideo ? (500 * 1024 * 1024) : UPLOAD_MAX_SIZE;
+
+    if ($file['size'] > $maxSize) {
+        $mb    = round($maxSize / 1024 / 1024);
+        $error = "Ficheiro demasiado grande. Máximo {$mb} MB para " . ($isVideo ? 'vídeos' : 'imagens') . '.';
+        return null;
+    }
+
+    $ext  = $allTypes[$mime];
+    $nome = bin2hex(random_bytes(12)) . '.' . $ext;
+    $dir  = UPLOADS_PATH . '/' . $destSubDir;
+
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+        $error = 'Não foi possível criar a pasta de uploads.';
+        return null;
+    }
+
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $nome)) {
+        $error = 'Falha ao guardar o ficheiro no disco.';
+        return null;
+    }
+
+    return $destSubDir . '/' . $nome;
+}
+
 // apaga um ficheiro de upload pelo caminho relativo a /uploads
 // ex: deleteUpload('produtos/abc123.jpg')
 // silencioso se o ficheiro não existir — sem erros desnecessários
