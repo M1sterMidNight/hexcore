@@ -86,23 +86,26 @@ $pageTitle = 'Stock'; ?>
       <?= csrfInput() ?>
       <input type="hidden" name="produto_id" id="stockProdId">
 
+      <div class="hx-form-group mb-4">
+        <label class="hx-label" for="stock-minimo">Mínimo de alerta</label>
+        <input type="number" id="stock-minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off">
+        <p class="text-muted mt-1" style="font-size:.75rem;">A linha fica vermelha quando o stock atingir este valor.</p>
+      </div>
+
+      <hr style="border-color:var(--border);margin:0 0 1rem;">
+      <p class="text-muted mb-2" style="font-size:.8rem;">Alterar quantidade <span style="opacity:.6;">(opcional — deixa em 0 se só quiseres mudar o mínimo)</span></p>
+
       <div class="hx-form-group mb-3">
-        <label class="hx-label" for="stock-tipo">Tipo de actualização</label>
+        <label class="hx-label" for="stock-tipo">Tipo</label>
         <select id="stock-tipo" name="tipo" class="hx-input">
           <option value="add">Adicionar ao stock actual</option>
           <option value="set">Definir stock exacto</option>
         </select>
       </div>
 
-      <div class="hx-form-group mb-3">
-        <label class="hx-label" for="stock-quantidade">Quantidade</label>
-        <input type="number" id="stock-quantidade" name="quantidade" class="hx-input" min="0" value="1" autocomplete="off" required>
-      </div>
-
       <div class="hx-form-group mb-4">
-        <label class="hx-label" for="stock-minimo">Mínimo de alerta</label>
-        <input type="number" id="stock-minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off">
-        <p class="text-muted mt-1" style="font-size:.75rem;">A linha fica vermelha quando o stock atingir este valor.</p>
+        <label class="hx-label" for="stock-quantidade">Quantidade</label>
+        <input type="number" id="stock-quantidade" name="quantidade" class="hx-input" min="0" value="0" autocomplete="off">
       </div>
 
       <button type="submit" class="btn-hex btn-hex-primary w-100">Guardar</button>
