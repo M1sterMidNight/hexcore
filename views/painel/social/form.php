@@ -287,70 +287,72 @@ atualizarData();
 updateCount();
 updateCommentCount();
 
-// ── Emoji picker ──────────────────────────────────────────────
-const EMOJIS = [
-  // smileys & emoção
-  '😀','😂','🤣','😍','🥰','😎','🥳','😊','😁','😆','😅','🤩','😘','🤗','😜',
-  '😢','😭','😤','😡','🤔','😮','😱','🙄','😴','🤒','🫡','🫶','🙏','💀','👻',
-  // mãos & pessoas
-  '👍','👎','👏','🙌','💪','🤝','✌️','🤞','👋','🫂','🤌','💅','🫰',
-  // corações & símbolos
-  '❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❤️‍🔥','💯','✨','🔥','⚡','💫','🌟','⭐','🎉','🎊','🏆',
-  // natureza
-  '🌈','☀️','🌙','🌊','🌸','🌺','🌻','🍀','🌿','🌴',
-  // objetos & tech
-  '📱','💻','🎮','📷','🎵','🎶','🎯','🚀','💡','🔧','📦','🛒','💰','💎','🔑',
-  // comida
-  '🍕','🍔','🍦','☕','🍺','🥂','🍾',
-  // gestos extras
-  '🫠','😇','🤯','🥴','🤑','😏','🧐',
-];
+// ── Emoji picker (emoji-picker-element) ───────────────────────
+let pickerEl     = null;
+let pickerTarget = null;
+let pickerLoaded = false;
 
-const pickerHtml = `<div id="emojiPicker" style="
-  display:none;position:absolute;z-index:1000;background:var(--card);
-  border:1px solid var(--border);border-radius:8px;padding:8px;
-  width:280px;max-height:200px;overflow-y:auto;
-  box-shadow:0 4px 20px rgba(0,0,0,.4);line-height:1.4;font-size:1.3rem;">
-  ${EMOJIS.map(e => `<span class="ep" style="cursor:pointer;padding:2px 3px;border-radius:4px;display:inline-block;" title="${e}">${e}</span>`).join('')}
-</div>`;
-document.body.insertAdjacentHTML('beforeend', pickerHtml);
-
-const picker     = document.getElementById('emojiPicker');
-let   pickerTarget = null;
-
-document.querySelectorAll('.emoji-trigger').forEach(btn => {
-    btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const targetId = btn.dataset.target;
-        pickerTarget = document.getElementById(targetId);
-
-        // posiciona o picker junto ao botão
-        const rect = btn.getBoundingClientRect();
-        picker.style.top  = (rect.bottom + window.scrollY + 4) + 'px';
-        picker.style.left = Math.min(rect.left + window.scrollX, window.innerWidth - 300) + 'px';
-        picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
-    });
-});
-
-picker.addEventListener('click', e => {
-    const span = e.target.closest('.ep');
-    if (!span || !pickerTarget) return;
-    const emoji = span.textContent;
+function insertEmoji(emoji) {
+    if (!pickerTarget) return;
     const start = pickerTarget.selectionStart;
     const end   = pickerTarget.selectionEnd;
     pickerTarget.value = pickerTarget.value.slice(0, start) + emoji + pickerTarget.value.slice(end);
     pickerTarget.selectionStart = pickerTarget.selectionEnd = start + emoji.length;
     pickerTarget.focus();
-    picker.style.display = 'none';
-    // actualiza contador
     if (pickerTarget === legendaEl) updateCount();
     else updateCommentCount();
+}
+
+function loadPicker(btn, targetId) {
+    pickerTarget = document.getElementById(targetId);
+
+    if (!pickerLoaded) {
+        // carrega o web component da CDN na primeira utilização
+        const s = document.createElement('script');
+        s.type = 'module';
+        s.src  = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js';
+        document.head.appendChild(s);
+        pickerLoaded = true;
+    }
+
+    if (!pickerEl) {
+        pickerEl = document.createElement('emoji-picker');
+        // estilos para combinar com o tema escuro do painel
+        pickerEl.style.cssText = `
+            position:absolute;z-index:1050;
+            --background:#1a1a2e;--border-color:var(--border);
+            --button-hover-background:var(--hover);
+            --input-font-color:var(--text);
+            --input-placeholder-color:var(--muted);
+            --emoji-size:1.4rem;
+            box-shadow:0 6px 24px rgba(0,0,0,.5);border-radius:10px;
+        `;
+        pickerEl.addEventListener('emoji-click', e => {
+            insertEmoji(e.detail.unicode);
+        });
+        document.body.appendChild(pickerEl);
+
+        // fechar ao clicar fora
+        document.addEventListener('click', ev => {
+            if (!pickerEl.contains(ev.target) && !ev.target.classList.contains('emoji-trigger')) {
+                pickerEl.style.display = 'none';
+            }
+        });
+    }
+
+    // posiciona junto ao botão
+    const rect = btn.getBoundingClientRect();
+    const top  = rect.bottom + window.scrollY + 4;
+    const left = Math.max(4, Math.min(rect.left + window.scrollX, window.innerWidth - 364));
+    pickerEl.style.top     = top + 'px';
+    pickerEl.style.left    = left + 'px';
+    pickerEl.style.display = pickerEl.style.display === 'none' ? 'block' : 'none';
+}
+
+document.querySelectorAll('.emoji-trigger').forEach(btn => {
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        loadPicker(btn, btn.dataset.target);
+    });
 });
-
-// hover highlight
-picker.addEventListener('mouseover', e => { if (e.target.classList.contains('ep')) e.target.style.background = 'var(--hover)'; });
-picker.addEventListener('mouseout',  e => { if (e.target.classList.contains('ep')) e.target.style.background = ''; });
-
-// fechar ao clicar fora
-document.addEventListener('click', () => { picker.style.display = 'none'; });
 </script>
