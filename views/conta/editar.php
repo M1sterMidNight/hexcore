@@ -24,7 +24,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="row g-3">
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
-                <label class="hx-label" for="nome">Nome *</label>
+                <label class="hx-label" for="nome">Nome completo *</label>
                 <input type="text" id="nome" name="nome" class="hx-input" maxlength="100" data-counter autocomplete="name" value="<?= htmlspecialchars($userData['nome']) ?>" required>
               </div>
             </div>
