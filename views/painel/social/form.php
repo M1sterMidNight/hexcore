@@ -112,9 +112,15 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- legenda / corpo do post -->
         <div class="col-12">
           <div class="hx-form-group">
-            <label class="hx-label">Legenda / Texto *</label>
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <label class="hx-label mb-0">Legenda / Texto *</label>
+              <button type="button" class="btn-hex btn-hex-ghost emoji-trigger"
+                      data-target="legendaEl" style="padding:.15rem .4rem;font-size:.85rem;" title="Inserir emoji">
+                😀
+              </button>
+            </div>
             <textarea name="legenda" id="legendaEl" class="hx-input" rows="6" required
-                      placeholder="Texto que vai aparecer na publicação...&#10;Podes incluir hashtags e emojis."
+                      placeholder="Texto que vai aparecer na publicação..."
                       style="resize:vertical;"><?= htmlspecialchars(fv('legenda', $post ?? null)) ?></textarea>
             <div class="text-end text-muted mt-1" style="font-size:.75rem;">
               <span id="charCount">0 / 2200</span>
@@ -125,7 +131,13 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- primeiro comentário (só Instagram) -->
         <div class="col-12" id="wrapPrimeiroComentario" style="display:none;">
           <div class="hx-form-group">
-            <label class="hx-label">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <label class="hx-label mb-0">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
+              <button type="button" class="btn-hex btn-hex-ghost emoji-trigger"
+                      data-target="primeiroComentarioEl" style="padding:.15rem .4rem;font-size:.85rem;" title="Inserir emoji">
+                😀
+              </button>
+            </div>
             <textarea name="primeiro_comentario" id="primeiroComentarioEl" class="hx-input" rows="3"
                       placeholder="Hashtags ou menções no primeiro comentário..."
                       style="resize:vertical;"><?= htmlspecialchars(fv('primeiro_comentario', $post ?? null)) ?></textarea>
@@ -274,4 +286,71 @@ atualizarTipos();
 atualizarData();
 updateCount();
 updateCommentCount();
+
+// ── Emoji picker ──────────────────────────────────────────────
+const EMOJIS = [
+  // smileys & emoção
+  '😀','😂','🤣','😍','🥰','😎','🥳','😊','😁','😆','😅','🤩','😘','🤗','😜',
+  '😢','😭','😤','😡','🤔','😮','😱','🙄','😴','🤒','🫡','🫶','🙏','💀','👻',
+  // mãos & pessoas
+  '👍','👎','👏','🙌','💪','🤝','✌️','🤞','👋','🫂','🤌','💅','🫰',
+  // corações & símbolos
+  '❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❤️‍🔥','💯','✨','🔥','⚡','💫','🌟','⭐','🎉','🎊','🏆',
+  // natureza
+  '🌈','☀️','🌙','🌊','🌸','🌺','🌻','🍀','🌿','🌴',
+  // objetos & tech
+  '📱','💻','🎮','📷','🎵','🎶','🎯','🚀','💡','🔧','📦','🛒','💰','💎','🔑',
+  // comida
+  '🍕','🍔','🍦','☕','🍺','🥂','🍾',
+  // gestos extras
+  '🫠','😇','🤯','🥴','🤑','😏','🧐',
+];
+
+const pickerHtml = `<div id="emojiPicker" style="
+  display:none;position:absolute;z-index:1000;background:var(--card);
+  border:1px solid var(--border);border-radius:8px;padding:8px;
+  width:280px;max-height:200px;overflow-y:auto;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);line-height:1.4;font-size:1.3rem;">
+  ${EMOJIS.map(e => `<span class="ep" style="cursor:pointer;padding:2px 3px;border-radius:4px;display:inline-block;" title="${e}">${e}</span>`).join('')}
+</div>`;
+document.body.insertAdjacentHTML('beforeend', pickerHtml);
+
+const picker     = document.getElementById('emojiPicker');
+let   pickerTarget = null;
+
+document.querySelectorAll('.emoji-trigger').forEach(btn => {
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const targetId = btn.dataset.target;
+        pickerTarget = document.getElementById(targetId);
+
+        // posiciona o picker junto ao botão
+        const rect = btn.getBoundingClientRect();
+        picker.style.top  = (rect.bottom + window.scrollY + 4) + 'px';
+        picker.style.left = Math.min(rect.left + window.scrollX, window.innerWidth - 300) + 'px';
+        picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
+    });
+});
+
+picker.addEventListener('click', e => {
+    const span = e.target.closest('.ep');
+    if (!span || !pickerTarget) return;
+    const emoji = span.textContent;
+    const start = pickerTarget.selectionStart;
+    const end   = pickerTarget.selectionEnd;
+    pickerTarget.value = pickerTarget.value.slice(0, start) + emoji + pickerTarget.value.slice(end);
+    pickerTarget.selectionStart = pickerTarget.selectionEnd = start + emoji.length;
+    pickerTarget.focus();
+    picker.style.display = 'none';
+    // actualiza contador
+    if (pickerTarget === legendaEl) updateCount();
+    else updateCommentCount();
+});
+
+// hover highlight
+picker.addEventListener('mouseover', e => { if (e.target.classList.contains('ep')) e.target.style.background = 'var(--hover)'; });
+picker.addEventListener('mouseout',  e => { if (e.target.classList.contains('ep')) e.target.style.background = ''; });
+
+// fechar ao clicar fora
+document.addEventListener('click', () => { picker.style.display = 'none'; });
 </script>
