@@ -25,21 +25,54 @@ function bufferRequest(string $query, array $variables, string $apiKey): array {
     return json_decode($body, true) ?: ['errors' => [['message' => 'Resposta inválida da API']]];
 }
 
+// Tipos válidos por plataforma
+const BUFFER_TIPOS = [
+    'instagram' => ['post', 'reel', 'story', 'carousel'],
+    'facebook'  => ['post', 'story', 'reel'],
+    'tiktok'    => ['video'],
+    'x'         => ['post'],
+];
+
 // Cria um post agendado no Buffer — devolve o ID Buffer ou null em caso de erro
 function bufferCreatePost(
     string  $channelId,
+    string  $platform,
     string  $text,
     string  $scheduledAt,
+    string  $tipoConteudo,
     string  $apiKey,
-    ?string $imageUrl = null
+    ?string $imageUrl = null,
+    ?string $titulo   = null
 ): ?string {
     $input = [
         'channelId'      => $channelId,
         'text'           => $text,
-        'schedulingType' => 'scheduled',
+        'schedulingType' => 'automatic',
+        'mode'           => 'customScheduled',
         'dueAt'          => (new DateTimeImmutable($scheduledAt))->format(DateTimeInterface::ATOM),
+        'assets'         => $imageUrl ? [['type' => 'image', 'url' => $imageUrl]] : [],
     ];
-    if ($imageUrl) $input['assets'] = [['type' => 'image', 'url' => $imageUrl]];
+
+    // metadata específico por plataforma
+    $metadata = [];
+    switch ($platform) {
+        case 'instagram':
+            $tipo = in_array($tipoConteudo, BUFFER_TIPOS['instagram']) ? $tipoConteudo : 'post';
+            $metadata['instagram'] = [
+                'type'              => $tipo,
+                'shouldShareToFeed' => $tipo !== 'story',
+            ];
+            break;
+        case 'facebook':
+            $tipo = in_array($tipoConteudo, BUFFER_TIPOS['facebook']) ? $tipoConteudo : 'post';
+            $metadata['facebook'] = ['type' => $tipo];
+            break;
+        case 'tiktok':
+            $metadata['tiktok'] = ['title' => $titulo ?: $text];
+            break;
+        // x/twitter não precisa de metadata especial
+    }
+    if ($metadata) $input['metadata'] = $metadata;
 
     $mutation = 'mutation CreatePost($input: CreatePostInput!) {
         createPost(input: $input) {
@@ -50,7 +83,7 @@ function bufferCreatePost(
 
     $result = bufferRequest($mutation, ['input' => $input], $apiKey);
 
-    if (!empty($result['errors']))                           return null;
+    if (!empty($result['errors']))                            return null;
     if (!empty($result['data']['createPost']['userErrors'])) return null;
     return $result['data']['createPost']['post']['id'] ?? null;
 }
@@ -64,8 +97,8 @@ function bufferDeletePost(string $bufferId, string $apiKey): bool {
         }
     }';
     $result = bufferRequest($mutation, ['input' => ['postId' => $bufferId]], $apiKey);
-    if (!empty($result['errors']))                            return false;
-    if (!empty($result['data']['deletePost']['userErrors']))  return false;
+    if (!empty($result['errors']))                           return false;
+    if (!empty($result['data']['deletePost']['userErrors'])) return false;
     return !empty($result['data']['deletePost']['deletedPostId']);
 }
 

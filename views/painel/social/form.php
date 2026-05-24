@@ -53,6 +53,15 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
           </div>
         </div>
 
+        <!-- tipo de conteúdo (dinâmico por plataforma) -->
+        <div class="col-12 col-md-6">
+          <div class="hx-form-group">
+            <label class="hx-label">Tipo de conteúdo *</label>
+            <select name="tipo_conteudo" id="tipoConteudo" class="hx-input" required style="height:40px;">
+            </select>
+          </div>
+        </div>
+
         <!-- estado -->
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
@@ -153,22 +162,60 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
 </div>
 
 <script>
-// contador de caracteres para a legenda — útil para saber o limite de cada plataforma
-const legendaEl  = document.querySelector('[name="legenda"]');
+const legendaEl   = document.querySelector('[name="legenda"]');
 const charCountEl = document.getElementById('charCount');
+const plataformaEl = document.querySelector('[name="plataforma"]');
+const tipoEl      = document.getElementById('tipoConteudo');
 
 const LIMITES = { instagram: 2200, tiktok: 2200, x: 280, facebook: 63206 };
 
+const TIPOS = {
+    instagram: [
+        ['post',     'Post (imagem/vídeo)'],
+        ['reel',     'Reel'],
+        ['story',    'Story'],
+        ['carousel', 'Carrossel'],
+    ],
+    facebook: [
+        ['post',  'Post'],
+        ['story', 'Story'],
+        ['reel',  'Reel'],
+    ],
+    tiktok: [
+        ['video', 'Vídeo'],
+    ],
+    x: [
+        ['post', 'Tweet'],
+    ],
+};
+
+const tipoAtual = <?= json_encode(fv('tipo_conteudo', $post ?? null, 'post')) ?>;
+
+function atualizarTipos() {
+    const plt  = plataformaEl.value;
+    const opts = TIPOS[plt] || [['post', 'Post']];
+    tipoEl.innerHTML = '';
+    opts.forEach(([val, label]) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        if (val === tipoAtual) o.selected = true;
+        tipoEl.appendChild(o);
+    });
+}
+
 function updateCount() {
-    const n = legendaEl.value.length;
-    const plt = document.querySelector('[name="plataforma"]').value;
+    const n   = legendaEl.value.length;
+    const plt = plataformaEl.value;
     const lim = LIMITES[plt] || 2200;
     charCountEl.textContent = n;
     charCountEl.style.color = n > lim ? 'var(--danger)' : '';
     if (n > lim) charCountEl.textContent += ` / ${lim} ⚠`;
 }
 
+plataformaEl?.addEventListener('change', () => { atualizarTipos(); updateCount(); });
 legendaEl?.addEventListener('input', updateCount);
-document.querySelector('[name="plataforma"]')?.addEventListener('change', updateCount);
+
+atualizarTipos();
 updateCount();
 </script>

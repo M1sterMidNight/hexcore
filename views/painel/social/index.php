@@ -88,6 +88,9 @@ $pageTitle = 'Social Media';
           <td class="px-3 py-2">
             <i class="bi <?= $pInfo[0] ?>" style="font-size:1.1rem;color:<?= $pInfo[1] ?>;"></i>
             <span class="ms-1"><?= ucfirst($r['plataforma']) ?></span>
+            <?php if (!empty($r['tipo_conteudo']) && $r['tipo_conteudo'] !== 'post'): ?>
+            <span class="hx-badge hx-badge-muted ms-1" style="font-size:.7rem;"><?= htmlspecialchars($r['tipo_conteudo']) ?></span>
+            <?php endif; ?>
           </td>
           <td class="px-3 py-2">
             <strong><?= htmlspecialchars($r['titulo']) ?></strong>

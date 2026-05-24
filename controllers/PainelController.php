@@ -1344,6 +1344,7 @@ class PainelController {
         $legenda        = trim($_POST['legenda'] ?? '');
         $urlPost        = trim($_POST['url_post'] ?? '');
         $dataPublicacao = trim($_POST['data_publicacao'] ?? '');
+        $tipoConteudo   = trim($_POST['tipo_conteudo'] ?? 'post');
 
         $plataformasValidas = ['instagram', 'tiktok', 'x', 'facebook'];
         // 'erro' não é seleccionável no form — só setado pelo cron/sincronizar
@@ -1416,7 +1417,7 @@ class PainelController {
                 }
                 $imageUrl = $imagemExistente ? BASE_URL . '/uploads/' . $imagemExistente : null;
 
-                $bufferPostId = bufferCreatePost($channelId, $legenda, $dataPublicacao, $apiKey, $imageUrl);
+                $bufferPostId = bufferCreatePost($channelId, $plataforma, $legenda, $dataPublicacao, $tipoConteudo, $apiKey, $imageUrl, $titulo);
             }
         }
 
@@ -1424,19 +1425,19 @@ class PainelController {
             $imgSql   = $imagem ? ', imagem=?' : '';
             $imgParam = $imagem ? [$imagem] : [];
             $params   = array_merge(
-                [$plataforma, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null, $bufferPostId],
+                [$plataforma, $tipoConteudo, $status, $titulo, $legenda, $urlPost ?: null, $dataPublicacao ?: null, $bufferPostId],
                 $imgParam, [$id]
             );
             $db->prepare(
-                "UPDATE social_posts SET plataforma=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?,buffer_post_id=?$imgSql WHERE id=?"
+                "UPDATE social_posts SET plataforma=?,tipo_conteudo=?,status=?,titulo=?,legenda=?,url_post=?,data_publicacao=?,buffer_post_id=?$imgSql WHERE id=?"
             )->execute($params);
             auditLog('social_editar', 'social_posts', $id);
         } else {
             $db->prepare(
-                "INSERT INTO social_posts (plataforma,status,titulo,legenda,url_post,data_publicacao,imagem,user_id,buffer_post_id)
-                 VALUES (?,?,?,?,?,?,?,?,?)"
+                "INSERT INTO social_posts (plataforma,tipo_conteudo,status,titulo,legenda,url_post,data_publicacao,imagem,user_id,buffer_post_id)
+                 VALUES (?,?,?,?,?,?,?,?,?,?)"
             )->execute([
-                $plataforma, $status, $titulo, $legenda,
+                $plataforma, $tipoConteudo, $status, $titulo, $legenda,
                 $urlPost ?: null, $dataPublicacao ?: null,
                 $imagem, currentUserId(), $bufferPostId,
             ]);
