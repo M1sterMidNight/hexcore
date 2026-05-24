@@ -12,3 +12,6 @@ error_log
 .vscode/
 .idea/
 *.swp
+
+# Docs de planeamento interno (não são código do site)
+docs/
