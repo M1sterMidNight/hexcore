@@ -2,7 +2,7 @@
 // Buffer API — GraphQL helpers (servidor apenas, nunca expor ao cliente)
 // Documentação: https://buffer.com/developers/api
 
-define('BUFFER_API_URL', 'https://api.bufferapp.com/graphql');
+define('BUFFER_API_URL', 'https://api.buffer.com/graphql');
 
 // Executa um pedido GraphQL ao Buffer e devolve o array descodificado
 function bufferRequest(string $query, array $variables, string $apiKey): array {
