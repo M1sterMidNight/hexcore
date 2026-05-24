@@ -52,9 +52,11 @@ $pageTitle = 'Stock'; ?>
           <td class="text-muted"><?= $p['stock_minimo'] ?></td>
           <td style="font-family:'Rajdhani',sans-serif;font-weight:700;"><?= number_format((float)$p['preco'],2,',','.') ?>€</td>
           <td>
-            <!-- data-id passa o ID do produto para o JS que abre o modal de restabelecer stock -->
-            <button class="btn-hex btn-hex-ghost pnl-stock-btn" data-id="<?= $p['id'] ?>" style="padding:.2rem .6rem;font-size:.8rem;">
-              <i class="bi bi-plus-circle"></i> Restabelecer
+            <button class="btn-hex btn-hex-ghost pnl-stock-btn"
+                    data-id="<?= $p['id'] ?>"
+                    data-minimo="<?= (int)$p['stock_minimo'] ?>"
+                    style="padding:.2rem .6rem;font-size:.8rem;">
+              <i class="bi bi-pencil"></i> Editar
             </button>
           </td>
         </tr>
@@ -73,53 +75,78 @@ $pageTitle = 'Stock'; ?>
 </ul></nav>
 <?php endif; ?>
 
-<!-- modal para ajustar stock — oculto por CSS, aberto pelo openModal('stockModal') no JS abaixo -->
-<div class="hx-modal" id="stockModal">
-  <div class="hx-modal-content" style="max-width:340px;">
-    <div class="hx-modal-header"><h5>Atualizar Stock</h5><button onclick="closeModal('stockModal')"><i class="bi bi-x-lg"></i></button></div>
-    <form id="stockForm" class="p-3">
+<!-- modal para ajustar stock -->
+<div class="hx-modal-backdrop" id="stockModal">
+  <div class="hx-modal" style="max-width:360px;width:100%;">
+    <div class="hx-modal-header">
+      <span class="hx-modal-title">Editar Stock</span>
+      <button class="hx-modal-close" onclick="closeModal('stockModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="stockForm" class="hx-modal-body">
       <?= csrfInput() ?>
-      <!-- campo hidden preenchido pelo JS com o data-id do botão clicado -->
       <input type="hidden" name="produto_id" id="stockProdId">
+
       <div class="hx-form-group mb-3">
-        <label class="hx-label" for="stock-tipo">Tipo</label>
-        <!-- "add" soma ao stock actual; "set" substitui o valor completamente -->
+        <label class="hx-label" for="stock-tipo">Tipo de actualização</label>
         <select id="stock-tipo" name="tipo" class="hx-input">
-          <option value="add">Adicionar ao stock</option>
+          <option value="add">Adicionar ao stock actual</option>
           <option value="set">Definir stock exacto</option>
         </select>
       </div>
+
       <div class="hx-form-group mb-3">
         <label class="hx-label" for="stock-quantidade">Quantidade</label>
         <input type="number" id="stock-quantidade" name="quantidade" class="hx-input" min="0" value="1" autocomplete="off" required>
       </div>
+
+      <div class="hx-form-group mb-4">
+        <label class="hx-label" for="stock-minimo">Mínimo de alerta</label>
+        <input type="number" id="stock-minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off">
+        <p class="text-muted mt-1" style="font-size:.75rem;">A linha fica vermelha quando o stock atingir este valor.</p>
+      </div>
+
       <button type="submit" class="btn-hex btn-hex-primary w-100">Guardar</button>
     </form>
   </div>
 </div>
 
 <?php $extraJs[] = "
-// ao clicar em 'Restabelecer', preenche o campo hidden com o ID e abre o modal
 document.querySelectorAll('.pnl-stock-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    document.getElementById('stockProdId').value = btn.dataset.id;
+    document.getElementById('stockProdId').value   = btn.dataset.id;
+    document.getElementById('stock-minimo').value  = btn.dataset.minimo ?? 0;
+    document.getElementById('stock-quantidade').value = 1;
     openModal('stockModal');
   });
 });
 
-// submit do formulário via fetch para não recarregar a página;
-// depois de guardar, actualiza o número de stock na tabela em tempo real
-document.getElementById('stockForm').addEventListener('submit',async e=>{
+document.getElementById('stockForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  const fd = new FormData(e.target);
+  const fd  = new FormData(e.target);
   const res = await fetch('".BASE_URL."/painel/stock/atualizar',{method:'POST',body:fd});
-  const j = await res.json();
+  const j   = await res.json();
   if(j.ok){
-    // o controller devolve j.stock com o valor actualizado — meto-o directamente no span
-    const el = document.getElementById('stock-'+fd.get('produto_id'));
-    if(el) el.textContent = j.stock;
+    const pid = fd.get('produto_id');
+    const stockEl  = document.getElementById('stock-'+pid);
+    const btn      = document.querySelector('.pnl-stock-btn[data-id=\"'+pid+'\"]');
+    if(stockEl) stockEl.textContent = j.stock;
+    if(btn)     btn.dataset.minimo  = j.minimo;
+    // actualiza a coluna Mínimo na linha da tabela
+    if(btn){
+      const row = btn.closest('tr');
+      if(row){
+        const minimoCell = row.querySelectorAll('td')[4];
+        if(minimoCell) minimoCell.textContent = j.minimo;
+        // re-avalia cor de alerta
+        const baixo = j.stock <= j.minimo;
+        row.classList.toggle('pnl-row-danger', baixo);
+        if(stockEl) stockEl.classList.toggle('danger', baixo);
+      }
+    }
     closeModal('stockModal');
-    showToast('Stock atualizado!','success');
+    showToast('Stock actualizado!','success');
+  } else {
+    showToast('Erro ao actualizar.','error');
   }
 });
 "; ?>

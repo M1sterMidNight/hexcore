@@ -183,23 +183,30 @@ class PainelController {
         $this->render('stock/index', compact('produtos', 'total', 'totalPaginas', 'p', 'q', 'filtro'));
     }
 
-    // AJAX — actualizar stock de um produto (set directo ou incremento)
+    // AJAX — actualizar stock e/ou stock_minimo de um produto
     public function atualizarStock(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        $id   = (int)($_POST['produto_id'] ?? 0);
-        $qt   = (int)($_POST['quantidade'] ?? 0);
-        $tipo = $_POST['tipo'] ?? 'set'; // 'set' = valor absoluto | 'add' = soma
-        $db   = $this->db();
+        $id      = (int)($_POST['produto_id'] ?? 0);
+        $qt      = (int)($_POST['quantidade'] ?? 0);
+        $tipo    = $_POST['tipo'] ?? 'set';
+        $minimo  = isset($_POST['stock_minimo']) ? max(0, (int)$_POST['stock_minimo']) : null;
+        $db      = $this->db();
+
         if ($tipo === 'add') {
             $db->prepare("UPDATE produtos SET stock=stock+? WHERE id=?")->execute([$qt, $id]);
         } else {
             $db->prepare("UPDATE produtos SET stock=? WHERE id=?")->execute([$qt, $id]);
         }
-        $novoStock = $db->prepare("SELECT stock FROM produtos WHERE id=?");
-        $novoStock->execute([$id]);
+        if ($minimo !== null) {
+            $db->prepare("UPDATE produtos SET stock_minimo=? WHERE id=?")->execute([$minimo, $id]);
+        }
+
+        $row = $db->prepare("SELECT stock, stock_minimo FROM produtos WHERE id=?");
+        $row->execute([$id]);
+        $row = $row->fetch();
         auditLog('stock_update', 'produtos', $id);
-        $this->json(['ok' => true, 'stock' => (int)$novoStock->fetchColumn()]);
+        $this->json(['ok' => true, 'stock' => (int)$row['stock'], 'minimo' => (int)$row['stock_minimo']]);
     }
 
     // produtos (CRUD)
