@@ -1,3 +1,21 @@
+// duplo aviso genérico para todas as eliminações no painel
+window.confirmarEliminar = function (nome, aviso) {
+  var msg = '⚠️  ATENÇÃO — AÇÃO DESTRUTIVA\n' +
+            '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+            'Está prestes a eliminar permanentemente:\n' +
+            '  → ' + nome + '\n\n';
+  if (aviso) msg += aviso + '\n\n';
+  msg += 'Esta ação é IRREVERSÍVEL. Deseja mesmo continuar?';
+  if (!confirm(msg)) return false;
+  return confirm(
+    '🔴  CONFIRMAÇÃO FINAL\n' +
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+    'Tem a certeza ABSOLUTA que quer eliminar\n' +
+    'permanentemente "' + nome + '"?\n\n' +
+    'Clique OK para confirmar a eliminação definitiva.'
+  );
+};
+
 (function () {
   'use strict';
   /* painel.js — JS específico do painel interno
@@ -36,11 +54,9 @@
   }
 
   /* confirm delete/destructive buttons */
-  // qualquer elemento com data-confirm="mensagem" mostra um confirm() antes de agir
-  // usado nos botões de eliminar para evitar apagar por acidente
   document.querySelectorAll('[data-confirm]').forEach(el => {
     el.addEventListener('click', e => {
-      if (!confirm(el.dataset.confirm || 'Tens a certeza?')) e.preventDefault();
+      if (!confirmarEliminar(el.dataset.confirm)) e.preventDefault();
     });
   });
 

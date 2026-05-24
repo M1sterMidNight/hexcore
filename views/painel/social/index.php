@@ -110,11 +110,10 @@ $pageTitle = 'Social Media';
                 <i class="bi bi-pencil"></i>
               </a>
               <!-- eliminar com confirmação -->
-              <form method="POST" action="<?= BASE_URL ?>/painel/social/<?= $r['id'] ?>/eliminar">
+              <form method="POST" action="<?= BASE_URL ?>/painel/social/<?= $r['id'] ?>/eliminar"
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($r['titulo'])) ?>')">
                 <?= csrfInput() ?>
-                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--danger);"
-                        title="Eliminar"
-                        data-confirm="Eliminar o post '<?= htmlspecialchars($r['titulo']) ?>'?">
+                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--danger);" title="Eliminar">
                   <i class="bi bi-trash"></i>
                 </button>
               </form>

@@ -84,7 +84,7 @@ $pageTitle = 'Subcategorias'; ?>
             </button>
             <?php if (hasRole(ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/subcategoria/<?= $s['id'] ?>/eliminar"
-                  onsubmit="return confirm('Eliminar subcategoria \'<?= addslashes(htmlspecialchars($s['titulo'])) ?>\'?');">
+                  onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($s['titulo'])) ?>', 'Os produtos associados a esta subcategoria perderão a associação.')">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar">
                 <i class="bi bi-trash"></i>

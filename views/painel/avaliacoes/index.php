@@ -46,7 +46,7 @@ $pageTitle = 'Avaliações'; ?>
       </form>
       <?php endif; ?>
       <!-- eliminar tem confirm() no onsubmit para evitar apagar por acidente -->
-      <form method="POST" action="<?= BASE_URL ?>/painel/avaliacao/<?=$av['id']?>/eliminar" onsubmit="return confirm('Eliminar avaliação?')">
+      <form method="POST" action="<?= BASE_URL ?>/painel/avaliacao/<?=$av['id']?>/eliminar" onsubmit="return confirmarEliminar('Avaliação de <?= addslashes(htmlspecialchars($av['autor'] ?? 'utilizador')) ?>')">
         <?= csrfInput() ?>
         <button type="submit" class="btn-hex btn-hex-danger" style="padding:.2rem .7rem;font-size:.8rem;"><i class="bi bi-trash"></i></button>
       </form>

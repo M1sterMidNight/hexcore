@@ -77,11 +77,10 @@ $pageTitle = 'Slides';
                   <i class="bi bi-<?= $s['ativo'] ? 'eye-slash' : 'eye' ?>"></i>
                 </button>
               </form>
-              <form method="POST" action="<?= BASE_URL ?>/painel/slides/<?= $s['id'] ?>/eliminar" style="display:inline;">
+              <form method="POST" action="<?= BASE_URL ?>/painel/slides/<?= $s['id'] ?>/eliminar" style="display:inline;"
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($s['nome'])) ?>', 'A imagem associada a este slide também será eliminada.')">
                 <?= csrfInput() ?>
-                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--danger);"
-                        title="Eliminar"
-                        data-confirm="Eliminar o slide '<?= htmlspecialchars($s['nome']) ?>'?">
+                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--danger);" title="Eliminar">
                   <i class="bi bi-trash"></i>
                 </button>
               </form>

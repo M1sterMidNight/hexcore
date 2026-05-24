@@ -31,7 +31,7 @@ $pageTitle = 'Catálogo de Reparações'; ?>
                 <i class="bi bi-pencil"></i>
               </button>
               <form method="POST" action="<?= BASE_URL ?>/painel/reparacoes/catalogo/tipo/eliminar"
-                    onsubmit="return confirm('Eliminar e todas as suas marcas e modelos?')">
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($t['nome'])) ?>', 'Serão eliminadas TODAS as marcas e modelos associados a este tipo.')">
                 <?= csrfInput() ?>
                 <input type="hidden" name="id" value="<?= $t['id'] ?>">
                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
@@ -78,7 +78,7 @@ $pageTitle = 'Catálogo de Reparações'; ?>
                 <i class="bi bi-pencil"></i>
               </button>
               <form method="POST" action="<?= BASE_URL ?>/painel/reparacoes/catalogo/marca/eliminar"
-                    onsubmit="return confirm('Eliminar e todos os seus modelos?')">
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($m['nome'])) ?>', 'Serão eliminados TODOS os modelos associados a esta marca.')">
                 <?= csrfInput() ?>
                 <input type="hidden" name="id"      value="<?= $m['id'] ?>">
                 <input type="hidden" name="tipo_id" value="<?= $activeTipoId ?>">
@@ -124,7 +124,7 @@ $pageTitle = 'Catálogo de Reparações'; ?>
                 <i class="bi bi-pencil"></i>
               </button>
               <form method="POST" action="<?= BASE_URL ?>/painel/reparacoes/catalogo/modelo/eliminar"
-                    onsubmit="return confirm('Eliminar este modelo?')">
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($mo['nome'])) ?>', 'Este modelo será removido do catálogo de reparações.')">
                 <?= csrfInput() ?>
                 <input type="hidden" name="id"       value="<?= $mo['id'] ?>">
                 <input type="hidden" name="marca_id" value="<?= $activeMarcaId ?>">

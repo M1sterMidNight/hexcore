@@ -82,7 +82,7 @@ $pageTitle = 'Categorias'; ?>
             </button>
             <?php if (hasRole(ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/categoria/<?= $c['id'] ?>/eliminar"
-                  onsubmit="return confirm('Eliminar categoria \'<?= addslashes(htmlspecialchars($c['titulo'])) ?>\'?\n\nIsto só é possível se não tiver produtos associados.');">
+                  onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($c['titulo'])) ?>', 'Todos os produtos desta categoria ficarão sem categoria associada.')">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar">
                 <i class="bi bi-trash"></i>
