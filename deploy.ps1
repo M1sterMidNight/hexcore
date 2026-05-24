@@ -55,6 +55,23 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# 6. garantir ficheiros de seguranca que nao estao no git
+ssh $server @"
+# uploads/.htaccess — bloquear execucao de PHP em uploads
+if [ ! -f $remote/uploads/.htaccess ]; then
+    mkdir -p $remote/uploads
+    cat > $remote/uploads/.htaccess << 'HTEOF'
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>
+HTEOF
+    echo '  uploads/.htaccess criado'
+fi
+# pasta avatars
+mkdir -p $remote/uploads/avatars
+chown -R www-data:www-data $remote/uploads
+"@
+
 Write-Host ""
 Write-Host "Deploy concluido!" -ForegroundColor Green
 Write-Host ""
