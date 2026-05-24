@@ -37,7 +37,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- plataforma -->
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
-            <label class="hx-label">Plataforma *</label>
+            <label class="hx-label" for="plataformaEl">Plataforma *</label>
             <select name="plataforma" id="plataformaEl" class="hx-input" required style="height:40px;">
               <?php
               $plataformas = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'x' => 'X (Twitter)', 'facebook' => 'Facebook'];
@@ -53,7 +53,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- tipo de conteúdo (dinâmico por plataforma) -->
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
-            <label class="hx-label">Tipo de conteúdo *</label>
+            <label class="hx-label" for="tipoConteudo">Tipo de conteúdo *</label>
             <select name="tipo_conteudo" id="tipoConteudo" class="hx-input" required style="height:40px;">
             </select>
           </div>
@@ -62,7 +62,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- estado -->
         <div class="col-12 col-md-6">
           <div class="hx-form-group">
-            <label class="hx-label">Estado *</label>
+            <label class="hx-label" for="statusEl">Estado *</label>
             <?php
             $selSt = fv('status', $post ?? null, 'rascunho');
             if ($selSt === 'erro'):
@@ -92,7 +92,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- data de publicação programada (só visível quando "Programado") -->
         <div class="col-12 col-md-6" id="wrapDataPublicacao">
           <div class="hx-form-group">
-            <label class="hx-label">Data de publicação</label>
+            <label class="hx-label" for="dataPublicacaoEl">Data de publicação</label>
             <input type="datetime-local" name="data_publicacao" id="dataPublicacaoEl" class="hx-input"
                    value="<?= htmlspecialchars(fv('data_publicacao', $post ?? null)) ?>">
             <p class="text-muted mt-1" style="font-size:.75rem;">Obrigatório se o estado for "Programado".</p>
@@ -102,8 +102,8 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- título -->
         <div class="col-12">
           <div class="hx-form-group">
-            <label class="hx-label">Título *</label>
-            <input type="text" name="titulo" class="hx-input" required maxlength="255"
+            <label class="hx-label" for="tituloEl">Título *</label>
+            <input type="text" name="titulo" id="tituloEl" class="hx-input" required maxlength="255"
                    value="<?= htmlspecialchars(fv('titulo', $post ?? null)) ?>"
                    placeholder="Título interno para identificar o post">
           </div>
@@ -113,7 +113,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12">
           <div class="hx-form-group">
             <div class="d-flex align-items-center justify-content-between mb-1">
-              <label class="hx-label mb-0">Legenda / Texto *</label>
+              <label class="hx-label mb-0" for="legendaEl">Legenda / Texto *</label>
               <button type="button" class="btn-hex btn-hex-ghost emoji-trigger"
                       data-target="legendaEl" style="padding:.15rem .4rem;font-size:.85rem;" title="Inserir emoji">
                 😀
@@ -132,7 +132,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <div class="col-12" id="wrapPrimeiroComentario" style="display:none;">
           <div class="hx-form-group">
             <div class="d-flex align-items-center justify-content-between mb-1">
-              <label class="hx-label mb-0">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
+              <label class="hx-label mb-0" for="primeiroComentarioEl">Primeiro comentário <span class="text-muted" style="font-size:.75rem;">(opcional)</span></label>
               <button type="button" class="btn-hex btn-hex-ghost emoji-trigger"
                       data-target="primeiroComentarioEl" style="padding:.15rem .4rem;font-size:.85rem;" title="Inserir emoji">
                 😀
@@ -151,7 +151,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- média: imagem ou vídeo -->
         <div class="col-12">
           <div class="hx-form-group">
-            <label class="hx-label" id="mediaLabel">Imagem / Vídeo</label>
+            <label class="hx-label" id="mediaLabel" for="mediaInput">Imagem / Vídeo</label>
             <?php if ($editando && !empty($post['imagem'])): ?>
             <?php $ext = strtolower(pathinfo($post['imagem'], PATHINFO_EXTENSION)); ?>
             <div class="mb-2">
@@ -175,8 +175,8 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
         <!-- URL do post (preenche depois de publicar) -->
         <div class="col-12">
           <div class="hx-form-group">
-            <label class="hx-label">URL do post</label>
-            <input type="url" name="url_post" class="hx-input"
+            <label class="hx-label" for="urlPostEl">URL do post</label>
+            <input type="url" name="url_post" id="urlPostEl" class="hx-input"
                    value="<?= htmlspecialchars(fv('url_post', $post ?? null)) ?>"
                    placeholder="https://instagram.com/p/...">
             <p class="text-muted mt-1" style="font-size:.75rem;">Preenche depois de o post estar publicado na plataforma.</p>
