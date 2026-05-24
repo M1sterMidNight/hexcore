@@ -27,14 +27,34 @@ $pageTitle = 'Audit Log'; ?>
           <td><code style="font-size:.8rem;color:var(--accent);"><?= htmlspecialchars($l['acao']) ?></code></td>
           <!-- tabela + registo_id identifica o registo afectado — ex: 'encomendas #47' -->
           <td class="text-muted" style="font-size:.8rem;"><?= htmlspecialchars($l['tabela'] ?? '') ?> <?= $l['registo_id'] ? '#'.$l['registo_id'] : '' ?></td>
-          <!-- IP para rastrear acesso suspeito de endereços não habituais -->
-          <td class="text-muted" style="font-size:.8rem;"><?= htmlspecialchars($l['ip'] ?? '') ?></td>
+          <!-- IP mascarado por defeito; botão olho revela/oculta -->
+          <td class="text-muted" style="font-size:.8rem;white-space:nowrap;">
+            <?php if (!empty($l['ip'])): ?>
+              <span class="ip-mask" data-ip="<?= htmlspecialchars($l['ip']) ?>">•••.•••.•••.•••</span>
+              <button class="ip-toggle" title="Mostrar/ocultar IP" style="background:none;border:none;padding:0 0 0 3px;cursor:pointer;color:var(--text-muted);vertical-align:middle;line-height:1;">
+                <i class="bi bi-eye" style="font-size:.85rem;"></i>
+              </button>
+            <?php endif; ?>
+          </td>
         </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
 </div>
+
+<script>
+document.querySelectorAll('.ip-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const span = btn.previousElementSibling;
+    const real = span.dataset.ip;
+    const hidden = '•••.•••.•••.•••';
+    const visible = span.textContent.trim() === hidden;
+    span.textContent = visible ? real : hidden;
+    btn.querySelector('i').className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+  });
+});
+</script>
 
 <!-- paginação simples sem filtros — audit log ordenado por data DESC no controller -->
 <?php if ($totalPaginas>1): ?><nav class="mt-3"><ul class="hx-pagination"><?php for($i=1;$i<=$totalPaginas;$i++): ?><li class="<?=$i===$p?'active':''?>"><a href="?p=<?=$i?>"><?=$i?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
