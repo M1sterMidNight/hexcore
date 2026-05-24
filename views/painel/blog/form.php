@@ -51,7 +51,7 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
           <textarea id="resumo" name="resumo" class="hx-input" rows="2" maxlength="500" data-counter style="resize:vertical;"><?= htmlspecialchars($post['resumo'] ?? '') ?></textarea>
         </div>
         <div class="hx-form-group">
-          <label class="hx-label">Conteúdo</label>
+          <p class="hx-label">Conteúdo</p>
           <div id="quill-editor"></div>
           <input type="hidden" id="blogConteudo" name="conteudo" value="<?= htmlspecialchars($post['conteudo'] ?? '') ?>">
         </div>
