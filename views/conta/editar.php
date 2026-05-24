@@ -30,6 +30,15 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </div>
             <div class="col-12 col-md-6">
               <div class="hx-form-group">
+                <label class="hx-label" for="nome_publico">
+                  Nome público
+                  <span title="Este é o nome que aparece publicamente nas tuas avaliações de produtos. Se deixares em branco, usamos o teu primeiro nome." style="cursor:help;color:var(--text-muted);font-size:.8rem;margin-left:.3rem;">&#9432;</span>
+                </label>
+                <input type="text" id="nome_publico" name="nome_publico" class="hx-input" maxlength="50" data-counter autocomplete="off" placeholder="Ex: João S." value="<?= htmlspecialchars($userData['nome_publico'] ?? '') ?>">
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="hx-form-group">
                 <label class="hx-label" for="contacto">Contacto</label>
                 <input type="tel" id="contacto" name="contacto" class="hx-input" maxlength="20" autocomplete="tel" value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>">
               </div>
@@ -67,7 +76,13 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="col-12">
               <div class="hx-form-group">
                 <label class="hx-label" for="imagem">Foto de perfil</label>
+                <?php if (!empty($userData['imagem'])): ?>
+                <div style="margin-bottom:.6rem;">
+                  <img src="<?= BASE_URL . '/uploads/' . htmlspecialchars($userData['imagem']) ?>" alt="Foto atual" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--border);">
+                </div>
+                <?php endif; ?>
                 <input type="file" id="imagem" name="imagem" class="hx-input" accept="image/*" style="padding:.4rem;">
+                <p style="font-size:.76rem;color:var(--text-muted);margin-top:.4rem;"><i class="bi bi-eye" style="margin-right:.25rem;"></i>A tua foto de perfil pode ser visível a outros utilizadores nas avaliações de produtos.</p>
               </div>
             </div>
           </div>

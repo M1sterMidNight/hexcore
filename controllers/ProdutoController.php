@@ -34,7 +34,9 @@ class ProdutoController {
 
         // avaliações aprovadas
         $avalStmt = $db->prepare(
-            'SELECT a.*, u.nome AS user_nome, u.imagem AS user_img
+            'SELECT a.*,
+                    COALESCE(NULLIF(u.nome_publico,""), SUBSTRING_INDEX(u.nome," ",1)) AS user_nome,
+                    u.imagem AS user_img
              FROM avaliacoes a JOIN utilizadores u ON u.id = a.user_id
              WHERE a.produto_id = ? AND a.aprovado = 1 ORDER BY a.created_at DESC'
         );

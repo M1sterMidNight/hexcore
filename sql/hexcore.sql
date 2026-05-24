@@ -44,6 +44,7 @@ CREATE TABLE `utilizadores` (
   `nif` varchar(20) DEFAULT NULL,
   `codigo_postal` varchar(10) DEFAULT NULL,
   `imagem` varchar(255) DEFAULT NULL,
+  `nome_publico` varchar(50) DEFAULT NULL,
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
   `email_verificado` tinyint(1) NOT NULL DEFAULT 0,
   `token_verificacao` varchar(255) DEFAULT NULL,

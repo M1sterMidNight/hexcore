@@ -309,6 +309,7 @@ class ContaController {
         $contacto     = trim($_POST['contacto']      ?? '');
         $nif          = preg_replace('/\D/', '', $_POST['nif'] ?? '');
         $codigoPostal = trim($_POST['codigo_postal'] ?? '');
+        $nomePublico  = trim($_POST['nome_publico']  ?? '');
 
         if (strlen($nome) < 2) {
             setFlash('error', 'Nome inválido.');
@@ -325,8 +326,8 @@ class ContaController {
             if ($upload['success']) $imagem = $upload['filename'];
         }
 
-        $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, nif=?, codigo_postal=?, imagem=? WHERE id=?')
-           ->execute([$nome, $cidade, $morada, $pais, $contacto ?: null, $nif ?: null, $codigoPostal ?: null, $imagem, currentUserId()]);
+        $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, nif=?, codigo_postal=?, imagem=?, nome_publico=? WHERE id=?')
+           ->execute([$nome, $cidade, $morada, $pais, $contacto ?: null, $nif ?: null, $codigoPostal ?: null, $imagem, $nomePublico ?: null, currentUserId()]);
 
         $_SESSION['user']['nome']   = $nome;
         $_SESSION['user']['imagem'] = $imagem;

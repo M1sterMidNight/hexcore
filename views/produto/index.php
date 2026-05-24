@@ -153,7 +153,12 @@
             <?php if (!empty($avaliacoes)): ?>
               <?php foreach ($avaliacoes as $av): ?>
               <div class="hx-card p-3 mb-3">
-                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                  <?php if (!empty($av['user_img'])): ?>
+                    <img src="<?= BASE_URL . '/uploads/' . htmlspecialchars($av['user_img']) ?>" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+                  <?php else: ?>
+                    <div style="width:34px;height:34px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--accent);flex-shrink:0;"><?= strtoupper(substr($av['user_nome'],0,1)) ?></div>
+                  <?php endif; ?>
                   <span style="font-weight:600;font-size:.9rem;"><?= htmlspecialchars($av['user_nome']) ?></span>
                   <span class="hx-badge hx-badge-success" style="font-size:.7rem;padding:.15rem .5rem;"><i class="bi bi-bag-check-fill"></i> Compra verificada</span>
                   <div style="color:var(--warning);font-size:.85rem;">
