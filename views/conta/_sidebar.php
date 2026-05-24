@@ -13,7 +13,7 @@ $user = currentUser();
   <div class="text-center mb-3 pb-3" style="border-bottom:1px solid var(--border);">
     <?php if ($user['imagem']): ?>
       <img src="<?= BASE_URL.'/uploads/'.htmlspecialchars($user['imagem']) ?>"
-           alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);">
+           alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:block;margin:0 auto;">
     <?php else: ?>
       <div style="width:64px;height:64px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;margin:0 auto;border:2px solid var(--border);">
         <i class="bi bi-person-fill" style="font-size:1.8rem;color:var(--text-muted);"></i>
