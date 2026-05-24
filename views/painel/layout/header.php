@@ -107,7 +107,7 @@
       <?php endif; ?>
 
       <!-- Conteúdo — blog, redes sociais e avaliações para marketing -->
-      <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE)): ?>
+      <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE) || hasRole(ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Conteúdo</p>
       <a href="<?= BASE_URL ?>/painel/blog" class="pnl-nav-item <?= str_contains($cur,'/painel/blog') ? 'active' : '' ?>">
         <i class="bi bi-newspaper"></i> Blog
