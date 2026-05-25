@@ -362,8 +362,9 @@ img { max-width: 100%; display: block; }
   pointer-events: auto;
   z-index: 2;
 }
-.hx-slider.dragging { cursor: grabbing; }
-.hx-slider.dragging * { pointer-events: none; }
+.hx-slider.dragging { cursor: grabbing; user-select: none; }
+.hx-slider.dragging * { cursor: grabbing; }
+.hx-slider.dragging img { pointer-events: none; }
 
 .hx-slide img {
   width: 100%;
