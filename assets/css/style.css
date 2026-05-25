@@ -346,7 +346,9 @@ img { max-width: 100%; display: block; }
   background: var(--surface);
   cursor: grab;
   border-radius: var(--radius-lg);
-  height: 580px;
+  aspect-ratio: 1920 / 580;
+  max-height: 580px;
+  width: 100%;
 }
 
 .hx-slide {
@@ -925,13 +927,13 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 /* Responsividade — mobile adjustments */
 @media (max-width: 768px) {
   :root { --nav-h: 56px; }
-  .hx-slider { height: 320px; }
+  .hx-slider { max-height: 320px; }
   .hx-slide-overlay { padding: 1.5rem; }
   .hx-modal { max-width: 100%; margin: 0 0.5rem; }
 }
 
 @media (max-width: 480px) {
-  .hx-slider { height: 220px; }
+  .hx-slider { max-height: 220px; }
 }
 
 /* Filtros da loja */
