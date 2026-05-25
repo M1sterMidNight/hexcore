@@ -369,6 +369,7 @@ img { max-width: 100%; display: block; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: left center;
 }
 
 /* gradiente da esquerda para escurecer e destacar o texto sobre a imagem */
