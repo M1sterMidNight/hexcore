@@ -16,9 +16,17 @@ $pageTitle = 'Social Media';
 <?php endif; ?>
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <h1 class="pnl-page-title">Redes Sociais</h1>
-  <a href="<?= BASE_URL ?>/painel/social/criar" class="btn-hex btn-hex-primary">
-    <i class="bi bi-plus-lg"></i> Novo post
-  </a>
+  <div class="d-flex gap-2">
+    <form method="POST" action="<?= BASE_URL ?>/painel/social/sincronizar-todos">
+      <?= csrfInput() ?>
+      <button type="submit" class="btn-hex btn-hex-ghost" title="Sincronizar todos os posts programados cuja data já passou">
+        <i class="bi bi-arrow-repeat"></i> Sincronizar
+      </button>
+    </form>
+    <a href="<?= BASE_URL ?>/painel/social/criar" class="btn-hex btn-hex-primary">
+      <i class="bi bi-plus-lg"></i> Novo post
+    </a>
+  </div>
 </div>
 
 <!-- filtro por plataforma -->

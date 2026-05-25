@@ -1459,7 +1459,52 @@ class PainelController {
         redirect(BASE_URL . '/painel/social?saved=1');
     }
 
-    // sincroniza o status de um post com o Buffer (botão manual)
+    // sincroniza todos os posts programados cuja data já passou (equivalente ao cron manual)
+    public function sincronizarTodosSocial(): void {
+        $this->checkAccess();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+
+        require_once BASE_PATH . '/includes/buffer.php';
+        $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+
+        if (!$apiKey) {
+            setFlash('error', 'Chave API do Buffer não configurada.');
+            redirect(BASE_URL . '/painel/social');
+            return;
+        }
+
+        $posts = $db->query(
+            "SELECT id, buffer_post_id FROM social_posts
+             WHERE status IN ('programado','erro')
+               AND data_publicacao <= NOW()
+               AND buffer_post_id IS NOT NULL"
+        )->fetchAll();
+
+        if (!$posts) {
+            setFlash('info', 'Nenhum post para sincronizar.');
+            redirect(BASE_URL . '/painel/social');
+            return;
+        }
+
+        $atualizados = 0;
+        foreach ($posts as $post) {
+            $bufferStatus = bufferGetPostStatus($post['buffer_post_id'], $apiKey);
+            if (!$bufferStatus) continue;
+            $newStatus = bufferStatusToHexcore($bufferStatus);
+            if ($newStatus === 'programado') continue;
+            $db->prepare("UPDATE social_posts SET status=? WHERE id=?")->execute([$newStatus, $post['id']]);
+            auditLog('social_sincronizar', 'social_posts', $post['id']);
+            $atualizados++;
+        }
+
+        setFlash('success', $atualizados > 0
+            ? "$atualizados post(s) sincronizado(s) com o Buffer."
+            : 'Nenhum post foi actualizado (ainda pendentes no Buffer).');
+        redirect(BASE_URL . '/painel/social');
+    }
+
+    // sincroniza o status de um post individual com o Buffer (botão por linha)
     public function sincronizarSocial(int $id): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');

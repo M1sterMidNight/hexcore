@@ -207,6 +207,7 @@ $routes = [
     'POST /painel/social/{id}/guardar'         => ['PainelController', 'guardarSocial'],
     'POST /painel/social/{id}/eliminar'        => ['PainelController', 'eliminarSocial'],
     'POST /painel/social/{id}/sincronizar'     => ['PainelController', 'sincronizarSocial'],
+    'POST /painel/social/sincronizar-todos'    => ['PainelController', 'sincronizarTodosSocial'],
 
     // outras secções do painel
     'GET /painel/alertas'                      => ['PainelController', 'alertasJson'],
