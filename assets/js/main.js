@@ -170,6 +170,33 @@ document.addEventListener('click', e => {
   slider?.addEventListener('mouseenter', stop);
   slider?.addEventListener('mouseleave', start);
 
+  // drag/swipe para mudar de slide (mouse + touch)
+  if (slider) {
+    let dragX = null;
+    const THRESHOLD = 50;
+
+    function dragStart(e) {
+      dragX = e.touches ? e.touches[0].clientX : e.clientX;
+      slider.classList.add('dragging');
+    }
+    function dragEnd(e) {
+      if (dragX === null) return;
+      const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+      const diff = dragX - endX;
+      if (Math.abs(diff) >= THRESHOLD) { stop(); diff > 0 ? next() : prev(); start(); }
+      dragX = null;
+      slider.classList.remove('dragging');
+    }
+    function dragCancel() { dragX = null; slider.classList.remove('dragging'); }
+
+    slider.addEventListener('mousedown',  dragStart);
+    slider.addEventListener('mouseup',    dragEnd);
+    slider.addEventListener('mouseleave', dragCancel);
+    slider.addEventListener('touchstart', dragStart, { passive: true });
+    slider.addEventListener('touchend',   dragEnd,   { passive: true });
+    slider.addEventListener('dragstart',  e => e.preventDefault());
+  }
+
   // pausa quando o utilizador muda de tab — evita que o timer fique em dívida
   // e dispare vários slides seguidos ao voltar
   document.addEventListener('visibilitychange', () => {

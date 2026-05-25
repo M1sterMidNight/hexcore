@@ -452,6 +452,17 @@
   thumbs.forEach(t => t.addEventListener('click', () => goTo(+t.dataset.idx)));
   document.getElementById('thumb-up')?.addEventListener('click',   () => { if(thumbList) thumbList.scrollBy({top:-84,behavior:'smooth'}); });
   document.getElementById('thumb-down')?.addEventListener('click', () => { if(thumbList) thumbList.scrollBy({top:84, behavior:'smooth'}); });
+
+  const galleryCard = document.querySelector('#gallery-col .hx-card');
+  if (galleryCard) {
+    let gX = null;
+    galleryCard.addEventListener('mousedown',  e => { gX = e.clientX; galleryCard.classList.add('dragging'); });
+    galleryCard.addEventListener('mouseup',    e => { if (gX !== null) { const d = gX - e.clientX; if (Math.abs(d) >= 50) d > 0 ? goTo(cur + 1) : goTo(cur - 1); } gX = null; galleryCard.classList.remove('dragging'); });
+    galleryCard.addEventListener('mouseleave', () => { gX = null; galleryCard.classList.remove('dragging'); });
+    galleryCard.addEventListener('touchstart', e => { gX = e.touches[0].clientX; }, { passive: true });
+    galleryCard.addEventListener('touchend',   e => { if (gX !== null) { const d = gX - e.changedTouches[0].clientX; if (Math.abs(d) >= 50) d > 0 ? goTo(cur + 1) : goTo(cur - 1); } gX = null; });
+    galleryCard.addEventListener('dragstart',  e => e.preventDefault());
+  }
 })();
 
 // ── variantes ─────────────────────────────────────────────────────

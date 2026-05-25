@@ -56,7 +56,7 @@
 /* Reset base */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; font-size: 16px; }
+html { scroll-behavior: smooth; font-size: 16px; overflow-x: hidden; }
 
 body {
   font-family: 'Inter', sans-serif;
@@ -344,6 +344,7 @@ img { max-width: 100%; display: block; }
   position: relative;
   overflow: hidden;
   background: var(--surface);
+  cursor: grab;
   border-radius: var(--radius-lg);
   height: 580px;
 }
@@ -361,6 +362,8 @@ img { max-width: 100%; display: block; }
   pointer-events: auto;
   z-index: 2;
 }
+.hx-slider.dragging { cursor: grabbing; }
+.hx-slider.dragging * { pointer-events: none; }
 
 .hx-slide img {
   width: 100%;
@@ -601,6 +604,11 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 .hx-slider-arrow:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .hx-slider-prev { left: 1rem; }
 .hx-slider-next { right: 1rem; }
+
+/* Product gallery drag */
+#gallery-col .hx-card { cursor: grab; }
+#gallery-col .hx-card.dragging { cursor: grabbing; }
+#gallery-col .hx-card.dragging * { pointer-events: none; }
 
 /* Product gallery arrows */
 .hx-gallery-arrow {
