@@ -173,21 +173,29 @@ document.addEventListener('click', e => {
   // drag/swipe para mudar de slide (mouse + touch)
   if (slider) {
     let dragX = null;
+    let wasDrag = false;
     const THRESHOLD = 50;
 
     function dragStart(e) {
       dragX = e.touches ? e.touches[0].clientX : e.clientX;
+      wasDrag = false;
       slider.classList.add('dragging');
     }
     function dragEnd(e) {
       if (dragX === null) return;
       const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
       const diff = dragX - endX;
-      if (Math.abs(diff) >= THRESHOLD) { stop(); diff > 0 ? next() : prev(); start(); }
+      if (Math.abs(diff) >= THRESHOLD) {
+        wasDrag = true;
+        stop(); diff > 0 ? next() : prev(); start();
+      }
       dragX = null;
       slider.classList.remove('dragging');
     }
     function dragCancel() { dragX = null; slider.classList.remove('dragging'); }
+
+    // impede o click depois de um drag (os slides têm <a href>)
+    slider.addEventListener('click', e => { if (wasDrag) { e.preventDefault(); e.stopPropagation(); wasDrag = false; } });
 
     slider.addEventListener('mousedown',  dragStart);
     slider.addEventListener('mouseup',    dragEnd);
