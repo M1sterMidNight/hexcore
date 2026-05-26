@@ -54,141 +54,7 @@ $uri = str_replace('/hexcore', '', $uri);
 <!-- adiçao do hx-intro-overlay para mostrar a intro na homepage uma vez por sessao (dia) -->
 <?php if ($uri === '/'): ?>
 <div id="hx-intro-overlay">
-  <!DOCTYPE html>
-<html lang="pt">
-<head>
-    <meta charset="UTF-8">
-    <title>HEXCORE Intro</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        html, body {
-            width: 1920px;
-            height: 1080px;
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #overlay {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: #000;
-            z-index: 100;
-            pointer-events: none;
-            opacity: 1;
-            transition: opacity 0s;
-        }
-
-        #circuitCanvas {
-            position: fixed;
-            top: 0; left: 0;
-            z-index: 1;
-        }
-
-        .scanline {
-            position: fixed;
-            top: -2px; left: 0;
-            width: 100%;
-            height: 3px;
-            background: linear-gradient(transparent, rgba(0,212,255,0.07), transparent);
-            z-index: 5;
-            pointer-events: none;
-            opacity: 0;
-            animation: scanline 5s linear infinite;
-        }
-
-        @keyframes scanline {
-            0%   { top: -3px; }
-            100% { top: 1083px; }
-        }
-
-        .main {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 40px;
-        }
-
-        .hex-container {
-            position: relative;
-            width: 320px;
-            height: 320px;
-            opacity: 0;
-        }
-
-        .hex-svg {
-            width: 100%; height: 100%;
-        }
-
-        .brand {
-            text-align: center;
-            opacity: 0;
-        }
-
-        .brand-name {
-            font-family: 'Arial Black', 'Arial Bold', Impact, sans-serif;
-            font-size: 100px;
-            font-weight: 900;
-            letter-spacing: 12px;
-            line-height: 1;
-            text-transform: uppercase;
-        }
-
-        .hex-t  { color: #00d4ff; }
-        .core-t { color: #cccccc; }
-
-        .brand-url {
-            font-family: 'Courier New', monospace;
-            font-size: 18px;
-            color: #00d4ff;
-            letter-spacing: 6px;
-            opacity: 0.6;
-            margin-top: 8px;
-        }
-
-        .slogan {
-            font-family: 'Courier New', monospace;
-            font-size: 22px;
-            color: #6ab0c4;
-            letter-spacing: 8px;
-            font-style: italic;
-            opacity: 0;
-            text-align: center;
-            transition: opacity 0s, letter-spacing 0s;
-        }
-
-        @keyframes textReveal {
-            0%   { opacity: 0; filter: brightness(3) blur(6px); }
-            25%  { opacity: 0.3; filter: brightness(2) blur(2px); }
-            45%  { opacity: 0.9; filter: brightness(1.5) blur(0px); }
-            55%  { opacity: 0.2; }
-            65%  { opacity: 1; filter: brightness(1.3); }
-            100% { opacity: 1; filter: brightness(1); }
-        }
-
-        @keyframes pulseGlow {
-            0%, 100% {
-                filter: drop-shadow(0 0 8px #00d4ff) drop-shadow(0 0 20px rgba(0,212,255,0.35));
-            }
-            50% {
-                filter: drop-shadow(0 0 18px #00d4ff) drop-shadow(0 0 45px rgba(0,212,255,0.6)) drop-shadow(0 0 80px rgba(0,212,255,0.2));
-            }
-        }
-
-        .hex-svg.pulsing {
-            animation: pulseGlow 2.5s ease-in-out infinite;
-        }
-    </style>
-</head>
-<body>
-    <div id="overlay"></div>
+  <div id="overlay"></div>
     <div class="scanline"></div>
     <canvas id="circuitCanvas"></canvas>
 
@@ -549,9 +415,7 @@ $uri = str_replace('/hexcore', '', $uri);
 
     setTimeout(main, 400);
     </script>
-</body>
-</html>
-  </div>
+</div>
 <?php endif; ?>
 
 
