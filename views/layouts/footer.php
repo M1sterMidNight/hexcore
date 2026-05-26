@@ -134,6 +134,23 @@ document.getElementById('newsletter-form')?.addEventListener('submit', async e =
   } catch { showToast('Erro. Tenta novamente.', 'error'); }
 });
 </script>
+<?php if ($uri === '/'): ?>
+  <script>
+    const hoje = new Date().toDateString();
+    const viu  = localStorage.getItem('hx-intro');
+    if (viu !== hoje) {
+      localStorage.setItem('hx-intro', hoje);
+      setTimeout(() => {
+        const overlay = document.getElementById('hx-intro-overlay');
+        overlay.style.transition = 'opacity 1s ease-in';
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), 1000); // remove o elemento do DOM depois da transição
+      }, 15500); // mostra a intro meio segundo depois de carregar a página
+    } else {
+      document.getElementById('hx-intro-overlay')?.remove(); // remove imediatamente se já tiver visto hoje
+    }
+  </script>
+<?php endif; ?>
 
 <?php if (isset($extraJs)): ?>
   <?php foreach ((array)$extraJs as $js): ?>
