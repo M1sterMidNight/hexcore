@@ -983,16 +983,3 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 .hx-counter-danger     { color: var(--danger); font-weight: 600; }
 .hx-field-error        { font-size: .75rem; color: var(--danger); display: block; margin-top: .25rem; }
 .hx-input-danger       { border-color: var(--danger) !important; }
-
-#hx-intro-overlay {
-  position: fixed;
-  top:0; left: 0;
-  width: 100%; height: 100%;
-  background: #060a12;
-  z-index: 99999;
-  pointer-events: none;
-}
-#hx-intro-overlay iframe {
-  width: 100%; height 100%;
-  border: none;
-}

@@ -54,7 +54,503 @@ $uri = str_replace('/hexcore', '', $uri);
 <!-- adiçao do hx-intro-overlay para mostrar a intro na homepage uma vez por sessao (dia) -->
 <?php if ($uri === '/'): ?>
 <div id="hx-intro-overlay">
-  <iframe src="<?= BASE_URL ?>/assets/intro.html"></iframe>
+  <!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>HEXCORE Intro</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 1920px;
+            height: 1080px;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0s;
+        }
+
+        #circuitCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 1;
+        }
+
+        .scanline {
+            position: fixed;
+            top: -2px; left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(transparent, rgba(0,212,255,0.07), transparent);
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+            animation: scanline 5s linear infinite;
+        }
+
+        @keyframes scanline {
+            0%   { top: -3px; }
+            100% { top: 1083px; }
+        }
+
+        .main {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .hex-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            opacity: 0;
+        }
+
+        .hex-svg {
+            width: 100%; height: 100%;
+        }
+
+        .brand {
+            text-align: center;
+            opacity: 0;
+        }
+
+        .brand-name {
+            font-family: 'Arial Black', 'Arial Bold', Impact, sans-serif;
+            font-size: 100px;
+            font-weight: 900;
+            letter-spacing: 12px;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        .hex-t  { color: #00d4ff; }
+        .core-t { color: #cccccc; }
+
+        .brand-url {
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            color: #00d4ff;
+            letter-spacing: 6px;
+            opacity: 0.6;
+            margin-top: 8px;
+        }
+
+        .slogan {
+            font-family: 'Courier New', monospace;
+            font-size: 22px;
+            color: #6ab0c4;
+            letter-spacing: 8px;
+            font-style: italic;
+            opacity: 0;
+            text-align: center;
+            transition: opacity 0s, letter-spacing 0s;
+        }
+
+        @keyframes textReveal {
+            0%   { opacity: 0; filter: brightness(3) blur(6px); }
+            25%  { opacity: 0.3; filter: brightness(2) blur(2px); }
+            45%  { opacity: 0.9; filter: brightness(1.5) blur(0px); }
+            55%  { opacity: 0.2; }
+            65%  { opacity: 1; filter: brightness(1.3); }
+            100% { opacity: 1; filter: brightness(1); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px #00d4ff) drop-shadow(0 0 20px rgba(0,212,255,0.35));
+            }
+            50% {
+                filter: drop-shadow(0 0 18px #00d4ff) drop-shadow(0 0 45px rgba(0,212,255,0.6)) drop-shadow(0 0 80px rgba(0,212,255,0.2));
+            }
+        }
+
+        .hex-svg.pulsing {
+            animation: pulseGlow 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="overlay"></div>
+    <div class="scanline"></div>
+    <canvas id="circuitCanvas"></canvas>
+
+    <div class="main" id="main">
+
+        <div class="hex-container" id="hexContainer">
+            <svg class="hex-svg" id="hexSvg" viewBox="0 0 220 220">
+                <!-- Outer hexagon -->
+                <polygon id="outerHex"
+                    points="110,10 202,57.5 202,162.5 110,210 18,162.5 18,57.5"
+                    fill="none"
+                    stroke="#00d4ff"
+                    stroke-width="1.5"
+                    stroke-dasharray="600"
+                    stroke-dashoffset="600"
+                    opacity="0.55"/>
+
+                <!-- Corner ticks -->
+                <g id="ticks" stroke="#00d4ff" stroke-width="2" opacity="0">
+                    <line x1="110" y1="10"  x2="110" y2="26"/>
+                    <line x1="202" y1="57.5" x2="188" y2="65.5"/>
+                    <line x1="202" y1="162.5" x2="188" y2="154.5"/>
+                    <line x1="110" y1="210" x2="110" y2="194"/>
+                    <line x1="18"  y1="162.5" x2="32" y2="154.5"/>
+                    <line x1="18"  y1="57.5"  x2="32" y2="65.5"/>
+                </g>
+
+                <!-- Inner hexagon -->
+                <polygon id="innerHex"
+                    points="110,36 178,75 178,145 110,184 42,145 42,75"
+                    fill="rgba(0,212,255,0.04)"
+                    stroke="#00d4ff"
+                    stroke-width="1.5"
+                    stroke-dasharray="450"
+                    stroke-dashoffset="450"
+                    opacity="0"/>
+
+                <!-- Center crosshair -->
+                <g id="crosshair" opacity="0" stroke="#00d4ff">
+                    <line x1="100" y1="110" x2="120" y2="110" stroke-width="1" opacity="0.4"/>
+                    <line x1="110" y1="100" x2="110" y2="120" stroke-width="1" opacity="0.4"/>
+                    <circle cx="110" cy="110" r="5" fill="none" stroke-width="1" opacity="0.5"/>
+                    <circle cx="110" cy="110" r="2" fill="#00d4ff"/>
+                </g>
+            </svg>
+        </div>
+
+        <div class="brand" id="brandDiv">
+            <div class="brand-name">
+                <span class="hex-t">HEX</span><span class="core-t">CORE</span>
+            </div>
+            <div class="brand-url" id="urlEl">hexcore.pt</div>
+        </div>
+
+        <div class="slogan" id="sloganDiv">
+            where technology meets passion
+        </div>
+    </div>
+
+    <script>
+    // =============================================
+    //  HEXCORE INTRO — 15 seconds
+    // =============================================
+
+    // Canvas setup
+    const canvas = document.getElementById('circuitCanvas');
+    const ctx    = canvas.getContext('2d');
+    canvas.width  = 1920;
+    canvas.height = 1080;
+    const W = canvas.width, H = canvas.height;
+
+    // ---- Circuit Lines ----
+    function buildCircuits() {
+        const lines = [];
+        for (let i = 0; i < 40; i++) {
+            const side = Math.floor(Math.random() * 4);
+            let sx, sy, dx, dy;
+            switch(side) {
+                case 0: sx = Math.random()*W; sy = 0;  dx = 0;  dy = 1;  break;
+                case 1: sx = W; sy = Math.random()*H;  dx = -1; dy = 0;  break;
+                case 2: sx = Math.random()*W; sy = H;  dx = 0;  dy = -1; break;
+                default:sx = 0; sy = Math.random()*H;  dx = 1;  dy = 0;
+            }
+
+            const segs = [];
+            let x = sx, y = sy;
+
+            for (let j = 0; j < 5; j++) {
+                const len = 60 + Math.random() * 250;
+                const nx = x + dx * len;
+                const ny = y + dy * len;
+                segs.push({ x1:x, y1:y, x2:nx, y2:ny, isDot:false });
+                segs.push({ x:nx, y:ny, isDot:true });
+                x = nx; y = ny;
+                const right = Math.random() > 0.5;
+                [dx, dy] = right ? [-dy, dx] : [dy, -dx];
+            }
+
+            lines.push({
+                segs,
+                progress: 0,
+                delay:    Math.random() * 2.5,
+                speed:    0.35 + Math.random() * 0.5,
+                alpha:    0.10 + Math.random() * 0.18,
+                visible:  true,
+            });
+        }
+        return lines;
+    }
+
+    const circuits   = buildCircuits();
+    let   circuitsOn = false;
+    let   noiseLevel = 0;
+
+    function drawCircuits(dt) {
+        ctx.clearRect(0, 0, W, H);
+        if (!circuitsOn) return;
+
+        circuits.forEach(c => {
+            if (c.delay > 0) { c.delay -= dt; return; }
+            c.progress = Math.min(1, c.progress + dt * c.speed * 0.10);
+
+            let alpha = c.alpha;
+            if (noiseLevel > 0 && Math.random() < 0.6) alpha *= Math.random() < 0.5 ? 0.05 : 1.2;
+
+            ctx.save();
+            ctx.strokeStyle = `rgba(0,212,255,${alpha})`;
+            ctx.shadowColor  = '#00d4ff';
+            ctx.shadowBlur   = 5;
+            ctx.lineWidth    = 1;
+
+            const lineSegs   = c.segs.filter(s => !s.isDot);
+            const drawUpTo   = c.progress * lineSegs.length;
+            let   lineIdx    = 0;
+            let   lineDrawn  = 0;
+
+            c.segs.forEach(seg => {
+                if (seg.isDot) {
+                    if (lineDrawn > 0 && lineIdx <= drawUpTo + 1) {
+                        ctx.beginPath();
+                        ctx.arc(seg.x, seg.y, 2.5, 0, Math.PI*2);
+                        ctx.fillStyle = `rgba(0,212,255,${alpha*1.6})`;
+                        ctx.fill();
+                    }
+                    return;
+                }
+                if (lineIdx >= drawUpTo) { lineIdx++; return; }
+                const frac = Math.min(1, drawUpTo - lineIdx);
+                const ex   = seg.x1 + (seg.x2 - seg.x1) * frac;
+                const ey   = seg.y1 + (seg.y2 - seg.y1) * frac;
+                ctx.beginPath();
+                ctx.moveTo(seg.x1, seg.y1);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+                lineIdx++;
+                lineDrawn++;
+            });
+            ctx.restore();
+        });
+    }
+
+    // ---- Overlay flicker helper ----
+    const overlay = document.getElementById('overlay');
+    function flicker(seq) {
+        seq.forEach(([t, op]) => {
+            setTimeout(() => { overlay.style.opacity = op; }, t);
+        });
+    }
+
+    // ---- Hex elements ----
+    const outerHex    = document.getElementById('outerHex');
+    const innerHex    = document.getElementById('innerHex');
+    const ticks       = document.getElementById('ticks');
+    const crosshair   = document.getElementById('crosshair');
+    const hexSvg      = document.getElementById('hexSvg');
+    const hexContainer= document.getElementById('hexContainer');
+
+    function animHex() {
+        // Draw outer ring
+        outerHex.style.transition = 'stroke-dashoffset 2s ease-out, opacity 0.5s';
+        outerHex.style.strokeDashoffset = '0';
+        outerHex.style.opacity = '0.6';
+
+        // Ticks fade in
+        setTimeout(() => {
+            ticks.style.transition = 'opacity 1s';
+            ticks.style.opacity = '0.5';
+        }, 1200);
+
+        // ----- Fail 1 -----
+        setTimeout(() => {
+            noiseLevel = 1;
+            innerHex.style.transition = 'stroke-dashoffset 0.2s, opacity 0.05s';
+            innerHex.style.strokeDashoffset = '200';
+            innerHex.style.opacity = '0.9';
+            hexContainer.style.filter = 'brightness(2.5)';
+            setTimeout(() => {
+                innerHex.style.opacity = '0';
+                innerHex.style.strokeDashoffset = '450';
+                hexContainer.style.filter = '';
+                setTimeout(() => noiseLevel = 0, 350);
+            }, 160);
+        }, 1700);
+
+        // ----- Fail 2 (skew glitch) -----
+        setTimeout(() => {
+            noiseLevel = 1;
+            hexContainer.style.transition = 'transform 0.04s, filter 0.04s';
+            hexContainer.style.transform = 'skewX(-6deg) translateX(-8px)';
+            hexContainer.style.filter = 'brightness(3) hue-rotate(40deg)';
+            innerHex.style.strokeDashoffset = '130';
+            innerHex.style.opacity = '0.7';
+            setTimeout(() => {
+                hexContainer.style.transform = 'skewX(0deg) translateX(0px)';
+                hexContainer.style.filter = '';
+                innerHex.style.opacity = '0';
+                innerHex.style.strokeDashoffset = '450';
+                setTimeout(() => noiseLevel = 0, 450);
+            }, 200);
+        }, 2700);
+
+        // ----- Fail 3 (biggest glitch) -----
+        setTimeout(() => {
+            noiseLevel = 1;
+            hexContainer.style.transform = 'skewX(9deg) translateX(12px) scaleY(1.04)';
+            hexContainer.style.filter = 'brightness(4) hue-rotate(-25deg)';
+            innerHex.style.strokeDashoffset = '60';
+            innerHex.style.opacity = '0.6';
+            setTimeout(() => {
+                hexContainer.style.transform = 'skewX(0deg) translateX(0px) scaleY(1)';
+                hexContainer.style.filter = '';
+                innerHex.style.opacity = '0';
+                innerHex.style.strokeDashoffset = '450';
+                setTimeout(() => noiseLevel = 0, 500);
+            }, 240);
+        }, 3700);
+
+        // ----- SUCCESS -----
+        setTimeout(() => {
+            hexContainer.style.filter = 'brightness(1.8)';
+            innerHex.style.transition = 'stroke-dashoffset 1.4s ease-out, opacity 0.3s';
+            innerHex.style.strokeDashoffset = '0';
+            innerHex.style.opacity = '0.85';
+
+            setTimeout(() => {
+                crosshair.style.transition = 'opacity 0.8s';
+                crosshair.style.opacity = '1';
+                hexContainer.style.filter = '';
+                hexSvg.classList.add('pulsing');
+            }, 1000);
+        }, 4800);
+    }
+
+    // ---- Text scramble ----
+    function scramble(el, target, duration) {
+        const pool = '!@#$%^*ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        const t0   = Date.now();
+        const iv   = setInterval(() => {
+            const p = Math.min(1, (Date.now() - t0) / duration);
+            let   r = '';
+            for (let i = 0; i < target.length; i++) {
+                if (target[i] === ' ') { r += ' '; continue; }
+                r += i / target.length < p
+                    ? target[i]
+                    : pool[Math.floor(Math.random() * pool.length)];
+            }
+            el.textContent = r;
+            if (p >= 1) clearInterval(iv);
+        }, 40);
+    }
+
+    // ---- Brand reveal ----
+    const brandDiv = document.getElementById('brandDiv');
+    const urlEl    = document.getElementById('urlEl');
+
+    function animBrand() {
+        brandDiv.style.animation = 'textReveal 1s ease-out forwards';
+
+        // Power-cut flashes
+        setTimeout(() => {
+            brandDiv.style.filter = 'brightness(4)';
+            setTimeout(() => { brandDiv.style.filter = ''; }, 70);
+        }, 250);
+        setTimeout(() => {
+            brandDiv.style.filter = 'brightness(0)';
+            setTimeout(() => { brandDiv.style.filter = 'brightness(1)'; }, 60);
+        }, 520);
+
+        // Scramble URL
+        scramble(urlEl, 'hexcore.pt', 1200);
+    }
+
+    // ---- Slogan ----
+    const sloganDiv = document.getElementById('sloganDiv');
+    function animSlogan() {
+        sloganDiv.style.transition = 'opacity 2.5s ease-in, letter-spacing 2.5s ease-out';
+        sloganDiv.style.letterSpacing = '4px';
+        sloganDiv.style.opacity = '1';
+    }
+
+    // ---- Render loop ----
+    let lastTs = null;
+    function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        drawCircuits((ts - lastTs) / 1000);
+        lastTs = ts;
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // =============================================
+    //  MASTER TIMELINE
+    // =============================================
+    function main() {
+        const scanline = document.querySelector('.scanline');
+
+        // Phase 1 — Power on flickers (0–2s)
+        flicker([
+            [200,  0.8], [310,  0.1], [400,  0.9], [470,  0.0],
+            [620,  0.7], [680,  0.0], [820,  0.6], [880,  0.0],
+            [1050, 0.8], [1110, 0.1], [1170, 0.65],[1230, 0.0],
+            [1450, 0.45],[1510, 0.0], [1750, 0.25],[1810, 0.0],
+        ]);
+
+        // Scanline appears
+        setTimeout(() => { scanline.style.opacity = '1'; }, 1900);
+
+        // Phase 2 — Circuits + hex start (2s)
+        setTimeout(() => {
+            circuitsOn = true;
+            hexContainer.style.transition = 'opacity 0.15s';
+            hexContainer.style.opacity = '1';
+            animHex();
+        }, 2000);
+
+        // Mid glitch during hex fail attempts
+        flicker([
+            [4200, 0.5], [4270, 0.0],
+            [4350, 0.3], [4410, 0.0],
+            [5100, 0.4], [5160, 0.0],
+        ]);
+
+        // Phase 3 — Brand (8s)
+        setTimeout(() => { animBrand(); }, 8000);
+
+        // Phase 4 — Slogan (11s)
+        setTimeout(() => { animSlogan(); }, 11000);
+
+        // Phase 5 — Fade out (13.5s → 15s)
+        setTimeout(() => {
+            document.getElementById('main').style.transition = 'opacity 1.5s ease-in';
+            document.getElementById('main').style.opacity = '0';
+            overlay.style.transition = 'opacity 1.5s ease-in';
+            overlay.style.opacity = '1';
+            scanline.style.opacity = '0';
+        }, 13500);
+    }
+
+    setTimeout(main, 400);
+    </script>
+</body>
+</html>
   </div>
 <?php endif; ?>
 
