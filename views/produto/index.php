@@ -298,19 +298,19 @@
         </div>
         <?php endif; ?>
 
-        <!-- preço -->
-        <div class="d-flex align-items-baseline gap-2 mb-3">
-          <span id="preco-principal" style="font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;color:var(--accent);" data-base="<?= $precoFinal ?>">
-            <?= number_format((float)$precoFinal, 2, ',', '.') ?>€
-          </span>
-          <?php if ($hasPromo): ?>
-            <span style="font-size:1rem;color:var(--text-dim);text-decoration:line-through;"><?= number_format((float)$produto['preco'], 2, ',', '.') ?>€</span>
-            <span class="hx-badge hx-badge-danger">-<?= round((1 - $produto['preco_promo'] / $produto['preco']) * 100) ?>%</span>
-          <?php endif; ?>
+        <!-- preço + stock -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-baseline gap-2">
+            <span id="preco-principal" style="font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;color:var(--accent);" data-base="<?= $precoFinal ?>">
+              <?= number_format((float)$precoFinal, 2, ',', '.') ?>€
+            </span>
+            <?php if ($hasPromo): ?>
+              <span style="font-size:1rem;color:var(--text-dim);text-decoration:line-through;"><?= number_format((float)$produto['preco'], 2, ',', '.') ?>€</span>
+              <span class="hx-badge hx-badge-danger">-<?= round((1 - $produto['preco_promo'] / $produto['preco']) * 100) ?>%</span>
+            <?php endif; ?>
+          </div>
+          <?= stockBadgeHtml($produto) ?>
         </div>
-
-        <!-- stock -->
-        <p class="mb-3" style="font-size:.88rem;"><?= stockBadgeHtml($produto) ?></p>
 
         <!-- variantes -->
         <?php foreach ($varGrupos as $nomeVar => $opcoes): ?>
