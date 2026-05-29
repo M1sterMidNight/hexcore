@@ -15,8 +15,10 @@ $hasPromo = !empty($p['preco_promo'])
 
 $precoFinal = $hasPromo ? $p['preco_promo'] : $p['preco'];
 $discount   = $hasPromo ? round((1 - $p['preco_promo'] / $p['preco']) * 100) : 0;
-$outOfStock = $p['stock'] <= 0;
-$ratingAvg  = round((float)($p['rating_avg'] ?? 0), 1);
+$disp         = $p['disponibilidade'] ?? 'em_stock';
+$outOfStock   = $p['stock'] <= 0 && !in_array($disp, ['por_encomenda', '3_5_dias', 'em_transito']);
+$poucasUnid   = $disp === 'em_stock' && $p['stock'] > 0 && $p['stock'] <= 10;
+$ratingAvg    = round((float)($p['rating_avg'] ?? 0), 1);
 
 // array de imagens do produto para o hover cycling
 $cardImgs = [];
@@ -41,13 +43,14 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
         </div>
       <?php endif; ?>
 
-      <!-- badge de estado — só aparece um por vez, por prioridade: esgotado > promo > novo -->
+      <!-- badge da imagem — prioridade: sem stock > promo > poucas unidades > novo -->
       <?php if ($outOfStock): ?>
-        <span class="product-badge badge-stock0">Esgotado</span>
+        <span class="product-badge badge-stock0">Sem Stock</span>
       <?php elseif ($hasPromo): ?>
         <span class="product-badge badge-promo">-<?= $discount ?>%</span>
+      <?php elseif ($poucasUnid): ?>
+        <span class="product-badge badge-low-stock">Poucas unidades</span>
       <?php elseif (strtotime($p['created_at']) > strtotime('-14 days')): ?>
-        <!-- "Novo" aparece durante 14 dias após a criação do produto -->
         <span class="product-badge badge-novo">Novo</span>
       <?php endif; ?>
     </div>
@@ -68,7 +71,6 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
       <div class="d-flex align-items-baseline gap-1">
         <span class="product-price"><?= number_format((float)$precoFinal, 2, ',', '.') ?>€</span>
         <?php if ($hasPromo): ?>
-          <!-- preço riscado ao lado quando há promoção -->
           <span class="product-price-old"><?= number_format((float)$p['preco'], 2, ',', '.') ?>€</span>
         <?php endif; ?>
       </div>

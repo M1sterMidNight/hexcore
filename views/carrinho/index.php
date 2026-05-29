@@ -27,6 +27,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php foreach ($items as $item): ?>
         <!-- cada item tem id="item-X" para o JS conseguir remover do DOM sem reload -->
         <div class="d-flex align-items-center gap-3 p-3 cart-item" id="item-<?= $item['id'] ?>"
+             data-stock="<?= (int)$item['stock'] ?>"
              style="border-bottom:1px solid var(--border);">
           <a href="<?= BASE_URL ?>/produto/<?= $item['produto_slug'] ?>">
             <img src="<?= $item['imagem_principal'] ? BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) : BASE_URL.'/assets/imagens/placeholder.png' ?>"
@@ -135,9 +136,19 @@ function applyTotals(subtotal, count) {
 
 // lê a quantidade actual do DOM e soma o delta (+1 ou -1)
 async function changeQty(itemId, delta) {
-  const qtyEl = document.getElementById('qty-' + itemId);
-  const newQt = parseInt(qtyEl.textContent) + delta;
+  const qtyEl  = document.getElementById('qty-' + itemId);
+  const row    = document.getElementById('item-' + itemId);
+  const stock  = parseInt(row?.dataset.stock ?? 9999);
+  const curQt  = parseInt(qtyEl.textContent);
+  const newQt  = curQt + delta;
+
   if (newQt < 1) { removeItem(itemId); return; }
+
+  // avisa antes de enviar — evita pedido desnecessário ao servidor
+  if (newQt > stock) {
+    showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
+    return;
+  }
 
   const r = await fetch('<?= BASE_URL ?>/carrinho/atualizar', {
     method: 'POST',
@@ -147,10 +158,13 @@ async function changeQty(itemId, delta) {
 
   if (r.success) {
     setCSRF(r.csrf);
-    qtyEl.textContent = newQt;
+    qtyEl.textContent = r.qt;  // valor confirmado pelo servidor
+    if (row) row.dataset.stock = r.stock;  // atualiza stock (pode ter mudado)
     document.getElementById('itotal-' + itemId).textContent = fmt(r.item_total);
     applyTotals(r.subtotal, r.count);
-    showToast('Quantidade atualizada.', 'success');
+    if (r.at_max) {
+      showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
+    }
   } else {
     showToast('Erro ao atualizar.', 'error');
   }

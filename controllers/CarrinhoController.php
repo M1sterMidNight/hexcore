@@ -121,7 +121,7 @@ class CarrinhoController {
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
         $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
         $itemId = (int)($data['item_id'] ?? 0);
-        $qt     = max(1, min(99, (int)($data['qt'] ?? 1)));
+        $qtPed  = max(1, (int)($data['qt'] ?? 1));
 
         if (!verifyCsrfToken($csrf)) {
             echo json_encode(['success' => false]); return;
@@ -132,14 +132,21 @@ class CarrinhoController {
             ? ['user_id = ?', [currentUserId()]]
             : ['session_id = ? AND user_id IS NULL', [$this->getSessionId()]];
 
-        // busca o preço antes de atualizar para devolver o subtotal do item
-        $priceStmt = $db->prepare(
-            'SELECT COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final
+        // busca preço e stock real do produto para validar e devolver ao JS
+        $infoStmt = $db->prepare(
+            'SELECT COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final, p.stock
              FROM carrinho c JOIN produtos p ON p.id = c.produto_id
              LEFT JOIN produto_variantes pv ON pv.id = c.variante_id WHERE c.id = ? LIMIT 1'
         );
-        $priceStmt->execute([$itemId]);
-        $precoFinal = (float)$priceStmt->fetchColumn();
+        $infoStmt->execute([$itemId]);
+        $info = $infoStmt->fetch();
+
+        if (!$info) {
+            echo json_encode(['success' => false]); return;
+        }
+
+        $stock = (int)$info['stock'];
+        $qt    = max(1, min($stock, $qtPed));
 
         $db->prepare("UPDATE carrinho SET qt = ? WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$qt, $itemId], $cond[1]));
@@ -147,8 +154,11 @@ class CarrinhoController {
         $subtotal = $this->cartSubtotal($db);
         echo json_encode([
             'success'    => true,
+            'qt'         => $qt,
+            'stock'      => $stock,
+            'at_max'     => $qt >= $stock,
             'count'      => $this->cartCount($db),
-            'item_total' => round($precoFinal * $qt, 2),
+            'item_total' => round((float)$info['preco_final'] * $qt, 2),
             'subtotal'   => $subtotal,
             'csrf'       => generateCsrfToken(),
         ]);

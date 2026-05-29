@@ -8,6 +8,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/config/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 
 // headers de segurança — enviados em todos os pedidos
 header("X-Content-Type-Options: nosniff");

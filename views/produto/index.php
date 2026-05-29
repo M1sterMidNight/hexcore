@@ -310,15 +310,7 @@
         </div>
 
         <!-- stock -->
-        <p class="mb-3" style="font-size:.88rem;">
-          <?php if ($produto['stock'] > 0): ?>
-            <span style="color:var(--success);"><i class="bi bi-check-circle-fill"></i>
-              Em stock<?= $produto['stock'] <= 5 ? " · apenas {$produto['stock']} restantes" : '' ?>
-            </span>
-          <?php else: ?>
-            <span style="color:var(--danger);"><i class="bi bi-x-circle-fill"></i> Esgotado</span>
-          <?php endif; ?>
-        </p>
+        <p class="mb-3" style="font-size:.88rem;"><?= stockBadgeHtml($produto) ?></p>
 
         <!-- variantes -->
         <?php foreach ($varGrupos as $nomeVar => $opcoes): ?>

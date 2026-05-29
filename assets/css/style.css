@@ -283,10 +283,10 @@ img { max-width: 100%; display: block; }
   border-radius: 4px;
   text-transform: uppercase;
 }
-.badge-promo  { background: var(--danger);  color: #fff; }
-.badge-novo   { background: var(--accent);  color: var(--bg); }
-/* badge cinzento para produto sem stock */
-.badge-stock0 { background: var(--text-dim); color: #fff; }
+.badge-promo     { background: var(--danger);  color: #fff; }
+.badge-novo      { background: var(--accent);  color: var(--bg); }
+.badge-stock0    { background: var(--text-dim); color: #fff; }
+.badge-low-stock { background: var(--warning);  color: #000; }
 
 .product-card .product-body { padding: 1rem; }
 
@@ -536,6 +536,7 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 .hx-badge-success { background: rgba(0,224,150,0.12); color: var(--success); }
 .hx-badge-warning { background: rgba(255,184,0,0.12); color: var(--warning); }
 .hx-badge-danger  { background: rgba(255,69,96,0.12);  color: var(--danger); }
+.hx-badge-info    { background: rgba(0,170,255,0.12);  color: var(--info); }
 .hx-badge-muted   { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
 
 /* Tabelas — usadas nas views do painel e na conta */
