@@ -67,7 +67,7 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
           <select id="blog-cat" name="categoria_id" class="hx-input">
             <option value="">Sem categoria</option>
             <?php foreach ($categorias as $cat): ?>
-            <option value="<?=$cat['id']?>" <?= ($post['categoria_id'] ?? '') == $cat['id'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['nome']) ?></option>
+            <option value="<?=$cat['id']?>" <?= ($post['cat_id'] ?? $post['categoria_id'] ?? '') == $cat['id'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['nome']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
