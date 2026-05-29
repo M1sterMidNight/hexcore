@@ -116,7 +116,7 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
         [{ header: [2, 3, false] }],
         ['bold', 'italic', 'underline'],
         [{ list: 'ordered' }, { list: 'bullet' }],
-        ['blockquote', 'link'],
+        ['blockquote', 'link', 'video'],
         ['clean']
       ]
     }
