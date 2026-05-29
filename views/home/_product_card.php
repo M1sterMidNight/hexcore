@@ -43,13 +43,9 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
         </div>
       <?php endif; ?>
 
-      <!-- badge da imagem — prioridade: sem stock > promo > poucas unidades > novo -->
-      <?php if ($outOfStock): ?>
-        <span class="product-badge badge-stock0">Sem Stock</span>
-      <?php elseif ($hasPromo): ?>
+      <!-- badge da imagem — só promoção e novo -->
+      <?php if ($hasPromo): ?>
         <span class="product-badge badge-promo">-<?= $discount ?>%</span>
-      <?php elseif ($poucasUnid): ?>
-        <span class="product-badge badge-low-stock">Poucas unidades</span>
       <?php elseif (strtotime($p['created_at']) > strtotime('-14 days')): ?>
         <span class="product-badge badge-novo">Novo</span>
       <?php endif; ?>
@@ -68,10 +64,17 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
       </div>
       <?php endif; ?>
 
-      <div class="d-flex align-items-baseline gap-1">
-        <span class="product-price"><?= number_format((float)$precoFinal, 2, ',', '.') ?>€</span>
-        <?php if ($hasPromo): ?>
-          <span class="product-price-old"><?= number_format((float)$p['preco'], 2, ',', '.') ?>€</span>
+      <div class="d-flex align-items-center justify-content-between gap-1">
+        <div class="d-flex align-items-baseline gap-1">
+          <span class="product-price"><?= number_format((float)$precoFinal, 2, ',', '.') ?>€</span>
+          <?php if ($hasPromo): ?>
+            <span class="product-price-old"><?= number_format((float)$p['preco'], 2, ',', '.') ?>€</span>
+          <?php endif; ?>
+        </div>
+        <?php if ($outOfStock): ?>
+          <span class="hx-badge hx-badge-danger" style="font-size:.68rem;">Sem Stock</span>
+        <?php elseif ($poucasUnid): ?>
+          <span class="hx-badge hx-badge-warning" style="font-size:.68rem;">Poucas unidades</span>
         <?php endif; ?>
       </div>
     </div>
@@ -79,8 +82,8 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
     <div class="product-actions">
       <button class="btn-hex btn-hex-primary flex-grow-1"
               data-add-cart="<?= $p['id'] ?>"
-              <?= $outOfStock ? 'disabled' : '' ?>>
-        <?= $outOfStock ? '<i class="bi bi-x-circle"></i> Esgotado' : '<i class="bi bi-bag-plus"></i> Adicionar' ?>
+              <?= $p['stock'] <= 0 ? 'disabled' : '' ?>>
+        <?= $p['stock'] <= 0 ? '<i class="bi bi-x-circle"></i> Esgotado' : '<i class="bi bi-bag-plus"></i> Adicionar' ?>
       </button>
       <!-- data-wishlist é lido pelo main.js para o toggle AJAX -->
       <button class="btn-wishlist <?= $inWishlist ? 'active' : '' ?>"
