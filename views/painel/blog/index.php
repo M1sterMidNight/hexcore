@@ -27,7 +27,7 @@ $pageTitle = 'Blog'; ?>
           <td class="text-muted" style="font-size:.8rem;"><?= date('d/m/Y',strtotime($p['created_at'])) ?></td>
           <td class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
-            <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" target="_blank" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-eye"></i></a>
+            <a href="<?= BASE_URL . ($p['status'] === 'publicado' ? '/blog/'.htmlspecialchars($p['slug']) : '/painel/blog/'.$p['id'].'/preview') ?>" target="_blank" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="<?= $p['status'] === 'rascunho' ? 'Pré-visualizar' : 'Ver no blog' ?>"><i class="bi bi-eye"></i></a>
             <form method="POST" action="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/eliminar"
                   onsubmit="return confirmarEliminarPost('<?= addslashes(htmlspecialchars($p['titulo'])) ?>')">
               <?= csrfInput() ?>

@@ -165,6 +165,7 @@ $routes = [
     'GET /painel/blog/criar'                   => ['PainelController', 'criarPostForm'],
     'POST /painel/blog/guardar'                => ['PainelController', 'guardarPost'],
     'GET /painel/blog/{id}/editar'             => ['PainelController', 'editarPostForm'],
+    'GET /painel/blog/{id}/preview'            => ['PainelController', 'previewPost'],
     'POST /painel/blog/{id}/guardar'           => ['PainelController', 'guardarPost'],
     'POST /painel/blog/{id}/eliminar'          => ['PainelController', 'eliminarPost'],
 

@@ -679,6 +679,26 @@ class PainelController {
         redirect(BASE_URL . '/painel/blog');
     }
 
+    public function previewPost(int $id): void {
+        $this->checkAccess();
+        $db   = getDB();
+        $stmt = $db->prepare(
+            'SELECT bp.*, u.nome AS autor_nome, u.imagem AS autor_img,
+                    bc.nome AS cat_nome, bc.slug AS cat_slug
+             FROM blog_posts bp
+             JOIN utilizadores u ON u.id = bp.autor_id
+             LEFT JOIN blog_categorias bc ON bc.id = bp.cat_id
+             WHERE bp.id = ? LIMIT 1'
+        );
+        $stmt->execute([$id]);
+        $post = $stmt->fetch();
+        if (!$post) { http_response_code(404); include BASE_PATH . '/views/errors/404.php'; return; }
+        $relacionados = [];
+        $pageTitle    = '[Preview] ' . $post['titulo'];
+        $pageDesc     = $post['resumo'] ?? '';
+        require BASE_PATH . '/views/blog/post.php';
+    }
+
     public function eliminarPost(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
