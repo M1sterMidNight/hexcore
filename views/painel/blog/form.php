@@ -95,7 +95,7 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
         <div class="hx-form-group mb-3">
           <label class="hx-label" for="blogVideo">Upload de vídeo</label>
           <input type="file" id="blogVideo" name="video" class="hx-input" accept="video/mp4,video/webm,video/quicktime" style="padding:.4rem;">
-          <small class="text-muted">MP4, WebM ou MOV · máx. 2 GB</small>
+          <small class="text-muted">MP4, WebM ou MOV · máx. 4 GB</small>
         </div>
         <div class="hx-form-group">
           <label class="hx-label" for="blogVideoUrl">URL de vídeo (YouTube / Vimeo / direto)</label>
