@@ -75,6 +75,8 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
           <span class="hx-badge hx-badge-danger" style="font-size:.68rem;">Sem Stock</span>
         <?php elseif ($poucasUnid): ?>
           <span class="hx-badge hx-badge-warning" style="font-size:.68rem;">Poucas unidades</span>
+        <?php elseif (!in_array($disp, ['por_encomenda', '3_5_dias', 'em_transito'])): ?>
+          <span class="hx-badge hx-badge-success" style="font-size:.68rem;">Disponível</span>
         <?php endif; ?>
       </div>
     </div>
