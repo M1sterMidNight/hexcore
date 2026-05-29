@@ -33,7 +33,8 @@ define('LOGIN_MAX_ATTEMPTS', 5);  // 5 tentativas erradas e bloqueia
 define('LOGIN_BLOCK_MINUTES', 15); // fica bloqueado 15 minutos
 
 // upload de imagens — 5MB máximo, só imagens (sem PDFs ou executáveis)
-define('UPLOAD_MAX_SIZE',      5 * 1024 * 1024);
+define('UPLOAD_MAX_SIZE',       5   * 1024 * 1024);
+define('UPLOAD_MAX_SIZE_VIDEO', 2   * 1024 * 1024 * 1024); // 2GB para vídeos
 define('UPLOAD_ALLOWED_TYPES', ['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 // PayPal Sandbox — para testar pagamentos sem dinheiro real

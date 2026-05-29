@@ -77,11 +77,11 @@ function handleUploadMedia(string $fileKey, string $destSubDir, ?string &$error 
     }
 
     $isVideo = isset($videoTypes[$mime]);
-    $maxSize = $isVideo ? (500 * 1024 * 1024) : UPLOAD_MAX_SIZE;
+    $maxSize = $isVideo ? UPLOAD_MAX_SIZE_VIDEO : UPLOAD_MAX_SIZE;
 
     if ($file['size'] > $maxSize) {
-        $mb    = round($maxSize / 1024 / 1024);
-        $error = "Ficheiro demasiado grande. Máximo {$mb} MB para " . ($isVideo ? 'vídeos' : 'imagens') . '.';
+        $label = $isVideo ? round($maxSize / 1024 / 1024 / 1024) . ' GB' : round($maxSize / 1024 / 1024) . ' MB';
+        $error = "Ficheiro demasiado grande. Máximo {$label} para " . ($isVideo ? 'vídeos' : 'imagens') . '.';
         return null;
     }
 
