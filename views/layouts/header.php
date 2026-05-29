@@ -122,8 +122,8 @@ $uri = str_replace('/hexcore', '', $uri);
     // Canvas setup
     const canvas = document.getElementById('circuitCanvas');
     const ctx    = canvas.getContext('2d');
-    canvas.width  = 1920;
-    canvas.height = 1080;
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
     const W = canvas.width, H = canvas.height;
 
     // ---- Circuit Lines ----

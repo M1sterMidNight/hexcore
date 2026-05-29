@@ -1029,7 +1029,7 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 
         @keyframes scanline {
             0%   { top: -3px; }
-            100% { top: 1083px; }
+            100% { top: 100vh; }
         }
 
         .main {
@@ -1044,8 +1044,8 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 
         .hex-container {
             position: relative;
-            width: 320px;
-            height: 320px;
+            width: clamp(160px, 35vw, 320px);
+            height: clamp(160px, 35vw, 320px);
             opacity: 0;
         }
 
@@ -1060,9 +1060,9 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 
         .brand-name {
             font-family: 'Arial Black', 'Arial Bold', Impact, sans-serif;
-            font-size: 100px;
+            font-size: clamp(36px, 10vw, 100px);
             font-weight: 900;
-            letter-spacing: 12px;
+            letter-spacing: clamp(4px, 1.5vw, 12px);
             line-height: 1;
             text-transform: uppercase;
         }
@@ -1072,21 +1072,22 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 
         .brand-url {
             font-family: 'Courier New', monospace;
-            font-size: 18px;
+            font-size: clamp(11px, 2vw, 18px);
             color: #00d4ff;
-            letter-spacing: 6px;
+            letter-spacing: clamp(3px, 1vw, 6px);
             opacity: 0.6;
             margin-top: 8px;
         }
 
         .slogan {
             font-family: 'Courier New', monospace;
-            font-size: 22px;
+            font-size: clamp(11px, 2.5vw, 22px);
             color: #6ab0c4;
-            letter-spacing: 8px;
+            letter-spacing: clamp(2px, 1vw, 8px);
             font-style: italic;
             opacity: 0;
             text-align: center;
+            padding: 0 20px;
             transition: opacity 0s, letter-spacing 0s;
         }
 
