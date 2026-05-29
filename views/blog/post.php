@@ -20,6 +20,21 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <span class="text-muted"><?= htmlspecialchars($post['titulo']) ?></span>
       </nav>
 
+      <!-- meta: categoria, data, autor -->
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <?php if ($post['cat_nome']): ?>
+        <span class="hx-badge hx-badge-accent"><?= htmlspecialchars($post['cat_nome']) ?></span>
+        <?php endif; ?>
+        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-calendar3"></i> <?= date('d \d\e F \d\e Y', strtotime($post['published_at'])) ?></span>
+        <?php if ($post['autor_nome']): ?>
+        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-person-circle"></i> <?= htmlspecialchars($post['autor_nome']) ?></span>
+        <?php endif; ?>
+      </div>
+
+      <h1 style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2;margin-bottom:1.5rem;">
+        <?= htmlspecialchars($post['titulo']) ?>
+      </h1>
+
       <!-- imagem de destaque do artigo -->
       <?php if ($post['imagem_destaque']): ?>
       <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;aspect-ratio:16/7;">
@@ -39,7 +54,6 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <div style="margin-bottom:2rem;">
         <?php
           $vurl = htmlspecialchars($post['video_url']);
-          // YouTube
           if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $post['video_url'], $m)):
         ?>
         <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
@@ -56,21 +70,6 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php endif; ?>
       </div>
       <?php endif; ?>
-
-      <!-- meta: categoria, data, autor -->
-      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <?php if ($post['cat_nome']): ?>
-        <span class="hx-badge hx-badge-accent"><?= htmlspecialchars($post['cat_nome']) ?></span>
-        <?php endif; ?>
-        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-calendar3"></i> <?= date('d \d\e F \d\e Y', strtotime($post['published_at'])) ?></span>
-        <?php if ($post['autor_nome']): ?>
-        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-person-circle"></i> <?= htmlspecialchars($post['autor_nome']) ?></span>
-        <?php endif; ?>
-      </div>
-
-      <h1 style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2;margin-bottom:1.5rem;">
-        <?= htmlspecialchars($post['titulo']) ?>
-      </h1>
 
       <!-- conteúdo HTML do artigo — foi sanitizado no insert pelo painel admin -->
       <div class="hx-blog-content" style="line-height:1.8;font-size:1rem;">
