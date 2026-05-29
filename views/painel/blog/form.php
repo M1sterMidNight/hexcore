@@ -80,13 +80,27 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
         </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100"><i class="bi bi-floppy"></i> Guardar</button>
       </div>
-      <div class="pnl-card p-4">
+      <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">Imagem de destaque</h6>
-        <!-- imagens do blog ficam em /uploads/blog/ — separado das imagens de produtos -->
-        <?php if (!empty($post['imagem'])): ?>
-        <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($post['imagem']) ?>" alt="" style="width:100%;border-radius:8px;margin-bottom:.8rem;">
+        <?php if (!empty($post['imagem_destaque'])): ?>
+        <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['imagem_destaque']) ?>" alt="" style="width:100%;border-radius:8px;margin-bottom:.8rem;object-fit:cover;">
         <?php endif; ?>
         <input type="file" name="imagem" class="hx-input" accept="image/*" style="padding:.4rem;">
+      </div>
+      <div class="pnl-card p-4">
+        <h6 style="font-family:'Rajdhani',sans-serif;margin-bottom:1rem;">Vídeo</h6>
+        <?php if (!empty($post['video'])): ?>
+        <video src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['video']) ?>" controls style="width:100%;border-radius:8px;margin-bottom:.8rem;"></video>
+        <?php endif; ?>
+        <div class="hx-form-group mb-3">
+          <label class="hx-label" for="blogVideo">Upload de vídeo</label>
+          <input type="file" id="blogVideo" name="video" class="hx-input" accept="video/mp4,video/webm,video/quicktime" style="padding:.4rem;">
+          <small class="text-muted">MP4, WebM ou MOV · máx. 500 MB</small>
+        </div>
+        <div class="hx-form-group">
+          <label class="hx-label" for="blogVideoUrl">URL de vídeo (YouTube / Vimeo / direto)</label>
+          <input type="url" id="blogVideoUrl" name="video_url" class="hx-input" placeholder="https://www.youtube.com/watch?v=..." value="<?= htmlspecialchars($post['video_url'] ?? '') ?>">
+        </div>
       </div>
     </div>
   </div>

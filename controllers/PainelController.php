@@ -641,28 +641,38 @@ class PainelController {
         // se não preencher o slug, gero automaticamente a partir do título
         if (!$slug) $slug = strtolower(preg_replace('/[^a-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)));
 
-        // imagem de destaque do post — handleUpload() cria a subpasta /blog se não existir
         require_once BASE_PATH . '/includes/upload.php';
-        $imagem = handleUpload('imagem', 'blog');
+        $imagem    = handleUpload('imagem', 'blog');
+        $uploadErr = null;
+        $video     = handleUploadMedia('video', 'blog', $uploadErr);
+        if ($uploadErr) $errors[] = $uploadErr;
+        $video_url = trim($_POST['video_url'] ?? '');
 
         if ($errors) {
             $categorias = $db->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
-            $post       = $id ? ['id' => $id] + $_POST : null;
+            // preserva imagem e vídeo existentes ao re-renderizar com erros
+            $existing = [];
+            if ($id) {
+                $ex = $db->prepare("SELECT imagem_destaque, video, video_url FROM blog_posts WHERE id=? LIMIT 1");
+                $ex->execute([$id]);
+                $existing = $ex->fetch() ?: [];
+            }
+            $post = array_merge($existing, ['id' => $id], $_POST);
             $this->render('blog/form', compact('post', 'categorias', 'errors'));
             return;
         }
 
         if ($id) {
-            $sql    = "UPDATE blog_posts SET titulo=?,resumo=?,conteudo=?,slug=?,cat_id=?,status=?";
-            $params = [$titulo, $resumo, $conteudo, $slug, $cat_id, $status];
+            $sql    = "UPDATE blog_posts SET titulo=?,resumo=?,conteudo=?,slug=?,cat_id=?,status=?,video_url=?";
+            $params = [$titulo, $resumo, $conteudo, $slug, $cat_id, $status, $video_url ?: null];
             if ($imagem) { $sql .= ",imagem_destaque=?"; $params[] = $imagem; }
-            // só defino a data de publicação na primeira vez que publica
+            if ($video)  { $sql .= ",video=?";           $params[] = $video; }
             if ($status === 'publicado') { $sql .= ",published_at=COALESCE(published_at,NOW())"; }
             $sql .= " WHERE id=?"; $params[] = $id;
             $db->prepare($sql)->execute($params);
         } else {
-            $db->prepare("INSERT INTO blog_posts (titulo,resumo,conteudo,slug,cat_id,autor_id,status,imagem_destaque,published_at) VALUES (?,?,?,?,?,?,?,?,?)")
-               ->execute([$titulo, $resumo, $conteudo, $slug, $cat_id, currentUserId(), $status, $imagem, $status === 'publicado' ? date('Y-m-d H:i:s') : null]);
+            $db->prepare("INSERT INTO blog_posts (titulo,resumo,conteudo,slug,cat_id,autor_id,status,imagem_destaque,video,video_url,published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $resumo, $conteudo, $slug, $cat_id, currentUserId(), $status, $imagem, $video, $video_url ?: null, $status === 'publicado' ? date('Y-m-d H:i:s') : null]);
             $id = $db->lastInsertId();
         }
         auditLog('blog_post_save', 'blog_posts', (int)$id);

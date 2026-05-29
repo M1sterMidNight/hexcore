@@ -23,9 +23,37 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <!-- imagem de destaque do artigo -->
       <?php if ($post['imagem_destaque']): ?>
       <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;aspect-ratio:16/7;">
-        <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($post['imagem_destaque']) ?>"
+        <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['imagem_destaque']) ?>"
              alt="<?= htmlspecialchars($post['titulo']) ?>"
              style="width:100%;height:100%;object-fit:cover;">
+      </div>
+      <?php endif; ?>
+
+      <!-- vídeo do artigo — upload direto tem prioridade sobre URL -->
+      <?php if (!empty($post['video'])): ?>
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;">
+        <video src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['video']) ?>"
+               controls style="width:100%;display:block;"></video>
+      </div>
+      <?php elseif (!empty($post['video_url'])): ?>
+      <div style="margin-bottom:2rem;">
+        <?php
+          $vurl = htmlspecialchars($post['video_url']);
+          // YouTube
+          if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $post['video_url'], $m)):
+        ?>
+        <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
+          <iframe src="https://www.youtube.com/embed/<?= $m[1] ?>" frameborder="0" allowfullscreen
+                  style="position:absolute;top:0;left:0;width:100%;height:100%;"></iframe>
+        </div>
+        <?php elseif (preg_match('/vimeo\.com\/(\d+)/', $post['video_url'], $m)): ?>
+        <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
+          <iframe src="https://player.vimeo.com/video/<?= $m[1] ?>" frameborder="0" allowfullscreen
+                  style="position:absolute;top:0;left:0;width:100%;height:100%;"></iframe>
+        </div>
+        <?php else: ?>
+        <video src="<?= $vurl ?>" controls style="width:100%;border-radius:12px;display:block;"></video>
+        <?php endif; ?>
       </div>
       <?php endif; ?>
 
@@ -68,7 +96,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php foreach ($relacionados as $r): ?>
         <div class="d-flex gap-3 mb-4">
           <?php if ($r['imagem_destaque']): ?>
-          <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($r['imagem_destaque']) ?>"
+          <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($r['imagem_destaque']) ?>"
                alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;">
           <?php else: ?>
           <div style="width:64px;height:64px;background:var(--surface2);border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">

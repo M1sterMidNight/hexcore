@@ -366,6 +366,8 @@ CREATE TABLE `blog_posts` (
   `conteudo` longtext NOT NULL,
   `resumo` text DEFAULT NULL,
   `imagem_destaque` varchar(255) DEFAULT NULL,
+  `video` varchar(255) DEFAULT NULL,
+  `video_url` varchar(500) DEFAULT NULL,
   `status` enum('rascunho','publicado') NOT NULL DEFAULT 'rascunho',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
