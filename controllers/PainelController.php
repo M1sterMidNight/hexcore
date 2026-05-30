@@ -455,7 +455,7 @@ class PainelController {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
-        $pr = $db->prepare("SELECT imagem_principal FROM produtos WHERE id=?");
+        $pr = $db->prepare("SELECT imagem_principal,imagem2,imagem3,imagem4,imagem5 FROM produtos WHERE id=?");
         $pr->execute([$id]);
         $row = $pr->fetch();
         if (!$row) { redirect(BASE_URL . '/painel/produtos'); return; }
@@ -471,9 +471,11 @@ class PainelController {
             return;
         }
 
-        if ($row['imagem_principal']) {
-            $path = BASE_PATH . '/uploads/' . $row['imagem_principal'];
-            if (file_exists($path)) unlink($path);
+        foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $col) {
+            if (!empty($row[$col])) {
+                $path = BASE_PATH . '/uploads/' . $row[$col];
+                if (file_exists($path)) unlink($path);
+            }
         }
         try {
             $db->prepare("DELETE FROM produtos WHERE id=?")->execute([$id]);
@@ -748,13 +750,15 @@ class PainelController {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
-        $st = $db->prepare("SELECT imagem_destaque FROM blog_posts WHERE id=? LIMIT 1");
+        $st = $db->prepare("SELECT imagem_destaque, video FROM blog_posts WHERE id=? LIMIT 1");
         $st->execute([$id]);
         $post = $st->fetch();
         if (!$post) { redirect(BASE_URL . '/painel/blog'); return; }
-        if ($post['imagem_destaque']) {
-            $path = BASE_PATH . '/uploads/' . $post['imagem_destaque'];
-            if (file_exists($path)) unlink($path);
+        foreach (['imagem_destaque', 'video'] as $col) {
+            if (!empty($post[$col])) {
+                $path = BASE_PATH . '/uploads/' . $post[$col];
+                if (file_exists($path)) unlink($path);
+            }
         }
         $db->prepare("DELETE FROM blog_posts WHERE id=?")->execute([$id]);
         auditLog('blog_post_eliminar', 'blog_posts', $id);
