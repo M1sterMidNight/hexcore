@@ -26,7 +26,8 @@ function runCleanup(): array {
     // "vazia" = sem encomendas, sem tickets, sem reparações activas (não pendente_verificacao)
     $s2 = $db->prepare("
         DELETE FROM utilizadores
-        WHERE email_verificado = 0
+        WHERE role = 'cliente'
+          AND email_verificado = 0
           AND created_at < ?
           AND id NOT IN (SELECT user_id FROM encomendas WHERE user_id IS NOT NULL)
           AND id NOT IN (SELECT user_id FROM tickets WHERE user_id IS NOT NULL)
