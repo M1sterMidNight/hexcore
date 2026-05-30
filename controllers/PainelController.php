@@ -1059,17 +1059,23 @@ class PainelController {
             return;
         }
 
-        $db->prepare("UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=? WHERE id=?")
+        // incrementar session_version sempre que role, ativo ou departamento mudam
+        // faz com que o próximo request de qualquer sessão activa deste utilizador force logout
+        $db->prepare("UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=?,
+                      session_version = session_version + 1 WHERE id=?")
            ->execute([$nome, $email, $role, $ativo, $dept_id, $id]);
         auditLog('user_edit', 'utilizadores', $id);
 
-        // se for o próprio utilizador logado, actualiza a sessão imediatamente
-        // para outros utilizadores a alteração só tem efeito no próximo login deles
+        // se for o próprio utilizador logado, actualiza a sessão com a nova versão e dados
+        // assim não faz logout a si próprio ao gravar
         if (isLoggedIn() && currentUserId() === $id) {
+            $novo = $db->prepare('SELECT session_version FROM utilizadores WHERE id = ? LIMIT 1');
+            $novo->execute([$id]);
             $_SESSION['user']['nome']            = $nome;
             $_SESSION['user']['email']           = $email;
             $_SESSION['user']['role']            = $role;
             $_SESSION['user']['departamento_id'] = $dept_id;
+            $_SESSION['user']['session_version'] = (int)$novo->fetchColumn();
         }
 
         setFlash('success', 'Utilizador atualizado com sucesso.');

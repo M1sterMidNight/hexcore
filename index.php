@@ -20,6 +20,10 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-i
 
 startSession();
 
+// verifica se o role/permissões do utilizador logado foram alterados desde o último request
+// se sim, força logout imediato — garante que remoção de permissões tem efeito em tempo real
+checkSessionValidity();
+
 // limpeza automática de registos abandonados — corre no máximo 2x por dia
 require_once __DIR__ . '/includes/cleanup.php';
 if (shouldRunCleanup()) {

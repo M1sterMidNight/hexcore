@@ -133,14 +133,31 @@ function loginUser(array $user): void {
     session_regenerate_id(true); // IMPORTANTE: sempre regenerar após autenticação
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['user'] = [
-        'id'              => $user['id'],
-        'nome'            => $user['nome'],
-        'email'           => $user['email'],
-        'role'            => $user['role'],
-        'departamento_id' => $user['departamento_id'],
-        'imagem'          => $user['imagem'],
-        'email_verificado'=> (bool)($user['email_verificado'] ?? false),
+        'id'               => $user['id'],
+        'nome'             => $user['nome'],
+        'email'            => $user['email'],
+        'role'             => $user['role'],
+        'departamento_id'  => $user['departamento_id'],
+        'imagem'           => $user['imagem'],
+        'email_verificado' => (bool)($user['email_verificado'] ?? false),
+        'session_version'  => (int)($user['session_version'] ?? 1),
     ];
+}
+
+// verifica se a versão da sessão ainda bate com a BD — chamado em cada request
+// se o admin alterou o role/permissões de um utilizador logado, esta função força logout imediato
+function checkSessionValidity(): void {
+    if (!isLoggedIn()) return;
+    $cached = $_SESSION['user']['session_version'] ?? 0;
+    $row = getDB()->prepare('SELECT session_version, ativo FROM utilizadores WHERE id = ? LIMIT 1');
+    $row->execute([currentUserId()]);
+    $db = $row->fetch();
+    // logout se a conta foi desactivada ou as permissões foram alteradas
+    if (!$db || !$db['ativo'] || (int)$db['session_version'] !== $cached) {
+        logoutUser();
+        setFlash('info', 'A tua sessão foi actualizada. Por favor entra novamente.');
+        redirect('/login');
+    }
 }
 
 // limpa sessão, destrói-a e expira o cookie do browser

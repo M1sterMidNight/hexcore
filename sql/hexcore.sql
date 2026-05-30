@@ -50,6 +50,7 @@ CREATE TABLE `utilizadores` (
   `token_verificacao` varchar(255) DEFAULT NULL,
   `token_recuperacao` varchar(255) DEFAULT NULL,
   `token_expira` datetime DEFAULT NULL,
+  `session_version` int(11) NOT NULL DEFAULT 1,
   `login_tentativas` tinyint(3) NOT NULL DEFAULT 0,
   `bloqueado_ate` datetime DEFAULT NULL,
   `ultimo_login` datetime DEFAULT NULL,
