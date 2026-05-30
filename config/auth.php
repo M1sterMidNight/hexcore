@@ -152,7 +152,7 @@ function loginUser(array $user): void {
 function checkSessionValidity(): void {
     if (!isLoggedIn()) return;
     $cached = $_SESSION['user']['session_version'] ?? null;
-    $row = getDB()->prepare('SELECT session_version, ativo FROM utilizadores WHERE id = ? LIMIT 1');
+    $row = getDB()->prepare('SELECT session_version, ativo, role, departamento_id FROM utilizadores WHERE id = ? LIMIT 1');
     $row->execute([currentUserId()]);
     $db = $row->fetch();
 
@@ -162,13 +162,16 @@ function checkSessionValidity(): void {
         redirect('/login');
     }
 
+    // departamento actualiza silenciosamente a cada request — não requer logout
+    $_SESSION['user']['departamento_id'] = $db['departamento_id'];
+
     // sessão antiga sem session_version (antes da migração) — sincroniza sem fazer logout
     if ($cached === null) {
         $_SESSION['user']['session_version'] = (int)$db['session_version'];
         return;
     }
 
-    // permissões foram alteradas — logout imediato
+    // role foi alterado — logout imediato (mudança de segurança)
     if ((int)$db['session_version'] !== $cached) {
         logoutUser();
         setFlash('info', 'As tuas permissões foram alteradas. Por favor entra novamente.');

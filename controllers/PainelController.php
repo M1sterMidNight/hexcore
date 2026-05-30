@@ -1064,10 +1064,10 @@ class PainelController {
         $anterior = $db->prepare('SELECT role, ativo, departamento_id FROM utilizadores WHERE id = ? LIMIT 1');
         $anterior->execute([$id]);
         $ant = $anterior->fetch();
+        // só role e ativo disparam logout — departamento actualiza silenciosamente no próximo request
         $permissoesAlteraram = $ant && (
-            $ant['role']            !== $role    ||
-            (int)$ant['ativo']      !== $ativo   ||
-            (string)($ant['departamento_id'] ?? '') !== (string)($dept_id ?? '')
+            $ant['role']       !== $role  ||
+            (int)$ant['ativo'] !== $ativo
         );
 
         $sql = $permissoesAlteraram
