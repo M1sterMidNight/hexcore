@@ -220,6 +220,7 @@ class CheckoutController {
 
     // página de cancelamento — o utilizador voltou atrás no PayPal
     public function cancelado(): void {
+        requireLogin();
         $encId = (int)($_GET['enc'] ?? 0);
         if ($encId) {
             $db = getDB();
