@@ -158,12 +158,14 @@ async function changeQty(itemId, delta) {
 
   if (r.success) {
     setCSRF(r.csrf);
-    qtyEl.textContent = r.qt;  // valor confirmado pelo servidor
-    if (row) row.dataset.stock = r.stock;  // atualiza stock (pode ter mudado)
+    qtyEl.textContent = r.qt;
+    if (row) row.dataset.stock = r.stock;
     document.getElementById('itotal-' + itemId).textContent = fmt(r.item_total);
     applyTotals(r.subtotal, r.count);
     if (r.at_max) {
       showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
+    } else {
+      showToast(delta > 0 ? 'Unidade adicionada.' : 'Unidade removida.', 'info');
     }
   } else {
     showToast('Erro ao atualizar.', 'error');
