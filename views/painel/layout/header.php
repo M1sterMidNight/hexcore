@@ -88,6 +88,9 @@
       <a href="<?= BASE_URL ?>/painel/subcategorias" class="pnl-nav-item <?= str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
         <i class="bi bi-tags"></i> Subcategorias
       </a>
+      <a href="<?= BASE_URL ?>/painel/marcas" class="pnl-nav-item <?= str_contains($cur,'/painel/marca') ? 'active' : '' ?>">
+        <i class="bi bi-award"></i> Marcas
+      </a>
       <?php endif; ?>
 
       <!-- Suporte — reparações e tickets -->

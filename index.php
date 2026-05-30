@@ -130,6 +130,14 @@ $routes = [
     'GET /painel/stock'                        => ['PainelController', 'stock'],
     'POST /painel/stock/atualizar'             => ['PainelController', 'atualizarStock'],
 
+    // marcas (CRUD)
+    'GET /painel/marcas'                       => ['PainelController', 'marcas'],
+    'GET /painel/marca/criar'                  => ['PainelController', 'criarMarcaForm'],
+    'POST /painel/marca/guardar'               => ['PainelController', 'guardarMarca'],
+    'GET /painel/marca/{id}/editar'            => ['PainelController', 'editarMarcaForm'],
+    'POST /painel/marca/{id}/guardar'          => ['PainelController', 'guardarMarca'],
+    'POST /painel/marca/{id}/eliminar'         => ['PainelController', 'eliminarMarca'],
+
     // produtos (CRUD)
     'GET /painel/produtos'                     => ['PainelController', 'produtos'],
     'GET /painel/produto/criar'                => ['PainelController', 'criarProdutoForm'],

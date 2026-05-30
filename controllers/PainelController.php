@@ -242,8 +242,11 @@ class PainelController {
     // formulário de criação de produto — só gerentes e acima
     public function criarProdutoForm(): void {
         $this->checkAccess(ROLE_GERENTE);
-        $categorias = $this->db()->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
-        $this->render('produtos/form', ['produto' => null, 'categorias' => $categorias, 'errors' => []]);
+        $db = $this->db();
+        $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+        $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
+        $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
+        $this->render('produtos/form', ['produto' => null, 'categorias' => $categorias, 'marcas' => $marcas, 'subcategorias' => $subcategorias, 'variantes' => [], 'especificacoes' => [], 'errors' => []]);
     }
 
     // formulário de edição — carrega dados existentes
@@ -262,9 +265,11 @@ class PainelController {
         $especStmt->execute([$id]);
         $especificacoes = $especStmt->fetchAll();
 
-        $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+        $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+        $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
+        $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
 
-        $this->render('produtos/form', compact('produto', 'variantes', 'especificacoes', 'categorias') + ['errors' => []]);
+        $this->render('produtos/form', compact('produto', 'variantes', 'especificacoes', 'categorias', 'marcas', 'subcategorias') + ['errors' => []]);
     }
 
     // guarda produto — serve tanto para criar ($id=null) como para editar ($id=int)
@@ -274,33 +279,37 @@ class PainelController {
         $db     = $this->db();
         $errors = [];
 
-        $titulo        = trim($_POST['titulo']        ?? '');
-        $descricao     = trim($_POST['descricao']    ?? '');
-        $conformidades = trim($_POST['conformidades'] ?? '');
-        $preco        = str_replace(',', '.', $_POST['preco'] ?? '0');
-        $preco_promo  = $_POST['preco_promo'] ? str_replace(',', '.', $_POST['preco_promo']) : null;
-        $stock        = (int)($_POST['stock']         ?? 0);
-        $stock_min    = (int)($_POST['stock_minimo']  ?? 5);
-        $sku          = trim($_POST['sku'] ?? '');
-        $categoria_id = (int)($_POST['categoria_id'] ?? 0);
+        $titulo          = trim($_POST['titulo']           ?? '');
+        $descricao       = trim($_POST['descricao']        ?? '');
+        $conformidades   = trim($_POST['conformidades']    ?? '');
+        $keywords        = trim($_POST['keywords']         ?? '');
+        $preco           = str_replace(',', '.', $_POST['preco'] ?? '0');
+        $preco_promo     = ($_POST['preco_promo'] ?? '') !== '' ? str_replace(',', '.', $_POST['preco_promo']) : null;
+        $stock           = (int)($_POST['stock']           ?? 0);
+        $stock_min       = (int)($_POST['stock_minimo']    ?? 5);
+        $sku             = trim($_POST['sku']              ?? '');
+        $categoria_id    = (int)($_POST['categoria_id']   ?? 0) ?: null;
+        $subcategoria_id = (int)($_POST['subcategoria_id'] ?? 0) ?: null;
+        $marca_id        = (int)($_POST['marca_id']        ?? 0) ?: null;
         $ativo           = isset($_POST['ativo'])    ? 1 : 0;
         $destaque        = isset($_POST['destaque']) ? 1 : 0;
         $promo_inicio    = $_POST['promo_inicio'] ?: null;
         $promo_fim       = $_POST['promo_fim']    ?: null;
-        $dispValidos        = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
-        $disponibilidade    = in_array($_POST['disponibilidade'] ?? '', $dispValidos) ? $_POST['disponibilidade'] : 'em_stock';
-        $marca              = trim($_POST['marca']               ?? '');
+        $dispValidos     = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
+        $disponibilidade = in_array($_POST['disponibilidade'] ?? '', $dispValidos) ? $_POST['disponibilidade'] : 'em_stock';
         $especificacoes_mini = trim($_POST['especificacoes_mini'] ?? '');
+        $energia_classe  = trim($_POST['energia_classe'] ?? '') ?: null;
+        $energia_kwh     = ($_POST['energia_kwh'] ?? '') !== '' ? (float)$_POST['energia_kwh'] : null;
 
         if (!$titulo)                          $errors[] = 'Título obrigatório.';
         if (!is_numeric($preco) || $preco < 0) $errors[] = 'Preço inválido.';
 
         $errors = array_merge($errors, validateMaxLength($_POST, [
-            'titulo'             => 200,
-            'sku'                => 50,
-            'descricao'          => 5000,
-            'conformidades'      => 2000,
-            'marca'              => 100,
+            'titulo'              => 200,
+            'sku'                 => 50,
+            'descricao'           => 5000,
+            'conformidades'       => 2000,
+            'keywords'            => 500,
             'especificacoes_mini' => 300,
         ]));
 
@@ -317,10 +326,13 @@ class PainelController {
             $sku = $catAbbr . substr($titleClean, 0, 6) . '-' . strtoupper(bin2hex(random_bytes(2)));
         }
 
-        // gera slug único a partir do título
-        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));
-        $slug     = $slugBase;
-        $i        = 2;
+        // slug: usa o do POST se preenchido, senão gera a partir do título
+        $slugInput = trim($_POST['slug'] ?? '');
+        $slugBase  = $slugInput
+            ? strtolower(trim(preg_replace('/[^a-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $slugInput)), '-'))
+            : strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $titulo)), '-'));
+        $slug = $slugBase;
+        $i    = 2;
         while (true) {
             $st = $db->prepare('SELECT id FROM produtos WHERE slug = ? AND id != ?');
             $st->execute([$slug, $id ?? 0]);
@@ -342,26 +354,59 @@ class PainelController {
         $imagem5   = handleUpload('imagem5', 'produtos', $uploadErr); if ($uploadErr) $errors[] = $uploadErr;
 
         if ($errors) {
-            $categorias = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
-            $produto    = $id ? ['id' => $id] + $_POST : null;
-            $this->render('produtos/form', compact('produto', 'categorias', 'errors'));
+            $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
+            $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
+            $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
+            $variantes     = [];
+            $especificacoes = [];
+            if ($id) {
+                $stv = $db->prepare("SELECT * FROM produto_variantes WHERE produto_id=? ORDER BY nome,valor");
+                $stv->execute([$id]); $variantes = $stv->fetchAll();
+                $ste = $db->prepare("SELECT * FROM produto_especificacoes WHERE produto_id=? ORDER BY grupo,ordem,id");
+                $ste->execute([$id]); $especificacoes = $ste->fetchAll();
+            }
+            $produto = $id ? ['id' => $id] + $_POST : null;
+            $this->render('produtos/form', compact('produto', 'categorias', 'marcas', 'subcategorias', 'variantes', 'especificacoes', 'errors'));
             return;
         }
 
         if ($id) {
-            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,conformidades=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?,marca=?,especificacoes_mini=?";
-            $params = [$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade, $marca, $especificacoes_mini];
-            if ($imagem)  { $sql .= ",imagem_principal=?"; $params[] = $imagem; }
-            if ($imagem2) { $sql .= ",imagem2=?"; $params[] = $imagem2; }
-            if ($imagem3) { $sql .= ",imagem3=?"; $params[] = $imagem3; }
-            if ($imagem4) { $sql .= ",imagem4=?"; $params[] = $imagem4; }
-            if ($imagem5) { $sql .= ",imagem5=?"; $params[] = $imagem5; }
+            // carrega imagens actuais para poder apagar ficheiros se necessário
+            $curRow = $db->prepare("SELECT imagem_principal,imagem2,imagem3,imagem4,imagem5 FROM produtos WHERE id=? LIMIT 1");
+            $curRow->execute([$id]);
+            $curRow = $curRow->fetch() ?: [];
+
+            $imgDefs = [
+                ['col' => 'imagem_principal', 'del' => 'del_imagem',  'new' => $imagem],
+                ['col' => 'imagem2',          'del' => 'del_imagem2', 'new' => $imagem2],
+                ['col' => 'imagem3',          'del' => 'del_imagem3', 'new' => $imagem3],
+                ['col' => 'imagem4',          'del' => 'del_imagem4', 'new' => $imagem4],
+                ['col' => 'imagem5',          'del' => 'del_imagem5', 'new' => $imagem5],
+            ];
+
+            $sql    = "UPDATE produtos SET titulo=?,slug=?,descricao=?,conformidades=?,keywords=?,preco=?,preco_promo=?,stock=?,stock_minimo=?,sku=?,categoria_id=?,subcategoria_id=?,marca_id=?,ativo=?,destaque=?,promo_inicio=?,promo_fim=?,disponibilidade=?,especificacoes_mini=?,energia_classe=?,energia_kwh=?";
+            $params = [$titulo, $slug, $descricao, $conformidades, $keywords, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $subcategoria_id, $marca_id, $ativo, $destaque, $promo_inicio, $promo_fim, $disponibilidade, $especificacoes_mini, $energia_classe, $energia_kwh];
+
+            foreach ($imgDefs as $img) {
+                if ($img['new']) {
+                    if (!empty($curRow[$img['col']])) {
+                        $p = BASE_PATH . '/uploads/' . $curRow[$img['col']];
+                        if (file_exists($p)) unlink($p);
+                    }
+                    $sql .= ",{$img['col']}=?"; $params[] = $img['new'];
+                } elseif (isset($_POST[$img['del']]) && !empty($curRow[$img['col']])) {
+                    $p = BASE_PATH . '/uploads/' . $curRow[$img['col']];
+                    if (file_exists($p)) unlink($p);
+                    $sql .= ",{$img['col']}=NULL";
+                }
+            }
+
             $sql .= " WHERE id=?"; $params[] = $id;
             $db->prepare($sql)->execute($params);
             auditLog('produto_edit', 'produtos', $id);
         } else {
-            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,conformidades,preco,preco_promo,stock,stock_minimo,sku,categoria_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade,marca,especificacoes_mini) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-               ->execute([$titulo, $slug, $descricao, $conformidades, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade, $marca, $especificacoes_mini]);
+            $db->prepare("INSERT INTO produtos (titulo,slug,descricao,conformidades,keywords,preco,preco_promo,stock,stock_minimo,sku,categoria_id,subcategoria_id,marca_id,ativo,destaque,imagem_principal,imagem2,imagem3,imagem4,imagem5,promo_inicio,promo_fim,disponibilidade,especificacoes_mini,energia_classe,energia_kwh) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+               ->execute([$titulo, $slug, $descricao, $conformidades, $keywords, $preco, $preco_promo, $stock, $stock_min, $sku, $categoria_id, $subcategoria_id, $marca_id, $ativo, $destaque, $imagem, $imagem2, $imagem3, $imagem4, $imagem5, $promo_inicio, $promo_fim, $disponibilidade, $especificacoes_mini, $energia_classe, $energia_kwh]);
             $id = $db->lastInsertId();
             auditLog('produto_create', 'produtos', (int)$id);
         }
@@ -387,9 +432,9 @@ class PainelController {
         $espVals   = $_POST['spec_valor'] ?? [];
         $espstmt   = $db->prepare("INSERT INTO produto_especificacoes (produto_id,grupo,chave,valor,ordem) VALUES (?,?,?,?,?)");
         foreach ($espChaves as $k => $chave) {
-            $chave  = trim($chave);
-            $valor  = trim($espVals[$k] ?? '');
-            $grupo  = trim($espGrupos[$k] ?? 'Geral');
+            $chave = trim($chave);
+            $valor = trim($espVals[$k] ?? '');
+            $grupo = trim($espGrupos[$k] ?? 'Geral');
             if ($chave !== '' && $valor !== '') {
                 $espstmt->execute([$id, $grupo ?: 'Geral', $chave, $valor, $k]);
             }
@@ -1581,6 +1626,111 @@ class PainelController {
         $db->prepare("DELETE FROM social_posts WHERE id=?")->execute([$id]);
         auditLog('social_eliminar', 'social_posts', $id);
         redirect(BASE_URL . '/painel/social');
+    }
+
+    // marcas
+
+    public function marcas(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $db = $this->db();
+        $marcas = $db->query("
+            SELECT m.*, COUNT(p.id) AS total_produtos
+            FROM marcas m LEFT JOIN produtos p ON p.marca_id=m.id
+            GROUP BY m.id ORDER BY m.ordem, m.nome
+        ")->fetchAll();
+        $this->render('marcas/index', compact('marcas'));
+    }
+
+    public function criarMarcaForm(): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $this->render('marcas/form', ['marca' => null, 'errors' => []]);
+    }
+
+    public function editarMarcaForm(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        $st = $this->db()->prepare("SELECT * FROM marcas WHERE id=?");
+        $st->execute([$id]);
+        $marca = $st->fetch();
+        if (!$marca) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+        $this->render('marcas/form', ['marca' => $marca, 'errors' => []]);
+    }
+
+    public function guardarMarca(?int $id = null): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $nome    = trim($_POST['nome']    ?? '');
+        $website = trim($_POST['website'] ?? '');
+        $ordem   = (int)($_POST['ordem']  ?? 0);
+        $ativo   = isset($_POST['ativo']) ? 1 : 0;
+
+        if (!$nome) $errors[] = 'Nome obrigatório.';
+        $errors = array_merge($errors, validateMaxLength($_POST, ['nome' => 100, 'website' => 255]));
+
+        $logo    = null;
+        $logoErr = null;
+        if (!empty($_FILES['logo']['name'])) {
+            require_once BASE_PATH . '/includes/upload.php';
+            $logo = handleUpload('logo', 'marcas', $logoErr);
+            if ($logoErr) $errors[] = $logoErr;
+        }
+
+        if ($errors) {
+            $marca = $id ? ['id' => $id] + $_POST : null;
+            $this->render('marcas/form', ['marca' => $marca, 'errors' => $errors]);
+            return;
+        }
+
+        if ($id && isset($_POST['del_logo'])) {
+            $cur = $db->prepare("SELECT logo FROM marcas WHERE id=? LIMIT 1");
+            $cur->execute([$id]);
+            $curLogo = $cur->fetchColumn();
+            if ($curLogo && !$logo) {
+                $path = BASE_PATH . '/uploads/' . $curLogo;
+                if (file_exists($path)) unlink($path);
+                $db->prepare("UPDATE marcas SET logo=NULL WHERE id=?")->execute([$id]);
+            } elseif ($curLogo && $logo) {
+                $path = BASE_PATH . '/uploads/' . $curLogo;
+                if (file_exists($path)) unlink($path);
+            }
+        }
+
+        if ($id) {
+            $sql    = "UPDATE marcas SET nome=?,website=?,ordem=?,ativo=?";
+            $params = [$nome, $website ?: null, $ordem, $ativo];
+            if ($logo) { $sql .= ",logo=?"; $params[] = $logo; }
+            $sql .= " WHERE id=?"; $params[] = $id;
+            $db->prepare($sql)->execute($params);
+            auditLog('marca_edit', 'marcas', $id);
+        } else {
+            $db->prepare("INSERT INTO marcas (nome,website,logo,ordem,ativo) VALUES (?,?,?,?,?)")
+               ->execute([$nome, $website ?: null, $logo, $ordem, $ativo]);
+            $id = (int)$db->lastInsertId();
+            auditLog('marca_create', 'marcas', $id);
+        }
+
+        setFlash('success', 'Marca guardada.');
+        redirect(BASE_URL . '/painel/marcas');
+    }
+
+    public function eliminarMarca(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        $st = $db->prepare("SELECT logo FROM marcas WHERE id=? LIMIT 1");
+        $st->execute([$id]);
+        $marca = $st->fetch();
+        if (!$marca) { redirect(BASE_URL . '/painel/marcas'); return; }
+        if ($marca['logo']) {
+            $path = BASE_PATH . '/uploads/' . $marca['logo'];
+            if (file_exists($path)) unlink($path);
+        }
+        $db->prepare("DELETE FROM marcas WHERE id=?")->execute([$id]);
+        auditLog('marca_eliminar', 'marcas', $id);
+        setFlash('success', 'Marca eliminada.');
+        redirect(BASE_URL . '/painel/marcas');
     }
 
     // slides da homepage

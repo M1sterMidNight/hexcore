@@ -1,138 +1,147 @@
 <?php
-// ============================================================
-// painel/produtos/form.php — formulário de criar/editar produto
-// o mesmo ficheiro serve para criar (produto=null) e editar (produto=array)
-// variáveis: $produto (null ou row), $categorias, $errors (se houve erros)
-// ============================================================
-$pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
+$pageTitle = $produto ? 'Editar Produto' : 'Novo Produto';
+$isEdit    = !empty($produto['id']);
+?>
 
 <div class="d-flex align-items-center gap-3 mb-4">
   <a href="<?= BASE_URL ?>/painel/produtos" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;"><i class="bi bi-arrow-left"></i></a>
-  <!-- título dinâmico consoante se é criação ou edição -->
-  <h1 class="pnl-page-title"><?= $produto ? 'Editar: '.htmlspecialchars($produto['titulo']) : 'Novo Produto' ?></h1>
+  <h1 class="pnl-page-title"><?= $isEdit ? 'Editar: '.htmlspecialchars($produto['titulo']) : 'Novo Produto' ?></h1>
+  <?php if ($isEdit && !empty($produto['slug'])): ?>
+  <a href="<?= BASE_URL ?>/produto/<?= htmlspecialchars($produto['slug']) ?>" target="_blank" class="btn-hex btn-hex-ghost ms-auto" style="padding:.3rem .8rem;font-size:.85rem;">
+    <i class="bi bi-box-arrow-up-right"></i> Ver produto
+  </a>
+  <?php endif; ?>
 </div>
 
-<!-- erros de validação — injectados pelo controller se o POST falhar -->
 <?php foreach ($errors ?? [] as $e): ?>
 <div class="hx-alert hx-alert-danger mb-3"><i class="bi bi-exclamation-circle-fill"></i> <?= htmlspecialchars($e) ?></div>
 <?php endforeach; ?>
 
-<!-- enctype multipart porque pode ter upload de imagem;
-     action diferente consoante criar vs editar — o controller trata de ambos na mesma função guardar() -->
-<form method="POST" action="<?= BASE_URL ?>/painel/produto/<?= $produto ? $produto['id'].'/guardar' : 'guardar' ?>" enctype="multipart/form-data">
+<form method="POST" action="<?= BASE_URL ?>/painel/produto/<?= $isEdit ? $produto['id'].'/guardar' : 'guardar' ?>" enctype="multipart/form-data">
   <?= csrfInput() ?>
   <div class="row g-3">
-    <!-- coluna principal — info + preço/stock -->
+
+    <!-- coluna principal -->
     <div class="col-12 col-lg-8">
+
+      <!-- Informação básica -->
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Informação básica</h6>
         <div class="row g-3">
           <div class="col-12">
-            <div class="hx-form-group">
-              <label class="hx-label" for="titulo">Título *</label>
-              <!-- ?? '' para não dar erro quando $produto é null (modo criação) -->
-              <input type="text" id="titulo" name="titulo" class="hx-input" maxlength="200" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
-            </div>
+            <label class="hx-label" for="titulo">Título *</label>
+            <input type="text" id="titulo" name="titulo" class="hx-input" maxlength="200" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['titulo'] ?? '') ?>" required>
           </div>
-          <div class="col-6">
-            <div class="hx-form-group">
-              <label class="hx-label" for="sku">SKU <small class="text-muted" style="font-weight:400;">(deixar vazio = auto)</small></label>
-              <input type="text" id="sku" name="sku" class="hx-input" maxlength="50" autocomplete="off" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado ao guardar">
-            </div>
+          <div class="col-12 col-md-8">
+            <label class="hx-label" for="prod-slug">Slug (URL) <small class="text-muted" style="font-weight:400;">deixar vazio = auto</small></label>
+            <input type="text" id="prod-slug" name="slug" class="hx-input" maxlength="255" autocomplete="off" value="<?= htmlspecialchars($produto['slug'] ?? '') ?>" placeholder="gerado-automaticamente">
           </div>
-          <div class="col-6">
-            <div class="hx-form-group">
-              <label class="hx-label" for="categoria_id">Categoria</label>
-              <select id="categoria_id" name="categoria_id" class="hx-input">
-                <option value="">Sem categoria</option>
-                <?php foreach ($categorias as $c): ?>
-                <option value="<?=$c['id']?>" <?=($produto['categoria_id']??'')==$c['id']?'selected':''?>><?= htmlspecialchars($c['nome']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
+          <div class="col-12 col-md-4">
+            <label class="hx-label" for="sku">SKU <small class="text-muted" style="font-weight:400;">auto</small></label>
+            <input type="text" id="sku" name="sku" class="hx-input" maxlength="50" autocomplete="off" value="<?= htmlspecialchars($produto['sku'] ?? '') ?>" placeholder="Auto-gerado">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="hx-label" for="marca_id">Marca</label>
+            <select id="marca_id" name="marca_id" class="hx-input">
+              <option value="">Sem marca</option>
+              <?php foreach ($marcas as $m): ?>
+              <option value="<?= $m['id'] ?>" <?= ($produto['marca_id'] ?? '') == $m['id'] ? 'selected' : '' ?>><?= htmlspecialchars($m['nome']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="hx-label" for="categoria_id">Categoria</label>
+            <select id="categoria_id" name="categoria_id" class="hx-input">
+              <option value="">Sem categoria</option>
+              <?php foreach ($categorias as $c): ?>
+              <option value="<?= $c['id'] ?>" <?= ($produto['categoria_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nome']) ?></option>
+              <?php endforeach; ?>
+            </select>
           </div>
           <div class="col-12">
-            <div class="hx-form-group">
-              <label class="hx-label" for="descricao">Descrição</label>
-              <textarea id="descricao" name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
-            </div>
+            <label class="hx-label" for="subcategoria_id">Subcategoria</label>
+            <select id="subcategoria_id" name="subcategoria_id" class="hx-input">
+              <option value="">Sem subcategoria</option>
+              <?php foreach ($subcategorias as $sc): ?>
+              <option value="<?= $sc['id'] ?>"
+                      data-cat="<?= $sc['categoria_id'] ?>"
+                      <?= ($produto['subcategoria_id'] ?? '') == $sc['id'] ? 'selected' : '' ?>
+                      <?= ($produto['categoria_id'] ?? '') && ($produto['categoria_id'] != $sc['categoria_id']) ? 'style="display:none"' : '' ?>>
+                <?= htmlspecialchars($sc['titulo']) ?>
+              </option>
+              <?php endforeach; ?>
+            </select>
           </div>
           <div class="col-12">
-            <div class="hx-form-group">
-              <label class="hx-label" for="conformidades">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
-              <textarea id="conformidades" name="conformidades" class="hx-input" rows="3" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
-            </div>
+            <label class="hx-label" for="descricao">Descrição</label>
+            <textarea id="descricao" name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
           </div>
-          <div class="col-md-4">
-            <div class="hx-form-group">
-              <label class="hx-label" for="marca">Marca</label>
-              <input type="text" id="marca" name="marca" class="hx-input" maxlength="100" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['marca'] ?? '') ?>" placeholder="Ex: ASUS, AMD, Intel">
+          <div class="col-12">
+            <label class="hx-label">Mini-specs <small class="text-muted" style="font-weight:400;">clica + para adicionar; aparece como bullets na loja</small></label>
+            <div id="minispecs-wrap" style="border:1px solid var(--border);border-radius:var(--radius);padding:.4rem .6rem;background:var(--surface2);min-height:42px;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;">
+              <input type="text" id="minispecs-input" placeholder="Adicionar spec e pressionar Enter…"
+                     style="border:none;background:transparent;color:var(--text);outline:none;font-size:.88rem;min-width:180px;flex:1;padding:.15rem 0;">
             </div>
+            <input type="hidden" id="especificacoes_mini" name="especificacoes_mini" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>">
           </div>
-          <div class="col-md-8">
-            <div class="hx-form-group">
-              <label class="hx-label" for="especificacoes_mini">Mini-specs <small class="text-muted" style="font-weight:400;">separadas por |</small></label>
-              <input type="text" id="especificacoes_mini" name="especificacoes_mini" class="hx-input" maxlength="300" data-counter autocomplete="off" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>" placeholder="Ex: 32GB RAM | Wi-Fi 6 | USB-C">
-            </div>
+          <div class="col-12">
+            <label class="hx-label" for="keywords">Keywords <small class="text-muted" style="font-weight:400;">SEO e pesquisa interna, separadas por vírgula</small></label>
+            <input type="text" id="keywords" name="keywords" class="hx-input" maxlength="500" data-counter autocomplete="off"
+                   value="<?= htmlspecialchars($produto['keywords'] ?? '') ?>" placeholder="Ex: teclado gaming, mecânico, rgb">
+          </div>
+          <div class="col-12">
+            <label class="hx-label" for="conformidades">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
+            <textarea id="conformidades" name="conformidades" class="hx-input" rows="2" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
           </div>
         </div>
       </div>
 
+      <!-- Preço & Stock -->
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Preço & Stock</h6>
         <div class="row g-3">
           <div class="col-6 col-md-3">
-            <div class="hx-form-group">
-              <label class="hx-label" for="preco">Preço (€) *</label>
-              <input type="number" id="preco" step="0.01" name="preco" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco'] ?? '') ?>" required>
-            </div>
+            <label class="hx-label" for="preco">Preço (€) *</label>
+            <input type="number" id="preco" step="0.01" min="0" name="preco" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco'] ?? '') ?>" required>
           </div>
           <div class="col-6 col-md-3">
-            <div class="hx-form-group">
-              <label class="hx-label" for="preco_promo">Preço promo (€)</label>
-              <!-- só activo se as datas abaixo estiverem preenchidas; o _product_card.php faz essa verificação -->
-              <input type="number" id="preco_promo" step="0.01" name="preco_promo" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco_promo'] ?? '') ?>">
-            </div>
+            <label class="hx-label" for="preco_promo">
+              Promo (€)
+              <span id="promo-pct" style="font-size:.75rem;color:var(--success);font-weight:700;margin-left:.3rem;"></span>
+            </label>
+            <input type="number" id="preco_promo" step="0.01" min="0" name="preco_promo" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco_promo'] ?? '') ?>">
           </div>
           <div class="col-6 col-md-3">
-            <div class="hx-form-group">
-              <label class="hx-label" for="stock">Stock</label>
-              <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
-            </div>
+            <label class="hx-label" for="stock">Stock</label>
+            <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
           </div>
           <div class="col-6 col-md-3">
-            <div class="hx-form-group">
-              <label class="hx-label" for="stock_minimo">Stock mínimo</label>
-              <!-- quando stock <= este valor dispara o alerta vermelho no painel/stock e no dashboard -->
-              <input type="number" id="stock_minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock_minimo'] ?? '5') ?>">
-            </div>
+            <label class="hx-label" for="stock_minimo">Stock mínimo</label>
+            <input type="number" id="stock_minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock_minimo'] ?? '5') ?>">
           </div>
           <div class="col-6">
-            <div class="hx-form-group">
-              <label class="hx-label" for="promo_inicio">Promo início</label>
-              <input type="date" id="promo_inicio" name="promo_inicio" class="hx-input" value="<?= htmlspecialchars($produto['promo_inicio'] ?? '') ?>">
-            </div>
+            <label class="hx-label" for="promo_inicio">Promo início</label>
+            <input type="date" id="promo_inicio" name="promo_inicio" class="hx-input" value="<?= htmlspecialchars($produto['promo_inicio'] ?? '') ?>">
           </div>
           <div class="col-6">
-            <div class="hx-form-group">
-              <label class="hx-label" for="promo_fim">Promo fim</label>
-              <input type="date" id="promo_fim" name="promo_fim" class="hx-input" value="<?= htmlspecialchars($produto['promo_fim'] ?? '') ?>">
-            </div>
+            <label class="hx-label" for="promo_fim">Promo fim</label>
+            <input type="date" id="promo_fim" name="promo_fim" class="hx-input" value="<?= htmlspecialchars($produto['promo_fim'] ?? '') ?>">
           </div>
         </div>
       </div>
-    </div>
 
+      <!-- Especificações -->
       <div class="pnl-card p-4 mb-3">
         <div class="d-flex align-items-center justify-content-between mb-3">
-          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Especificações <small class="text-muted" style="font-weight:400;font-size:.8rem;">ex: CPU → Frequência → 3.6 GHz</small></h6>
-          <button type="button" id="btn-add-spec" class="btn-hex btn-hex-ghost" style="padding:.25rem .7rem;font-size:.82rem;"><i class="bi bi-plus-lg"></i> Adicionar</button>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Especificações técnicas</h6>
+          <button type="button" id="btn-add-spec" class="btn-hex btn-hex-ghost" style="padding:.25rem .7rem;font-size:.82rem;"><i class="bi bi-plus-lg"></i> Adicionar linha</button>
         </div>
+        <div id="specs-groups"></div>
         <table class="w-100" id="tbl-specs" style="font-size:.85rem;border-collapse:collapse;">
           <thead>
             <tr style="color:var(--text-muted);border-bottom:1px solid var(--border);">
-              <th style="padding:.3rem .5rem;font-weight:500;">Grupo</th>
-              <th style="padding:.3rem .5rem;font-weight:500;">Característica</th>
+              <th style="padding:.3rem .5rem;font-weight:500;width:25%;">Grupo</th>
+              <th style="padding:.3rem .5rem;font-weight:500;width:33%;">Característica</th>
               <th style="padding:.3rem .5rem;font-weight:500;">Valor</th>
               <th style="width:36px;"></th>
             </tr>
@@ -140,20 +149,45 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
           <tbody id="specs-body">
             <?php foreach ($especificacoes ?? [] as $sp): ?>
             <tr class="spec-row" style="border-bottom:1px solid var(--border);">
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="<?= htmlspecialchars($sp['grupo']) ?>"></td>
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" value="<?= htmlspecialchars($sp['chave']) ?>" required></td>
-              <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" value="<?= htmlspecialchars($sp['valor']) ?>" required></td>
-              <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>
+              <td style="padding:.3rem .4rem;">
+                <input type="text" name="spec_grupo[]" class="hx-input spec-grupo" list="spec-grupos-list" maxlength="50"
+                       style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU"
+                       value="<?= htmlspecialchars($sp['grupo']) ?>">
+              </td>
+              <td style="padding:.3rem .4rem;">
+                <input type="text" name="spec_chave[]" class="hx-input" maxlength="100"
+                       style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência"
+                       value="<?= htmlspecialchars($sp['chave']) ?>" required>
+              </td>
+              <td style="padding:.3rem .4rem;">
+                <input type="text" name="spec_valor[]" class="hx-input" maxlength="200"
+                       style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz"
+                       value="<?= htmlspecialchars($sp['valor']) ?>" required>
+              </td>
+              <td style="padding:.3rem .4rem;">
+                <button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </td>
             </tr>
             <?php endforeach; ?>
           </tbody>
         </table>
-        <p id="specs-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($especificacoes) ? 'display:none;' : '' ?>">Sem especificações — adiciona características técnicas do produto.</p>
+        <!-- datalist com grupos existentes para sugestões ao escrever -->
+        <datalist id="spec-grupos-list">
+          <?php foreach (array_unique(array_column($especificacoes ?? [], 'grupo')) as $g): ?>
+          <?php if ($g): ?><option value="<?= htmlspecialchars($g) ?>"><?php endif; ?>
+          <?php endforeach; ?>
+        </datalist>
+        <p id="specs-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($especificacoes) ? 'display:none;' : '' ?>">
+          Sem especificações — adiciona características técnicas do produto.
+        </p>
       </div>
 
+      <!-- Variantes -->
       <div class="pnl-card p-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
-          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Variantes <small class="text-muted" style="font-weight:400;font-size:.8rem;">ex: Cor, Tamanho, Capacidade</small></h6>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:0;">Variantes <small class="text-muted" style="font-weight:400;font-size:.8rem;">ex: Cor Preto → preço base; Cor Branco → +5€</small></h6>
           <button type="button" id="btn-add-variante" class="btn-hex btn-hex-ghost" style="padding:.25rem .7rem;font-size:.82rem;"><i class="bi bi-plus-lg"></i> Adicionar</button>
         </div>
         <table class="w-100" id="tbl-variantes" style="font-size:.85rem;border-collapse:collapse;">
@@ -161,7 +195,7 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
             <tr style="color:var(--text-muted);border-bottom:1px solid var(--border);">
               <th style="padding:.3rem .5rem;font-weight:500;">Tipo</th>
               <th style="padding:.3rem .5rem;font-weight:500;">Opção</th>
-              <th style="padding:.3rem .5rem;font-weight:500;">Preço (€)</th>
+              <th style="padding:.3rem .5rem;font-weight:500;">Preço (€) <small style="font-weight:400;">vazio = base</small></th>
               <th style="width:36px;"></th>
             </tr>
           </thead>
@@ -178,10 +212,13 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         </table>
         <p id="variantes-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($variantes) ? 'display:none;' : '' ?>">Sem variantes — este produto tem apenas uma versão.</p>
       </div>
-    </div>
 
-    <!-- coluna lateral — visibilidade + imagens -->
+    </div><!-- /col-lg-8 -->
+
+    <!-- coluna lateral -->
     <div class="col-12 col-lg-4">
+
+      <!-- Visibilidade -->
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Visibilidade</h6>
         <label class="d-flex align-items-center gap-2 mb-2">
@@ -194,7 +231,7 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
         </label>
         <div class="hx-form-group mb-3">
           <label class="hx-label" for="disponibilidade">Disponibilidade</label>
-          <select id="disponibilidade" name="disponibilidade" class="hx-input" style="height:36px;font-size:.85rem;">
+          <select id="disponibilidade" name="disponibilidade" class="hx-input">
             <option value="em_stock"      <?= ($produto['disponibilidade'] ?? 'em_stock') === 'em_stock'      ? 'selected' : '' ?>>Em stock</option>
             <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
             <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>
@@ -202,73 +239,203 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
             <option value="esgotado"      <?= ($produto['disponibilidade'] ?? '') === 'esgotado'      ? 'selected' : '' ?>>Esgotado</option>
           </select>
         </div>
-        <button type="submit" class="btn-hex btn-hex-primary w-100"><i class="bi bi-floppy"></i> Guardar produto</button>
+        <button type="submit" class="btn-hex btn-hex-primary w-100 mb-2"><i class="bi bi-floppy"></i> Guardar produto</button>
+        <?php if ($isEdit && !empty($produto['slug'])): ?>
+        <a href="<?= BASE_URL ?>/produto/<?= htmlspecialchars($produto['slug']) ?>" target="_blank"
+           class="btn-hex btn-hex-ghost w-100" style="display:block;text-align:center;">
+          <i class="bi bi-box-arrow-up-right"></i> Ver produto
+        </a>
+        <?php endif; ?>
       </div>
 
-      <!-- galeria de imagens — principal obrigatória + até 4 adicionais -->
-      <div class="pnl-card p-4">
-        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Imagens do produto <small class="text-muted" style="font-weight:400;font-size:.8rem;">(mín. 3 recomendadas)</small></h6>
+      <!-- Etiqueta energética -->
+      <div class="pnl-card p-4 mb-3">
+        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:.25rem;">Etiqueta energética</h6>
+        <p class="text-muted mb-3" style="font-size:.78rem;">Obrigatório em monitores, PSUs e outros equipamentos elétricos (Reg. UE 2021/341).</p>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="hx-label" for="energia_classe">Classe</label>
+            <select id="energia_classe" name="energia_classe" class="hx-input">
+              <option value="">N/A</option>
+              <?php foreach (['A','B','C','D','E','F','G'] as $cls): ?>
+              <option value="<?= $cls ?>" <?= ($produto['energia_classe'] ?? '') === $cls ? 'selected' : '' ?>><?= $cls ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="hx-label" for="energia_kwh">kWh/1000h</label>
+            <input type="number" id="energia_kwh" name="energia_kwh" step="0.1" min="0" class="hx-input"
+                   value="<?= htmlspecialchars($produto['energia_kwh'] ?? '') ?>" placeholder="Ex: 51.0">
+          </div>
+        </div>
+      </div>
 
+      <!-- Imagens -->
+      <div class="pnl-card p-4">
+        <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">
+          Imagens <small class="text-muted" style="font-weight:400;font-size:.78rem;">mín. 3 recomendadas</small>
+        </h6>
         <?php
         $imgFields = [
-            ['key'=>'imagem_principal', 'name'=>'imagem',  'label'=>'Imagem principal *'],
-            ['key'=>'imagem2',          'name'=>'imagem2', 'label'=>'Imagem 2'],
-            ['key'=>'imagem3',          'name'=>'imagem3', 'label'=>'Imagem 3'],
-            ['key'=>'imagem4',          'name'=>'imagem4', 'label'=>'Imagem 4'],
-            ['key'=>'imagem5',          'name'=>'imagem5', 'label'=>'Imagem 5'],
+            ['key'=>'imagem_principal','name'=>'imagem', 'del'=>'del_imagem', 'label'=>'Principal *'],
+            ['key'=>'imagem2','name'=>'imagem2','del'=>'del_imagem2','label'=>'Imagem 2'],
+            ['key'=>'imagem3','name'=>'imagem3','del'=>'del_imagem3','label'=>'Imagem 3'],
+            ['key'=>'imagem4','name'=>'imagem4','del'=>'del_imagem4','label'=>'Imagem 4'],
+            ['key'=>'imagem5','name'=>'imagem5','del'=>'del_imagem5','label'=>'Imagem 5'],
         ];
         foreach ($imgFields as $imgF): ?>
         <div class="mb-3">
           <label class="hx-label" style="font-size:.8rem;"><?= $imgF['label'] ?></label>
           <?php if (!empty($produto[$imgF['key']])): ?>
-          <div class="position-relative mb-1">
+          <div class="d-flex align-items-center gap-2 mb-1">
             <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto[$imgF['key']]) ?>" alt=""
-                 style="width:100%;height:90px;object-fit:contain;border-radius:6px;background:var(--surface2);">
+                 style="width:56px;height:56px;object-fit:contain;border-radius:6px;background:var(--surface2);flex-shrink:0;">
+            <label class="d-flex align-items-center gap-1" style="font-size:.78rem;color:var(--danger);cursor:pointer;">
+              <input type="checkbox" name="<?= $imgF['del'] ?>" value="1"> Remover
+            </label>
           </div>
           <?php endif; ?>
           <input type="file" name="<?= $imgF['name'] ?>" class="hx-input" accept="image/*" style="padding:.3rem;font-size:.82rem;">
         </div>
         <?php endforeach; ?>
       </div>
-    </div>
+
+    </div><!-- /col-lg-4 -->
   </div>
 </form>
 
-<script>
-// editor de especificações
-(function () {
-  const specBody  = document.getElementById('specs-body');
-  const specEmpty = document.getElementById('specs-empty');
+<style>
+.minispecs-tag {
+  display: inline-flex; align-items: center; gap: .3rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: .15rem .55rem; font-size: .8rem;
+  color: var(--text); white-space: nowrap;
+}
+.minispecs-tag button {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 0; font-size: .9rem; line-height: 1;
+}
+.minispecs-tag button:hover { color: var(--danger); }
+</style>
 
-  function newSpecRow() {
+<script>
+// ── Mini-specs tag input ──────────────────────────────────────────────────
+(function () {
+  const wrap    = document.getElementById('minispecs-wrap');
+  const inputEl = document.getElementById('minispecs-input');
+  const hidden  = document.getElementById('especificacoes_mini');
+
+  function updateHidden() {
+    const tags = Array.from(wrap.querySelectorAll('.minispecs-tag'))
+      .map(t => t.dataset.val);
+    hidden.value = tags.join(' · ');
+  }
+
+  function addTag(text) {
+    text = text.trim();
+    if (!text) return;
+    const tag = document.createElement('span');
+    tag.className = 'minispecs-tag';
+    tag.dataset.val = text;
+    tag.innerHTML = `${text} <button type="button" title="Remover">×</button>`;
+    tag.querySelector('button').addEventListener('click', () => { tag.remove(); updateHidden(); });
+    wrap.insertBefore(tag, inputEl);
+    updateHidden();
+  }
+
+  // inicializa com valor existente
+  (hidden.value || '').split('·').forEach(s => { if (s.trim()) addTag(s.trim()); });
+
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      addTag(inputEl.value);
+      inputEl.value = '';
+    }
+  });
+
+  // clicar fora do wrap foca o input
+  wrap.addEventListener('click', () => inputEl.focus());
+})();
+
+// ── Slug auto-gerado ─────────────────────────────────────────────────────
+(function () {
+  const tituloEl = document.getElementById('titulo');
+  const slugEl   = document.getElementById('prod-slug');
+  tituloEl.addEventListener('input', function () {
+    if (!slugEl.dataset.manual) {
+      slugEl.value = this.value.toLowerCase()
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+  });
+  slugEl.addEventListener('input', function () { this.dataset.manual = '1'; });
+})();
+
+// ── Subcategoria cascading ────────────────────────────────────────────────
+(function () {
+  const catSel    = document.getElementById('categoria_id');
+  const subcatSel = document.getElementById('subcategoria_id');
+  const opts      = Array.from(subcatSel.querySelectorAll('option[data-cat]'));
+
+  function filter() {
+    const catId = catSel.value;
+    opts.forEach(o => { o.style.display = (!catId || o.dataset.cat === catId) ? '' : 'none'; });
+    const sel = subcatSel.querySelector('option[data-cat]:checked');
+    if (sel && catId && sel.dataset.cat !== catId) subcatSel.value = '';
+  }
+  catSel.addEventListener('change', filter);
+})();
+
+// ── Calculadora % desconto ────────────────────────────────────────────────
+(function () {
+  const precoEl = document.getElementById('preco');
+  const promoEl = document.getElementById('preco_promo');
+  const pctEl   = document.getElementById('promo-pct');
+  function calc() {
+    const p = parseFloat(precoEl.value), pr = parseFloat(promoEl.value);
+    pctEl.textContent = (p > 0 && pr > 0 && pr < p) ? '-' + Math.round((1 - pr/p)*100) + '%' : '';
+  }
+  precoEl.addEventListener('input', calc);
+  promoEl.addEventListener('input', calc);
+  calc();
+})();
+
+// ── Editor de especificações ─────────────────────────────────────────────
+(function () {
+  const body  = document.getElementById('specs-body');
+  const empty = document.getElementById('specs-empty');
+
+  function newRow(grupo) {
     const tr = document.createElement('tr');
     tr.className = 'spec-row';
     tr.style.borderBottom = '1px solid var(--border)';
     tr.innerHTML = `
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU"></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input spec-grupo" list="spec-grupos-list" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="${grupo||''}"></td>
       <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" required></td>
       <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" required></td>
       <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
     return tr;
   }
 
-  function syncSpecEmpty() {
-    specEmpty.style.display = specBody.querySelectorAll('.spec-row').length > 0 ? 'none' : '';
+  function syncEmpty() {
+    empty.style.display = body.querySelectorAll('.spec-row').length > 0 ? 'none' : '';
   }
 
   document.getElementById('btn-add-spec').addEventListener('click', () => {
-    specBody.appendChild(newSpecRow());
-    syncSpecEmpty();
-    specBody.lastElementChild.querySelector('input').focus();
+    // repete o último grupo usado para facilitar adicionar várias linhas do mesmo grupo
+    const lastGrupo = body.querySelector('.spec-row:last-child .spec-grupo')?.value || '';
+    body.appendChild(newRow(lastGrupo));
+    syncEmpty();
+    body.lastElementChild.querySelector('input').focus();
   });
 
-  specBody.addEventListener('click', e => {
-    const btn = e.target.closest('.btn-rm-spec');
-    if (btn) { btn.closest('tr').remove(); syncSpecEmpty(); }
+  body.addEventListener('click', e => {
+    if (e.target.closest('.btn-rm-spec')) { e.target.closest('tr').remove(); syncEmpty(); }
   });
 })();
 
-// editor de variantes
+// ── Editor de variantes ──────────────────────────────────────────────────
 (function () {
   const body  = document.getElementById('variantes-body');
   const empty = document.getElementById('variantes-empty');
@@ -286,19 +453,16 @@ $pageTitle = $produto ? 'Editar Produto' : 'Novo Produto'; ?>
   }
 
   function syncEmpty() {
-    const has = body.querySelectorAll('.variante-row').length > 0;
-    empty.style.display = has ? 'none' : '';
+    empty.style.display = body.querySelectorAll('.variante-row').length > 0 ? 'none' : '';
   }
 
   document.getElementById('btn-add-variante').addEventListener('click', () => {
-    body.appendChild(newRow());
-    syncEmpty();
+    body.appendChild(newRow()); syncEmpty();
     body.lastElementChild.querySelector('input').focus();
   });
 
   body.addEventListener('click', e => {
-    const btn = e.target.closest('.btn-rm-variante');
-    if (btn) { btn.closest('tr').remove(); syncEmpty(); }
+    if (e.target.closest('.btn-rm-variante')) { e.target.closest('tr').remove(); syncEmpty(); }
   });
 })();
 </script>

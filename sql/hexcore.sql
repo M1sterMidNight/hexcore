@@ -101,12 +101,25 @@ CREATE TABLE `subcategorias` (
 
 -- produtos — núcleo da loja
 -- preco_promo só activo quando hoje está entre promo_inicio e promo_fim
+-- marcas de produtos — geridas no painel em /painel/marcas
+CREATE TABLE IF NOT EXISTS `marcas` (
+  `id`      int(11)      NOT NULL AUTO_INCREMENT,
+  `nome`    varchar(100) NOT NULL,
+  `logo`    varchar(255) DEFAULT NULL,
+  `website` varchar(255) DEFAULT NULL,
+  `ativo`   tinyint(1)   NOT NULL DEFAULT 1,
+  `ordem`   int(11)      NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nome` (`nome`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- stock_minimo dispara os alertas no dashboard e painel/stock
 -- destaque=1 aparece na secção de destaques da homepage
 CREATE TABLE `produtos` (
   `id`                  int(11)       NOT NULL AUTO_INCREMENT,
   `categoria_id`        int(11)       NOT NULL,
   `subcategoria_id`     int(11)       DEFAULT NULL,
+  `marca_id`            int(11)       DEFAULT NULL,
   `marca`               varchar(100)  DEFAULT NULL,
   `titulo`              varchar(255)  NOT NULL,
   `slug`                varchar(255)  NOT NULL DEFAULT '',
@@ -140,7 +153,8 @@ CREATE TABLE `produtos` (
   KEY `ativo` (`ativo`),
   KEY `destaque` (`destaque`),
   CONSTRAINT `fk_prod_cat`    FOREIGN KEY (`categoria_id`)    REFERENCES `categorias`   (`id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_prod_subcat` FOREIGN KEY (`subcategoria_id`) REFERENCES `subcategorias` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_prod_subcat` FOREIGN KEY (`subcategoria_id`) REFERENCES `subcategorias` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_prod_marca`  FOREIGN KEY (`marca_id`)        REFERENCES `marcas`        (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- especificações detalhadas — tab "Especificações" na página do produto
