@@ -23,7 +23,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="hx-card overflow-hidden d-flex flex-column flex-md-row">
             <?php if ($p['imagem_destaque']): ?>
             <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" style="flex-shrink:0;">
-              <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($p['imagem_destaque']) ?>"
+              <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($p['imagem_destaque']) ?>"
                    alt="<?= htmlspecialchars($p['titulo']) ?>"
                    style="width:100%;max-width:240px;height:180px;object-fit:cover;">
             </a>
@@ -95,7 +95,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php foreach ($recentes as $r): ?>
         <div class="d-flex gap-3 mb-3">
           <?php if ($r['imagem']): ?>
-          <img src="<?= BASE_URL ?>/uploads/blog/<?= htmlspecialchars($r['imagem']) ?>"
+          <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($r['imagem']) ?>"
                alt="" style="width:56px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0;">
           <?php else: ?>
           <div style="width:56px;height:56px;background:var(--surface2);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
