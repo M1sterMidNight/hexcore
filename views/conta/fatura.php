@@ -74,10 +74,11 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
   <!-- cabeçalho: HEXCORE (esq) + FATURA badge (dir) -->
   <div class="fatura-header">
     <div>
-      <div class="fatura-logo">HEXCORE</div>
+      <div class="fatura-logo"><?= EMPRESA_NOME ?></div>
       <div class="fatura-logo-sub">
-        Rua da Tecnologia, 42 · 3810-000 Aveiro, Portugal<br>
+        <?= LOJA_MORADA ?>, Portugal<br>
         NIF: <?= EMPRESA_NIF ?> · Capital Social: <?= EMPRESA_CAPITAL ?><br>
+        CAE: <?= EMPRESA_CAE ?> · Matrícula CRC: <?= EMPRESA_MATRICULA ?><br>
         <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
         <?= EMPRESA_WEBSITE ?>
       </div>
@@ -183,6 +184,11 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
     </table>
   </div>
 
+  <!-- IBAN -->
+  <div style="font-size:.82rem;color:#555;margin-bottom:1.2rem;">
+    <strong>Dados bancários:</strong> <?= EMPRESA_NOME ?> &nbsp;·&nbsp; IBAN: <strong><?= EMPRESA_IBAN ?></strong>
+  </div>
+
   <!-- aviso legal: direitos do consumidor -->
   <div class="fatura-legal">
     <strong>Direitos do consumidor:</strong> Tem direito a devolver os artigos no prazo de <strong>14 dias</strong> a contar
@@ -193,7 +199,8 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
 
   <!-- rodapé -->
   <div class="fatura-footer">
-    HEXCORE — Projeto Escolar CNW · NIF <?= EMPRESA_NIF ?> · Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
+    <?= EMPRESA_NOME ?> · NIF <?= EMPRESA_NIF ?> · CAE <?= EMPRESA_CAE ?> · Matrícula CRC <?= EMPRESA_MATRICULA ?><br>
+    Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
     Documento processado por software informático. IVA incluído à taxa de 23%. Conserve este documento.
   </div>
 

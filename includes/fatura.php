@@ -46,10 +46,11 @@ function gerarFaturaHtml(array $fatura): string {
       <!-- cabeçalho: vendedor (esq) + info fatura (dir) -->
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;padding-bottom:1.2rem;border-bottom:2px solid #00AACC;">
         <div>
-          <div style="font-size:1.8rem;font-weight:700;color:#00AACC;letter-spacing:.04em;">HEXCORE</div>
+          <div style="font-size:1.8rem;font-weight:700;color:#00AACC;letter-spacing:.04em;"><?= EMPRESA_NOME ?></div>
           <div style="font-size:.78rem;color:#555;margin-top:.3rem;line-height:1.6;">
-            Rua da Tecnologia, 42 · 3810-000 Aveiro, Portugal<br>
+            <?= LOJA_MORADA ?>, Portugal<br>
             NIF: <?= EMPRESA_NIF ?> · Capital Social: <?= EMPRESA_CAPITAL ?><br>
+            CAE: <?= EMPRESA_CAE ?> · Matrícula CRC: <?= EMPRESA_MATRICULA ?><br>
             <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
             <?= EMPRESA_WEBSITE ?>
           </div>
@@ -157,16 +158,22 @@ function gerarFaturaHtml(array $fatura): string {
         </table>
       </div>
 
+      <!-- IBAN -->
+      <div style="font-size:.78rem;color:#666;margin-bottom:1.2rem;line-height:1.6;">
+        <strong>Dados bancários:</strong> <?= EMPRESA_NOME ?> · IBAN: <strong><?= EMPRESA_IBAN ?></strong>
+      </div>
+
       <!-- aviso legal -->
       <div style="background:#f7f7f7;border-left:3px solid #00AACC;padding:.7rem 1rem;font-size:.75rem;color:#666;margin-bottom:1.5rem;line-height:1.7;">
         <strong>Direitos do consumidor:</strong> Tem direito a devolver os artigos no prazo de <strong>14 dias</strong> a contar da data de entrega,
-        sem necessidade de indicar motivo. Os produtos beneficiam de <strong>2 anos de garantia legal</strong> de conformidade (Diretiva UE 2019/771).
+        sem necessidade de indicar motivo (art. 10.º DL 24/2014). Os produtos beneficiam de <strong>2 anos de garantia legal</strong> de conformidade (Diretiva UE 2019/771).
         Para assistência: <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?>
       </div>
 
       <!-- rodapé -->
       <div style="border-top:1px solid #ddd;padding-top:.8rem;font-size:.72rem;color:#999;text-align:center;line-height:1.6;">
-        HEXCORE — Projeto Escolar CNW · NIF <?= EMPRESA_NIF ?> · Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
+        <?= EMPRESA_NOME ?> · NIF <?= EMPRESA_NIF ?> · CAE <?= EMPRESA_CAE ?> · Matrícula CRC <?= EMPRESA_MATRICULA ?><br>
+        Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
         Documento processado por software informático. IVA incluído à taxa de 23%.
       </div>
     </div>
@@ -197,10 +204,10 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->AddPage();
     $pdf->SetAutoPageBreak(true, 20);
 
-    // --- cabeçalho: HEXCORE (esq) + FATURA (dir) ---
+    // --- cabeçalho: empresa (esq) + FATURA + info (dir) ---
     $pdf->SetFont('Arial', 'B', 20);
     $pdf->SetTextColor(0, 170, 204);
-    $pdf->Cell(110, 10, 'HEXCORE', 0, 0, 'L');
+    $pdf->Cell(110, 10, $enc(EMPRESA_NOME), 0, 0, 'L');
     $pdf->SetFont('Arial', 'B', 14);
     $pdf->SetTextColor(30, 30, 30);
     $pdf->SetDrawColor(0, 170, 204);
@@ -208,15 +215,17 @@ function gerarFaturaPdf(array $fatura): ?string {
 
     $pdf->SetFont('Arial', '', 8);
     $pdf->SetTextColor(100, 100, 100);
-    $pdf->Cell(110, 5, $enc('Rua da Tecnologia, 42 - 3810-000 Aveiro, Portugal'), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc(LOJA_MORADA . ', Portugal'), 0, 0, 'L');
     $pdf->Cell(60,  5, '#' . $d['nr_fmt'], 0, 1, 'R');
     $pdf->Cell(110, 5, $enc('NIF: ' . EMPRESA_NIF . ' | Capital Social: ' . EMPRESA_CAPITAL), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Encomenda: #HX-' . $encId), 0, 1, 'R');
-    $pdf->Cell(110, 5, $enc(EMPRESA_TELEFONE . ' | ' . MAIL_FROM), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc('CAE: ' . EMPRESA_CAE . ' | Matr. CRC: ' . EMPRESA_MATRICULA), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Emissão: ' . $dt), 0, 1, 'R');
+    $pdf->Cell(110, 5, $enc(EMPRESA_TELEFONE . ' | ' . MAIL_FROM), 0, 0, 'L');
+    $pdf->Cell(60,  5, $enc('Moeda: EUR'), 0, 1, 'R');
     $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantamento em loja' : 'Envio postal';
     $pdf->Cell(110, 5, $enc(EMPRESA_WEBSITE), 0, 0, 'L');
-    $pdf->Cell(60,  5, $enc('Entrega: ' . $tipoEntrega . ' | Moeda: EUR'), 0, 1, 'R');
+    $pdf->Cell(60,  5, $enc('Entrega: ' . $tipoEntrega), 0, 1, 'R');
     $pdf->Ln(4);
 
     // --- linha separadora ---
@@ -327,8 +336,14 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->Cell(30,  8, $enc('Total a pagar'), 0, 0, 'L');
     $pdf->Cell(25,  8, number_format($total, 2, ',', '.') . chr(128), 0, 1, 'R');
 
+    // --- IBAN ---
+    $pdf->Ln(4);
+    $pdf->SetFont('Arial', '', 8);
+    $pdf->SetTextColor(80, 80, 80);
+    $pdf->Cell(170, 5, $enc('Dados bancários: ' . EMPRESA_NOME . ' · IBAN: ' . EMPRESA_IBAN), 0, 1, 'L');
+
     // --- aviso legal ---
-    $pdf->Ln(6);
+    $pdf->Ln(3);
     $pdf->SetDrawColor(0, 170, 204);
     $pdf->SetLineWidth(0.4);
     $pdf->Line(20, $pdf->GetY(), 190, $pdf->GetY());
@@ -337,7 +352,7 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->SetTextColor(130, 130, 130);
     $pdf->SetLineWidth(0.2);
     $pdf->MultiCell(170, 4, $enc(
-        'Direitos do consumidor: tem direito a devolver os artigos no prazo de 14 dias a contar da data de entrega, sem necessidade de indicar motivo. ' .
+        'Direitos do consumidor: tem direito a devolver os artigos no prazo de 14 dias a contar da data de entrega, sem necessidade de indicar motivo (art. 10.º DL 24/2014). ' .
         'Os produtos beneficiam de 2 anos de garantia legal de conformidade (Diretiva UE 2019/771). ' .
         'Para assistência: ' . EMPRESA_TELEFONE . ' | ' . MAIL_FROM
     ), 0, 'L');
@@ -346,7 +361,8 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->Ln(4);
     $pdf->SetFont('Arial', '', 7);
     $pdf->SetTextColor(180, 180, 180);
-    $pdf->Cell(170, 5, $enc('HEXCORE - Projeto Escolar CNW · NIF ' . EMPRESA_NIF . ' · ' . EMPRESA_WEBSITE . ' · IVA incluído à taxa de 23%'), 0, 1, 'C');
+    $pdf->Cell(170, 4, $enc(EMPRESA_NOME . ' · NIF ' . EMPRESA_NIF . ' · CAE ' . EMPRESA_CAE . ' · Matr. CRC ' . EMPRESA_MATRICULA), 0, 1, 'C');
+    $pdf->Cell(170, 4, $enc('Capital Social ' . EMPRESA_CAPITAL . ' · ' . EMPRESA_WEBSITE . ' · IVA incluído à taxa de 23%'), 0, 1, 'C');
 
     return $pdf->Output('', 'S');
 }
