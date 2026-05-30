@@ -1150,6 +1150,9 @@ class PainelController {
             'buffer_api_key',
             'buffer_channel_instagram', 'buffer_channel_facebook',
             'buffer_channel_tiktok',    'buffer_channel_x',
+            // dados fiscais — usados nas faturas
+            'empresa_nome', 'empresa_nif', 'empresa_capital',
+            'empresa_cae', 'empresa_matricula', 'empresa_iban', 'empresa_website',
         ];
         foreach ($chavesPermitidas as $chave) {
             $valor = $_POST[$chave] ?? null;

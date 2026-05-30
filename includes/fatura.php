@@ -9,6 +9,17 @@
 //   - enviar a fatura por email ao cliente
 // ============================================================
 
+// carrega todas as configuracoes da BD numa só query e devolve o valor pedido
+// se não existir na BD usa o fallback (constante ou string passada)
+function _configVal(string $chave, string $fallback = ''): string {
+    static $map = null;
+    if ($map === null) {
+        try { $map = getDB()->query('SELECT chave, valor FROM configuracoes')->fetchAll(PDO::FETCH_KEY_PAIR) ?: []; }
+        catch (\Throwable $e) { $map = []; }
+    }
+    return (isset($map[$chave]) && $map[$chave] !== '') ? $map[$chave] : $fallback;
+}
+
 // calcula base tributável e IVA 23% a partir do total (que inclui IVA)
 function _faturaIva(float $total): array {
     $base = round($total / 1.23, 2);
@@ -46,13 +57,13 @@ function gerarFaturaHtml(array $fatura): string {
       <!-- cabeçalho: vendedor (esq) + info fatura (dir) -->
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;padding-bottom:1.2rem;border-bottom:2px solid #00AACC;">
         <div>
-          <div style="font-size:1.8rem;font-weight:700;color:#00AACC;letter-spacing:.04em;"><?= EMPRESA_NOME ?></div>
+          <div style="font-size:1.8rem;font-weight:700;color:#00AACC;letter-spacing:.04em;"><?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?></div>
           <div style="font-size:.78rem;color:#555;margin-top:.3rem;line-height:1.6;">
-            <?= LOJA_MORADA ?>, Portugal<br>
-            NIF: <?= EMPRESA_NIF ?> · Capital Social: <?= EMPRESA_CAPITAL ?><br>
-            CAE: <?= EMPRESA_CAE ?> · Matrícula CRC: <?= EMPRESA_MATRICULA ?><br>
-            <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
-            <?= EMPRESA_WEBSITE ?>
+            <?= htmlspecialchars(_configVal('morada', LOJA_MORADA)) ?>, Portugal<br>
+            NIF: <?= htmlspecialchars(_configVal('empresa_nif', EMPRESA_NIF)) ?> · Capital Social: <?= htmlspecialchars(_configVal('empresa_capital', EMPRESA_CAPITAL)) ?><br>
+            CAE: <?= htmlspecialchars(_configVal('empresa_cae', EMPRESA_CAE)) ?> · Matrícula CRC: <?= htmlspecialchars(_configVal('empresa_matricula', EMPRESA_MATRICULA)) ?><br>
+            <?= htmlspecialchars(_configVal('telefone', EMPRESA_TELEFONE)) ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
+            <?= htmlspecialchars(_configVal('empresa_website', EMPRESA_WEBSITE)) ?>
           </div>
         </div>
         <div style="text-align:right;">
@@ -160,20 +171,20 @@ function gerarFaturaHtml(array $fatura): string {
 
       <!-- IBAN -->
       <div style="font-size:.78rem;color:#666;margin-bottom:1.2rem;line-height:1.6;">
-        <strong>Dados bancários:</strong> <?= EMPRESA_NOME ?> · IBAN: <strong><?= EMPRESA_IBAN ?></strong>
+        <strong>Dados bancários:</strong> <?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?> · IBAN: <strong><?= htmlspecialchars(_configVal('empresa_iban', EMPRESA_IBAN)) ?></strong>
       </div>
 
       <!-- aviso legal -->
       <div style="background:#f7f7f7;border-left:3px solid #00AACC;padding:.7rem 1rem;font-size:.75rem;color:#666;margin-bottom:1.5rem;line-height:1.7;">
         <strong>Direitos do consumidor:</strong> Tem direito a devolver os artigos no prazo de <strong>14 dias</strong> a contar da data de entrega,
         sem necessidade de indicar motivo (art. 10.º DL 24/2014). Os produtos beneficiam de <strong>2 anos de garantia legal</strong> de conformidade (Diretiva UE 2019/771).
-        Para assistência: <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?>
+        Para assistência: <?= htmlspecialchars(_configVal('telefone', EMPRESA_TELEFONE)) ?> · <?= htmlspecialchars(MAIL_FROM) ?>
       </div>
 
       <!-- rodapé -->
       <div style="border-top:1px solid #ddd;padding-top:.8rem;font-size:.72rem;color:#999;text-align:center;line-height:1.6;">
-        <?= EMPRESA_NOME ?> · NIF <?= EMPRESA_NIF ?> · CAE <?= EMPRESA_CAE ?> · Matrícula CRC <?= EMPRESA_MATRICULA ?><br>
-        Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
+        <?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?> · NIF <?= htmlspecialchars(_configVal('empresa_nif', EMPRESA_NIF)) ?> · CAE <?= htmlspecialchars(_configVal('empresa_cae', EMPRESA_CAE)) ?> · Matrícula CRC <?= htmlspecialchars(_configVal('empresa_matricula', EMPRESA_MATRICULA)) ?><br>
+        Capital Social <?= htmlspecialchars(_configVal('empresa_capital', EMPRESA_CAPITAL)) ?> · <?= htmlspecialchars(_configVal('empresa_website', EMPRESA_WEBSITE)) ?><br>
         Documento processado por software informático. IVA incluído à taxa de 23%.
       </div>
     </div>
@@ -204,10 +215,21 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->AddPage();
     $pdf->SetAutoPageBreak(true, 20);
 
+    // variáveis da empresa: BD tem prioridade, constante como fallback
+    $eNome      = _configVal('empresa_nome',      EMPRESA_NOME);
+    $eMorada    = _configVal('morada',             LOJA_MORADA);
+    $eNif       = _configVal('empresa_nif',        EMPRESA_NIF);
+    $eCapital   = _configVal('empresa_capital',    EMPRESA_CAPITAL);
+    $eCae       = _configVal('empresa_cae',        EMPRESA_CAE);
+    $eMatricula = _configVal('empresa_matricula',  EMPRESA_MATRICULA);
+    $eTelefone  = _configVal('telefone',           EMPRESA_TELEFONE);
+    $eWebsite   = _configVal('empresa_website',    EMPRESA_WEBSITE);
+    $eIban      = _configVal('empresa_iban',       EMPRESA_IBAN);
+
     // --- cabeçalho: empresa (esq) + FATURA + info (dir) ---
     $pdf->SetFont('Arial', 'B', 20);
     $pdf->SetTextColor(0, 170, 204);
-    $pdf->Cell(110, 10, $enc(EMPRESA_NOME), 0, 0, 'L');
+    $pdf->Cell(110, 10, $enc($eNome), 0, 0, 'L');
     $pdf->SetFont('Arial', 'B', 14);
     $pdf->SetTextColor(30, 30, 30);
     $pdf->SetDrawColor(0, 170, 204);
@@ -215,16 +237,16 @@ function gerarFaturaPdf(array $fatura): ?string {
 
     $pdf->SetFont('Arial', '', 8);
     $pdf->SetTextColor(100, 100, 100);
-    $pdf->Cell(110, 5, $enc(LOJA_MORADA . ', Portugal'), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc($eMorada . ', Portugal'), 0, 0, 'L');
     $pdf->Cell(60,  5, '#' . $d['nr_fmt'], 0, 1, 'R');
-    $pdf->Cell(110, 5, $enc('NIF: ' . EMPRESA_NIF . ' | Capital Social: ' . EMPRESA_CAPITAL), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc('NIF: ' . $eNif . ' | Capital Social: ' . $eCapital), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Encomenda: #HX-' . $encId), 0, 1, 'R');
-    $pdf->Cell(110, 5, $enc('CAE: ' . EMPRESA_CAE . ' | Matr. CRC: ' . EMPRESA_MATRICULA), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc('CAE: ' . $eCae . ' | Matr. CRC: ' . $eMatricula), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Emissão: ' . $dt), 0, 1, 'R');
-    $pdf->Cell(110, 5, $enc(EMPRESA_TELEFONE . ' | ' . MAIL_FROM), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc($eTelefone . ' | ' . MAIL_FROM), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Moeda: EUR'), 0, 1, 'R');
     $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantamento em loja' : 'Envio postal';
-    $pdf->Cell(110, 5, $enc(EMPRESA_WEBSITE), 0, 0, 'L');
+    $pdf->Cell(110, 5, $enc($eWebsite), 0, 0, 'L');
     $pdf->Cell(60,  5, $enc('Entrega: ' . $tipoEntrega), 0, 1, 'R');
     $pdf->Ln(4);
 
@@ -340,7 +362,7 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->Ln(4);
     $pdf->SetFont('Arial', '', 8);
     $pdf->SetTextColor(80, 80, 80);
-    $pdf->Cell(170, 5, $enc('Dados bancários: ' . EMPRESA_NOME . ' · IBAN: ' . EMPRESA_IBAN), 0, 1, 'L');
+    $pdf->Cell(170, 5, $enc('Dados bancários: ' . $eNome . ' · IBAN: ' . $eIban), 0, 1, 'L');
 
     // --- aviso legal ---
     $pdf->Ln(3);
@@ -354,15 +376,15 @@ function gerarFaturaPdf(array $fatura): ?string {
     $pdf->MultiCell(170, 4, $enc(
         'Direitos do consumidor: tem direito a devolver os artigos no prazo de 14 dias a contar da data de entrega, sem necessidade de indicar motivo (art. 10.º DL 24/2014). ' .
         'Os produtos beneficiam de 2 anos de garantia legal de conformidade (Diretiva UE 2019/771). ' .
-        'Para assistência: ' . EMPRESA_TELEFONE . ' | ' . MAIL_FROM
+        'Para assistência: ' . $eTelefone . ' | ' . MAIL_FROM
     ), 0, 'L');
 
     // --- rodapé ---
     $pdf->Ln(4);
     $pdf->SetFont('Arial', '', 7);
     $pdf->SetTextColor(180, 180, 180);
-    $pdf->Cell(170, 4, $enc(EMPRESA_NOME . ' · NIF ' . EMPRESA_NIF . ' · CAE ' . EMPRESA_CAE . ' · Matr. CRC ' . EMPRESA_MATRICULA), 0, 1, 'C');
-    $pdf->Cell(170, 4, $enc('Capital Social ' . EMPRESA_CAPITAL . ' · ' . EMPRESA_WEBSITE . ' · IVA incluído à taxa de 23%'), 0, 1, 'C');
+    $pdf->Cell(170, 4, $enc($eNome . ' · NIF ' . $eNif . ' · CAE ' . $eCae . ' · Matr. CRC ' . $eMatricula), 0, 1, 'C');
+    $pdf->Cell(170, 4, $enc('Capital Social ' . $eCapital . ' · ' . $eWebsite . ' · IVA incluído à taxa de 23%'), 0, 1, 'C');
 
     return $pdf->Output('', 'S');
 }

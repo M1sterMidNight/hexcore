@@ -104,6 +104,77 @@ $slogans = [
         </div>
       </div>
 
+      <!-- Dados Fiscais -->
+      <div class="pnl-card p-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">
+          <i class="bi bi-receipt" style="color:var(--accent);font-size:1.15rem;"></i>
+          <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0;">Dados Fiscais / Faturação</h6>
+          <span title="Estes dados aparecem em todas as faturas enviadas aos clientes." style="cursor:help;color:var(--text-muted);"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
+        </div>
+        <div class="row g-3">
+          <div class="col-12 col-md-8">
+            <div class="hx-form-group">
+              <label class="hx-label">Nome / Razão Social</label>
+              <input type="text" name="empresa_nome" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_nome'] ?? EMPRESA_NOME) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_NOME) ?>">
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">NIF</label>
+              <input type="text" name="empresa_nif" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_nif'] ?? EMPRESA_NIF) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_NIF) ?>">
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">Capital Social</label>
+              <input type="text" name="empresa_capital" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_capital'] ?? EMPRESA_CAPITAL) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_CAPITAL) ?>">
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">CAE</label>
+              <input type="text" name="empresa_cae" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_cae'] ?? EMPRESA_CAE) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_CAE) ?>">
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">Matrícula CRC</label>
+              <input type="text" name="empresa_matricula" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_matricula'] ?? EMPRESA_MATRICULA) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_MATRICULA) ?>">
+            </div>
+          </div>
+          <div class="col-12 col-md-8">
+            <div class="hx-form-group">
+              <label class="hx-label">IBAN</label>
+              <input type="text" name="empresa_iban" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_iban'] ?? EMPRESA_IBAN) ?>"
+                     placeholder="PT50 0000 0000 0000 0000 0000 0">
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="hx-form-group">
+              <label class="hx-label">Website</label>
+              <input type="text" name="empresa_website" class="hx-input"
+                     value="<?= htmlspecialchars($configs['empresa_website'] ?? EMPRESA_WEBSITE) ?>"
+                     placeholder="<?= htmlspecialchars(EMPRESA_WEBSITE) ?>">
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:.9rem;padding:.6rem .9rem;background:rgba(0,229,255,.06);border-radius:8px;border:1px solid rgba(0,229,255,.15);font-size:.78rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle" style="color:var(--accent);margin-right:.3rem;"></i>
+          Estes dados aparecem no cabeçalho, IBAN e rodapé de todas as faturas. A morada é editada no campo acima em <strong>Informações da Loja</strong>.
+        </div>
+      </div>
+
       <!-- Envios -->
       <div class="pnl-card p-4 mb-4">
         <div class="d-flex align-items-center gap-2 mb-4" style="border-bottom:1px solid var(--border);padding-bottom:.9rem;">

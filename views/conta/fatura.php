@@ -74,13 +74,13 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
   <!-- cabeçalho: HEXCORE (esq) + FATURA badge (dir) -->
   <div class="fatura-header">
     <div>
-      <div class="fatura-logo"><?= EMPRESA_NOME ?></div>
+      <div class="fatura-logo"><?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?></div>
       <div class="fatura-logo-sub">
-        <?= LOJA_MORADA ?>, Portugal<br>
-        NIF: <?= EMPRESA_NIF ?> · Capital Social: <?= EMPRESA_CAPITAL ?><br>
-        CAE: <?= EMPRESA_CAE ?> · Matrícula CRC: <?= EMPRESA_MATRICULA ?><br>
-        <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
-        <?= EMPRESA_WEBSITE ?>
+        <?= htmlspecialchars(_configVal('morada', LOJA_MORADA)) ?>, Portugal<br>
+        NIF: <?= htmlspecialchars(_configVal('empresa_nif', EMPRESA_NIF)) ?> · Capital Social: <?= htmlspecialchars(_configVal('empresa_capital', EMPRESA_CAPITAL)) ?><br>
+        CAE: <?= htmlspecialchars(_configVal('empresa_cae', EMPRESA_CAE)) ?> · Matrícula CRC: <?= htmlspecialchars(_configVal('empresa_matricula', EMPRESA_MATRICULA)) ?><br>
+        <?= htmlspecialchars(_configVal('telefone', EMPRESA_TELEFONE)) ?> · <?= htmlspecialchars(MAIL_FROM) ?><br>
+        <?= htmlspecialchars(_configVal('empresa_website', EMPRESA_WEBSITE)) ?>
       </div>
     </div>
     <div>
@@ -186,7 +186,7 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
 
   <!-- IBAN -->
   <div style="font-size:.82rem;color:#555;margin-bottom:1.2rem;">
-    <strong>Dados bancários:</strong> <?= EMPRESA_NOME ?> &nbsp;·&nbsp; IBAN: <strong><?= EMPRESA_IBAN ?></strong>
+    <strong>Dados bancários:</strong> <?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?> &nbsp;·&nbsp; IBAN: <strong><?= htmlspecialchars(_configVal('empresa_iban', EMPRESA_IBAN)) ?></strong>
   </div>
 
   <!-- aviso legal: direitos do consumidor -->
@@ -194,13 +194,13 @@ $tipoEntrega = ($cli['tipo_entrega'] ?? 'envio') === 'levantamento' ? 'Levantame
     <strong>Direitos do consumidor:</strong> Tem direito a devolver os artigos no prazo de <strong>14 dias</strong> a contar
     da data de entrega, sem necessidade de indicar motivo (art. 10.º DL 24/2014). Os produtos beneficiam de
     <strong>2 anos de garantia legal</strong> de conformidade (Diretiva UE 2019/771). Para assistência técnica ou devoluções:
-    <?= EMPRESA_TELEFONE ?> · <?= htmlspecialchars(MAIL_FROM) ?>
+    <?= htmlspecialchars(_configVal('telefone', EMPRESA_TELEFONE)) ?> · <?= htmlspecialchars(MAIL_FROM) ?>
   </div>
 
   <!-- rodapé -->
   <div class="fatura-footer">
-    <?= EMPRESA_NOME ?> · NIF <?= EMPRESA_NIF ?> · CAE <?= EMPRESA_CAE ?> · Matrícula CRC <?= EMPRESA_MATRICULA ?><br>
-    Capital Social <?= EMPRESA_CAPITAL ?> · <?= EMPRESA_WEBSITE ?><br>
+    <?= htmlspecialchars(_configVal('empresa_nome', EMPRESA_NOME)) ?> · NIF <?= htmlspecialchars(_configVal('empresa_nif', EMPRESA_NIF)) ?> · CAE <?= htmlspecialchars(_configVal('empresa_cae', EMPRESA_CAE)) ?> · Matrícula CRC <?= htmlspecialchars(_configVal('empresa_matricula', EMPRESA_MATRICULA)) ?><br>
+    Capital Social <?= htmlspecialchars(_configVal('empresa_capital', EMPRESA_CAPITAL)) ?> · <?= htmlspecialchars(_configVal('empresa_website', EMPRESA_WEBSITE)) ?><br>
     Documento processado por software informático. IVA incluído à taxa de 23%. Conserve este documento.
   </div>
 
