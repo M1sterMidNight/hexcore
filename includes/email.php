@@ -159,7 +159,7 @@ function sendEmailVerificacao(string $to, string $nome, string $token): bool {
           Confirmar email
         </a>
       </p>
-      <p style="color:#666;font-size:.85rem;">Se não criaste uma conta na HEXCORE, ignora este email.</p>
+      <p style="color:#666;font-size:.85rem;">Se não criaste uma conta na HEXCORE, por favor entra em contacto connosco através da secção <a href="' . BASE_URL . '/contactos" style="color:#00E5FF;">Contactos</a> no nosso site em <a href="' . BASE_URL . '" style="color:#00E5FF;">hexcore.pt</a>.</p>
       <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
       <p style="color:#aaa;font-size:.75rem;text-align:center;">
         HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
