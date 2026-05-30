@@ -1059,14 +1059,24 @@ class PainelController {
             return;
         }
 
-        // incrementar session_version sempre que role, ativo ou departamento mudam
-        // faz com que o próximo request de qualquer sessão activa deste utilizador force logout
-        $db->prepare("UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=?,
-                      session_version = session_version + 1 WHERE id=?")
-           ->execute([$nome, $email, $role, $ativo, $dept_id, $id]);
+        // só incrementa session_version se mudaram campos de segurança (role, ativo, departamento)
+        // alterações de nome/email não invalidam sessões de outros devices
+        $anterior = $db->prepare('SELECT role, ativo, departamento_id FROM utilizadores WHERE id = ? LIMIT 1');
+        $anterior->execute([$id]);
+        $ant = $anterior->fetch();
+        $permissoesAlteraram = $ant && (
+            $ant['role']            !== $role    ||
+            (int)$ant['ativo']      !== $ativo   ||
+            (string)($ant['departamento_id'] ?? '') !== (string)($dept_id ?? '')
+        );
+
+        $sql = $permissoesAlteraram
+            ? "UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=?, session_version = session_version + 1 WHERE id=?"
+            : "UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=? WHERE id=?";
+        $db->prepare($sql)->execute([$nome, $email, $role, $ativo, $dept_id, $id]);
         auditLog('user_edit', 'utilizadores', $id);
 
-        // se for o próprio utilizador logado, actualiza a sessão com a nova versão e dados
+        // se for o próprio utilizador logado, actualiza a sessão com os novos dados e versão
         // assim não faz logout a si próprio ao gravar
         if (isLoggedIn() && currentUserId() === $id) {
             $novo = $db->prepare('SELECT session_version FROM utilizadores WHERE id = ? LIMIT 1');
