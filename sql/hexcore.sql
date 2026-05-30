@@ -500,8 +500,7 @@ CREATE TABLE `newsletter` (
   UNIQUE KEY `token_cancelamento` (`token_cancelamento`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- configurações do site — chave/valor; lidas pelo ConfigController e usadas pelo CheckoutController
--- paypal_modo: 'sandbox' para testes, trocar para 'live' em produção
+-- configurações do site — chave/valor geridas pelo painel em /painel/configuracoes
 CREATE TABLE `configuracoes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `chave` varchar(100) NOT NULL,
@@ -511,16 +510,43 @@ CREATE TABLE `configuracoes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `configuracoes` (`chave`, `valor`) VALUES
-('nome_loja', 'HEXCORE'),
-('email_contacto', 'contacto@hexcore.pt'),
-('morada', 'Aveiro, Portugal'),
-('telefone', '+351 000 000 000'),
-('instagram', 'hexcore.pt'),
-('tiktok', 'hexcore.pt'),
-('facebook', 'hexcore.pt'),
-('twitter', 'hexcore_pt'),
-('paypal_email', 'sb-business@example.com'),
-('paypal_modo', 'sandbox');
+-- informações gerais da loja
+('site_nome',        'HEXCORE'),
+('site_descricao',   'Gaming, hardware e reparações de confiança'),
+('email_contacto',   'contacto@hexcore.pt'),
+('telefone',         '+351 234 000 042'),
+('morada',           'Rua da Tecnologia, 42, 3810-000 Aveiro'),
+-- dados fiscais (aparecem nas faturas)
+('empresa_nome',     'HEXCORE, Lda.'),
+('empresa_nif',      '999 999 990'),
+('empresa_capital',  '50.000,00 €'),
+('empresa_cae',      '47410'),
+('empresa_matricula','0000/0000'),
+('empresa_iban',     'PT50 0000 0000 0000 0000 0000 0'),
+('empresa_website',  'hexcore.pt'),
+-- envios
+('envio_custo',         '3.99'),
+('envio_gratis_acima',  '150.00'),
+-- redes sociais
+('social_instagram',       ''),
+('social_instagram_ativo', '0'),
+('social_tiktok',          ''),
+('social_tiktok_ativo',    '0'),
+('social_facebook',        ''),
+('social_facebook_ativo',  '0'),
+('social_twitter',         ''),
+('social_twitter_ativo',   '0'),
+('social_youtube',         ''),
+('social_youtube_ativo',   '0'),
+-- buffer (agendamento de posts)
+('buffer_api_key',            ''),
+('buffer_channel_instagram',  ''),
+('buffer_channel_facebook',   ''),
+('buffer_channel_tiktok',     ''),
+('buffer_channel_x',          ''),
+-- sistema
+('modo_manutencao',  '0'),
+('registos_abertos', '1');
 
 -- audit_log — gravado pela função auditLog() em config/auth.php
 -- dados_anteriores e dados_novos em JSON para diff completo de cada acção sensível
