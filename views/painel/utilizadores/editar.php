@@ -45,9 +45,9 @@ $pageTitle = 'Editar Utilizador'; ?>
               </select>
             </div>
           </div>
-          <div class="col-12">
+          <div class="col-12" id="row-departamento" style="<?= $user['role'] === ROLE_TRABALHADOR ? '' : 'display:none;' ?>">
             <div class="hx-form-group">
-              <label class="hx-label" for="departamento_id">Departamento (trabalhadores)</label>
+              <label class="hx-label" for="departamento_id">Departamento</label>
               <select id="departamento_id" name="departamento_id" class="hx-input">
                 <option value="">Nenhum</option>
                 <?php foreach ($departamentos as $d): ?>
@@ -56,6 +56,12 @@ $pageTitle = 'Editar Utilizador'; ?>
               </select>
             </div>
           </div>
+          <script>
+            document.getElementById('role').addEventListener('change', function() {
+              document.getElementById('row-departamento').style.display = this.value === 'trabalhador' ? '' : 'none';
+              if (this.value !== 'trabalhador') document.getElementById('departamento_id').value = '';
+            });
+          </script>
           <div class="col-12">
             <label class="d-flex align-items-center gap-2">
               <input type="checkbox" name="ativo" <?=$user['ativo']?'checked':''?> style="width:18px;height:18px;">
