@@ -61,6 +61,9 @@ class AuthController {
         loginUser($user);            // guarda na sessão
         auditLog('login', 'utilizadores', $user['id']);
 
+        // associa pedido de reparação pendente se existir
+        $this->associarReparacaoPendente((int)$user['id'], (bool)$user['email_verificado']);
+
         // se tentou aceder a uma página protegida antes de fazer login
         // redireciono para lá em vez de ir sempre para /
         $redirect = $_SESSION['redirect_after_login'] ?? null;
@@ -124,6 +127,11 @@ class AuthController {
             if (isLoggedIn() && currentUserId() == (int)$user['id']) {
                 $_SESSION['user']['email_verificado'] = true;
             }
+
+            // activa reparações que ficaram pendentes_verificacao para esta conta
+            $db->prepare("UPDATE reparacoes SET status = 'aguarda_equipamento', temp_token = NULL
+                          WHERE cliente_id = ? AND status = 'pendente_verificacao'")
+               ->execute([$user['id']]);
         }
 
         redirect('/conta');
@@ -192,6 +200,10 @@ class AuthController {
 
         loginUser($user);
         auditLog('registo', 'utilizadores', $userId);
+
+        // associa pedido de reparação pendente (fica pendente_verificacao até verificar o email)
+        $this->associarReparacaoPendente($userId, false);
+
         setFlash('success', 'Bem-vindo(a), ' . $nome . '! Conta criada com sucesso. Verifica o teu email para confirmar a conta.');
         redirect('/conta');
     }
@@ -292,6 +304,26 @@ class AuthController {
 
         auditLog('reset_password', 'utilizadores', $user['id']);
         redirect('/login');
+    }
+
+    // associa um pedido de reparação guardado na sessão ao utilizador que acabou de entrar/registar
+    private function associarReparacaoPendente(int $userId, bool $emailVerificado): void {
+        $token = $_SESSION['pending_reparacao_token'] ?? null;
+        if (!$token) return;
+
+        $db     = getDB();
+        $novoStatus = $emailVerificado ? 'aguarda_equipamento' : 'pendente_verificacao';
+        $db->prepare("UPDATE reparacoes SET cliente_id = ?, status = ?, temp_token = NULL
+                      WHERE temp_token = ? AND status = 'pendente_verificacao'")
+           ->execute([$userId, $novoStatus, $token]);
+
+        unset($_SESSION['pending_reparacao_token']);
+
+        if ($emailVerificado) {
+            setFlash('success', 'O teu pedido de reparação foi submetido com sucesso!');
+        } else {
+            setFlash('info', 'O teu pedido de reparação ficou guardado. Confirma o teu email para o activar.');
+        }
     }
 
     // helper privado — re-renderiza o login com mensagem de erro

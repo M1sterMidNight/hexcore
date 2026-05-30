@@ -1889,4 +1889,15 @@ class PainelController {
         setFlash('success', 'Slide eliminado.');
         redirect(BASE_URL . '/painel/slides');
     }
+
+    public function cleanup(): void {
+        $this->checkAccess(ROLE_ADMIN);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+
+        require_once BASE_PATH . '/includes/cleanup.php';
+        $result = runCleanup();
+
+        setFlash('success', "Limpeza concluída: {$result['reparacoes']} pedido(s) e {$result['contas']} conta(s) removidos.");
+        redirect(BASE_URL . '/painel/configuracoes');
+    }
 }

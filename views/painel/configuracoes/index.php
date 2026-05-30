@@ -376,6 +376,26 @@ $slogans = [
   </div>
 </form>
 
+<!-- Limpeza de registos abandonados -->
+<div class="hx-card p-4 mt-4" style="border:1px solid var(--border);">
+  <div class="d-flex align-items-start gap-3">
+    <i class="bi bi-trash3" style="font-size:1.4rem;color:var(--danger);flex-shrink:0;margin-top:.1rem;"></i>
+    <div class="flex-grow-1">
+      <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0 0 .3rem;">Limpeza automática</h6>
+      <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 1rem;">
+        Remove pedidos de reparação abandonados (<strong>pendente_verificacao &gt; 7 dias</strong>) e contas não verificadas vazias.
+        Corre automaticamente 2× por dia — usa este botão para forçar agora.
+      </p>
+      <form method="POST" action="<?= BASE_URL ?>/painel/cleanup" onsubmit="return confirm('Confirmas a limpeza?');">
+        <?= csrfInput() ?>
+        <button type="submit" class="btn-hex btn-hex-danger" style="font-size:.85rem;padding:.4rem 1rem;">
+          <i class="bi bi-trash3"></i> Forçar limpeza agora
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script>
 // toggle das redes sociais — desativa/ativa o input URL conforme o switch
 document.querySelectorAll('.social-toggle').forEach(toggle => {

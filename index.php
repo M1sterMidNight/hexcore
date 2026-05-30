@@ -20,6 +20,12 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-i
 
 startSession();
 
+// limpeza automática de registos abandonados — corre no máximo 2x por dia
+require_once __DIR__ . '/includes/cleanup.php';
+if (shouldRunCleanup()) {
+    try { runCleanup(); } catch (Throwable $e) { /* nunca quebra o pedido */ }
+}
+
 // migração do carrinho de guest → utilizador logado
 // quando alguém adiciona coisas ao carrinho sem estar logado (guest)
 // e depois faz login, precisamos de mover esses itens para a conta dele
@@ -225,6 +231,7 @@ $routes = [
     'GET /painel/relatorios'                   => ['PainelController', 'relatorios'],
     'GET /painel/configuracoes'                => ['PainelController', 'configuracoes'],
     'POST /painel/configuracoes/guardar'       => ['PainelController', 'guardarConfiguracoes'],
+    'POST /painel/cleanup'                     => ['PainelController', 'cleanup'],
     'GET /painel/audit'                        => ['PainelController', 'auditLog'],
     'GET /painel/newsletter'                   => ['PainelController', 'newsletter'],
     'POST /painel/newsletter/enviar'           => ['PainelController', 'enviarNewsletter'],

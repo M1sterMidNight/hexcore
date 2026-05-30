@@ -38,6 +38,7 @@ class ReparacaoController {
 
     // processa o formulário submetido
     public function submeter(): void {
+        // logado mas sem email verificado — bloqueia
         if (isLoggedIn() && !currentUser()['email_verificado']) {
             setFlash('warning', 'Tens de confirmar o teu email antes de submeter um pedido de reparação. <a href="' . BASE_URL . '/conta">Reenvia o email de verificação</a>.');
             redirect('/reparacoes');
@@ -45,11 +46,12 @@ class ReparacaoController {
 
         verifyCsrfToken($_POST['csrf_token'] ?? '');
 
-        $tipo     = trim($_POST['tipo_dispositivo']  ?? '');
-        $marca    = trim($_POST['marca']             ?? '');
-        $modelo   = trim($_POST['modelo']            ?? '');
-        $problema = trim($_POST['problema_descrito'] ?? '');
-        $errors   = [];
+        $tipo          = trim($_POST['tipo_dispositivo']  ?? '');
+        $marca         = trim($_POST['marca']             ?? '');
+        $modelo        = trim($_POST['modelo']            ?? '');
+        $problema      = trim($_POST['problema_descrito'] ?? '');
+        $metodoEntrega = in_array($_POST['metodo_entrega'] ?? '', ['presencial','correio']) ? $_POST['metodo_entrega'] : 'presencial';
+        $errors        = [];
 
         if (!$tipo)     $errors[] = 'Tipo de dispositivo obrigatório.';
         if (!$marca)    $errors[] = 'Marca obrigatória.';
@@ -74,13 +76,27 @@ class ReparacaoController {
             return;
         }
 
-        $db            = getDB();
-        $userId        = isLoggedIn() ? currentUserId() : null;
-        $metodoEntrega = in_array($_POST['metodo_entrega'] ?? '', ['presencial','correio']) ? $_POST['metodo_entrega'] : 'presencial';
+        $db     = getDB();
+        $userId = isLoggedIn() ? currentUserId() : null;
 
-        $clienteId = $userId ?: 0;
-        $db->prepare("INSERT INTO reparacoes (cliente_id, tipo_dispositivo, marca, modelo, problema_descrito, metodo_entrega, status) VALUES (?,?,?,?,?,?,'aguarda_equipamento')")
-           ->execute([$clienteId, $tipo, $marca, $modelo, $problema, $metodoEntrega]);
+        if (!$userId) {
+            // guest: guarda na BD como pendente e redireciona para login/registo
+            $token = bin2hex(random_bytes(32));
+            $db->prepare("INSERT INTO reparacoes
+                (cliente_id, temp_token, tipo_dispositivo, marca, modelo, problema_descrito, metodo_entrega, status)
+                VALUES (NULL, ?, ?, ?, ?, ?, ?, 'pendente_verificacao')")
+               ->execute([$token, $tipo, $marca, $modelo, $problema, $metodoEntrega]);
+
+            $_SESSION['pending_reparacao_token'] = $token;
+            setFlash('info', 'O teu pedido foi guardado. Entra ou cria uma conta para confirmar a submissão.');
+            redirect('/login?from=reparacao');
+        }
+
+        // utilizador logado e verificado — submete directamente
+        $db->prepare("INSERT INTO reparacoes
+            (cliente_id, tipo_dispositivo, marca, modelo, problema_descrito, metodo_entrega, status)
+            VALUES (?, ?, ?, ?, ?, ?, 'aguarda_equipamento')")
+           ->execute([$userId, $tipo, $marca, $modelo, $problema, $metodoEntrega]);
 
         $newId = (int)$db->lastInsertId();
         auditLog('reparacao_nova', 'reparacoes', $newId);
@@ -88,12 +104,7 @@ class ReparacaoController {
         require_once BASE_PATH . '/includes/email.php';
         sendAlertaNovaReparacao($newId, $tipo, $marca, $modelo);
 
-        if ($userId) {
-            redirect(BASE_URL . '/conta/reparacoes');
-        }
-        $success = 'Pedido de reparação submetido! Entraremos em contacto em breve.';
-        $errors  = [];
-        require BASE_PATH . '/views/reparacoes/index.php';
+        redirect('/conta/reparacoes');
     }
 
     // AJAX — marcas activas para um tipo de dispositivo (cascading dropdown)
