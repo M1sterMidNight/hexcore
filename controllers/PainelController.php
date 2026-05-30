@@ -123,7 +123,7 @@ class PainelController {
         $encomenda = $enc->fetch();
         if (!$encomenda) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
 
-        $itens = $db->prepare("SELECT ei.id, ei.produto_id, ei.quantidade, ei.preco_unit, p.titulo, p.imagem_principal FROM encomendas_itens ei JOIN produtos p ON ei.produto_id=p.id WHERE ei.encomenda_id=?");
+        $itens = $db->prepare("SELECT ei.id, ei.produto_id, ei.quantidade, ei.preco_unit, p.titulo, p.imagem_principal FROM encomendas_itens ei LEFT JOIN produtos p ON ei.produto_id=p.id WHERE ei.encomenda_id=?");
         $itens->execute([$id]);
         $itens = $itens->fetchAll();
 

@@ -25,7 +25,7 @@ class Encomenda {
     public static function getItens(int $encId): array {
         $st = getDB()->prepare(
             'SELECT ei.*, p.titulo, p.imagem_principal
-             FROM encomendas_itens ei JOIN produtos p ON p.id=ei.produto_id
+             FROM encomendas_itens ei LEFT JOIN produtos p ON p.id=ei.produto_id
              WHERE ei.encomenda_id=?'
         );
         $st->execute([$encId]);

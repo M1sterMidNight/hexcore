@@ -64,7 +64,7 @@ class ContaController {
 
         $items = $db->prepare(
             'SELECT ei.*, p.titulo, p.imagem_principal FROM encomendas_itens ei
-             JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
+             LEFT JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
         ); $items->execute([(int)$id]); $items = $items->fetchAll();
 
         $pageTitle = 'Encomenda #' . $id;
@@ -323,7 +323,13 @@ class ContaController {
 
         if (!empty($_FILES['imagem']['tmp_name'])) {
             $upload = $this->uploadImagem($_FILES['imagem']);
-            if ($upload['success']) $imagem = $upload['filename'];
+            if ($upload['success']) {
+                if ($imagem) {
+                    $old = BASE_PATH . '/uploads/' . $imagem;
+                    if (file_exists($old)) unlink($old);
+                }
+                $imagem = $upload['filename'];
+            }
         }
 
         $db->prepare('UPDATE utilizadores SET nome=?, cidade=?, morada=?, pais=?, contacto=?, nif=?, codigo_postal=?, imagem=?, nome_publico=? WHERE id=?')
