@@ -79,6 +79,7 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 
         <?php
         // departamentos para os quais NÃO tenho canal visível (apenas destino de envio)
+        // usam JS para pré-selecionar o destino no input sem navegar para outro URL
         $deptsExtras = [];
         foreach ($deptNomes as $did => $dn) {
             if (!in_array('dept_'.$did, $canais, true)) $deptsExtras[$did] = $dn;
@@ -88,7 +89,8 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
         <?php foreach ($deptsExtras as $did => $dn):
           $dc = 'dept_'.$did;
         ?>
-        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($dc) ?>" class="chat-canal-link <?= $canal===$dc?'active':'' ?>" style="color:var(--text-muted);">
+        <a href="javascript:void(0)" onclick="setCanalDestino('<?= htmlspecialchars($dc) ?>')"
+           class="chat-canal-link" style="color:var(--text-muted);" id="sidebar-<?= htmlspecialchars($dc) ?>">
           <i class="bi bi-arrow-right-circle"></i>
           <?= htmlspecialchars($dn) ?>
         </a>
@@ -184,8 +186,9 @@ function roleLabel(role, deptId){
 
 function buildMsg(m){
   const isMe    = m.uid == ME_ID;
-  const myDept  = <?= (int)(currentUser()['departamento_id'] ?? 0) ?>;
-  const isCross = m.canal !== 'geral' && m.dept_origem && m.dept_origem != myDept && !isMe;
+  // cross-dept: mensagem vinda de um dept diferente do canal onde está publicada
+  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
+  const isCross = chanDept > 0 && m.dept_origem && m.dept_origem != chanDept;
   const crossHtml = isCross
     ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.dept_origem]||'outro dept.')+'</div>'
     : '';
@@ -236,6 +239,17 @@ window.setDestino = function(btn){
   destino = btn.dataset.canal;
 };
 
+// chamado pelos links "Enviar para" da sidebar — pré-seleciona o destino e foca o input
+window.setCanalDestino = function(canal){
+  const btn = document.querySelector('.chat-destino-btn[data-canal="'+canal+'"]');
+  if (btn){ setDestino(btn); }
+  document.getElementById('chatInput').focus();
+  // destaca visualmente o link da sidebar
+  document.querySelectorAll('[id^="sidebar-"]').forEach(el=>el.style.color='');
+  const sideEl = document.getElementById('sidebar-'+canal);
+  if (sideEl) sideEl.style.color = 'var(--accent)';
+};
+
 // ---- enviar ----
 window.sendMsg = async function(){
   if (sending) return;
@@ -251,9 +265,13 @@ window.sendMsg = async function(){
     const d = await r.json();
     if (d.ok){
       input.value=''; input.style.height='auto';
-      // se o destino é o canal que estamos a ver, o SSE vai trazer a mensagem
-      // mas se é cross-dept, mostramos confirmação visual
-      if (destino !== CANAL){
+      if (destino === CANAL){
+        // mesmo canal: mostra imediatamente sem esperar pelo SSE
+        lastId = d.msg.id;
+        appendMsg(d.msg, false);
+        scrollBottom();
+      } else {
+        // cross-dept: mostra confirmação e volta a selecionar o canal actual
         const dname = DEPT_NOMES[destino.replace('dept_','')] || destino;
         const notif = document.createElement('div');
         notif.style.cssText='text-align:center;font-size:.75rem;color:var(--accent);padding:.3rem;animation:fadeOut 3s forwards;';
@@ -261,6 +279,9 @@ window.sendMsg = async function(){
         document.getElementById('chatMsgs').appendChild(notif);
         setTimeout(()=>notif.remove(),3500);
         scrollBottom();
+        // volta a selecionar o canal actual como destino
+        const btnAtual = document.querySelector('.chat-destino-btn[data-canal="'+CANAL+'"]');
+        if (btnAtual) setDestino(btnAtual);
       }
     } else {
       alert('Erro: '+(d.err||'Tenta novamente.'));

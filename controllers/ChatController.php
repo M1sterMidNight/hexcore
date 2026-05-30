@@ -182,7 +182,7 @@ class ChatController {
     public function historico(): void {
         requirePainel();
         $canal  = $_GET['canal'] ?? 'geral';
-        $before = (int)($_GET['before'] ?? PHP_INT_MAX);
+        $before = (int)($_GET['before'] ?? 2147483647);
         if (!in_array($canal, $this->canaisVisiveis(), true)) {
             $this->json(['ok' => false]);
             return;
