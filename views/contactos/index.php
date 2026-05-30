@@ -23,6 +23,13 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="hx-alert hx-alert-danger mb-3"><i class="bi bi-exclamation-circle-fill"></i> <?= htmlspecialchars($e) ?></div>
         <?php endforeach; ?>
       <?php endif; ?>
+      <?php if (isLoggedIn()): ?>
+      <div class="hx-alert hx-alert-info mb-3" style="font-size:.85rem;">
+        <i class="bi bi-ticket-perforated-fill"></i>
+        <span>Tens conta? Usa o <a href="<?= BASE_URL ?>/conta/tickets/novo" style="font-weight:600;color:inherit;text-decoration:underline;">sistema de tickets</a> para acompanhar a conversa no teu painel pessoal.</span>
+      </div>
+      <?php endif; ?>
+
       <div class="hx-card p-4 p-lg-5">
         <h4 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1.5rem;">Envia uma mensagem</h4>
         <form method="POST" action="<?= BASE_URL ?>/contactos">

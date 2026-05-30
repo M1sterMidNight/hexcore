@@ -1900,4 +1900,71 @@ class PainelController {
         setFlash('success', "Limpeza concluída: {$result['reparacoes']} pedido(s) e {$result['contas']} conta(s) removidos.");
         redirect(BASE_URL . '/painel/configuracoes');
     }
+
+    public function mensagens(): void {
+        $this->checkAccess(ROLE_TRABALHADOR);
+        $db          = $this->db();
+        $mensagens   = $db->query("SELECT * FROM contactos ORDER BY status ASC, created_at DESC")->fetchAll();
+        $totalNovas  = $db->query("SELECT COUNT(*) FROM contactos WHERE status = 'nova'")->fetchColumn();
+        $pageTitle   = 'Mensagens';
+        require BASE_PATH . '/views/painel/mensagens/index.php';
+    }
+
+    public function mensagemDetalhe(int $id): void {
+        $this->checkAccess(ROLE_TRABALHADOR);
+        $db   = $this->db();
+        $stmt = $db->prepare("
+            SELECT c.*, u.nome as user_nome
+            FROM contactos c
+            LEFT JOIN utilizadores u ON u.id = c.user_id
+            WHERE c.id = ? LIMIT 1
+        ");
+        $stmt->execute([$id]);
+        $mensagem = $stmt->fetch();
+        if (!$mensagem) { http_response_code(404); exit('Mensagem não encontrada.'); }
+
+        $pageTitle = 'Mensagem #' . $id;
+        require BASE_PATH . '/views/painel/mensagens/detalhe.php';
+    }
+
+    public function responderMensagem(int $id): void {
+        $this->checkAccess(ROLE_TRABALHADOR);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+
+        $db   = $this->db();
+        $stmt = $db->prepare("SELECT * FROM contactos WHERE id = ? LIMIT 1");
+        $stmt->execute([$id]);
+        $msg = $stmt->fetch();
+        if (!$msg || $msg['status'] === 'respondida') redirect(BASE_URL . '/painel/mensagens');
+
+        $resposta = trim($_POST['resposta'] ?? '');
+        if (empty($resposta)) {
+            setFlash('danger', 'A resposta não pode estar vazia.');
+            redirect(BASE_URL . '/painel/mensagens/' . $id);
+        }
+
+        require_once BASE_PATH . '/includes/email.php';
+
+        $corpo = '
+        <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:2rem;">
+          <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 .5rem;">HEXCORE</h2>
+          <p style="color:#888;font-size:.85rem;margin:0 0 1.5rem;">Resposta ao teu contacto</p>
+          <p style="font-size:.9rem;margin:0 0 1rem;">Olá <strong>' . htmlspecialchars($msg['nome']) . '</strong>,</p>
+          <div style="padding:1rem 1.2rem;background:#f5f5f5;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;font-size:.92rem;line-height:1.7;white-space:pre-wrap;">'
+            . htmlspecialchars($resposta) .
+          '</div>
+          <hr style="border:none;border-top:1px solid #eee;margin:1.5rem 0;">
+          <p style="color:#aaa;font-size:.78rem;margin:0;">Em resposta à tua mensagem de ' . date('d/m/Y', strtotime($msg['created_at'])) . ' — assunto: <em>' . htmlspecialchars($msg['assunto']) . '</em></p>
+          <p style="color:#aaa;font-size:.78rem;margin:.5rem 0 0;">HEXCORE · ' . _configVal('morada', LOJA_MORADA) . '</p>
+        </div>';
+
+        sendMail($msg['email'], 'Re: ' . $msg['assunto'] . ' — HEXCORE', $corpo);
+
+        $db->prepare("UPDATE contactos SET status = 'respondida', resposta = ?, respondido_em = NOW(), respondido_por = ? WHERE id = ?")
+           ->execute([$resposta, currentUserId(), $id]);
+
+        auditLog('contacto_respondido', 'contactos', $id);
+        setFlash('success', 'Resposta enviada para ' . $msg['email'] . '.');
+        redirect(BASE_URL . '/painel/mensagens/' . $id);
+    }
 }

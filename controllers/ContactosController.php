@@ -84,6 +84,12 @@ class ContactosController {
         $history[] = $now;
         $_SESSION['contact_ts'] = array_values($history);
 
+        // guarda na BD antes de enviar o email
+        $db = getDB();
+        $db->prepare(
+            'INSERT INTO contactos (user_id, nome, email, assunto, mensagem) VALUES (?, ?, ?, ?, ?)'
+        )->execute([isLoggedIn() ? currentUserId() : null, $nome, $email, $assunto, $mensagem]);
+
         require_once BASE_PATH . '/includes/email.php';
 
         $corpo = '
@@ -101,11 +107,6 @@ class ContactosController {
         </div>';
 
         sendMail(MAIL_FROM, "Contacto: $assunto — $nome", $corpo);
-
-        $db = getDB();
-        $db->prepare(
-            'INSERT INTO emails_log (destinatario, assunto, template, status) VALUES (?, ?, "contacto", "enviado")'
-        )->execute([MAIL_FROM, $assunto]);
 
         setFlash('success', 'Mensagem enviada com sucesso! Respondemos em 2–4 horas em dias úteis.');
         redirect('/contactos');

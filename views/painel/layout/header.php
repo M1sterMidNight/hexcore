@@ -135,6 +135,9 @@
       <a href="<?= BASE_URL ?>/painel/newsletter" class="pnl-nav-item <?= str_contains($cur,'/painel/newsletter') ? 'active' : '' ?>">
         <i class="bi bi-envelope-at"></i> Newsletter
       </a>
+      <a href="<?= BASE_URL ?>/painel/mensagens" class="pnl-nav-item <?= str_contains($cur,'/painel/mensagens') ? 'active' : '' ?>">
+        <i class="bi bi-chat-left-text"></i> Mensagens
+      </a>
       <?php endif; ?>
 
       <!-- Administração — só admin -->

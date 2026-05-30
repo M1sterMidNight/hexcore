@@ -1,0 +1,89 @@
+<?php
+$pageTitle = 'Mensagem #' . $mensagem['id'];
+require BASE_PATH . '/views/painel/layout/header.php'; ?>
+
+<div class="pnl-page-header d-flex align-items-center gap-3 mb-4">
+  <a href="<?= BASE_URL ?>/painel/mensagens" class="btn-hex btn-hex-ghost" style="padding:.35rem .8rem;font-size:.82rem;">
+    <i class="bi bi-arrow-left"></i> Mensagens
+  </a>
+  <div>
+    <h1 class="pnl-page-title" style="margin:0;">Mensagem #<?= $mensagem['id'] ?></h1>
+  </div>
+  <span class="hx-badge <?= $mensagem['status'] === 'nova' ? 'hx-badge-accent' : 'hx-badge-success' ?> ms-auto">
+    <?= $mensagem['status'] === 'nova' ? 'Nova' : 'Respondida' ?>
+  </span>
+</div>
+
+<?php foreach (getFlashMessages() as $f): ?>
+  <div class="hx-alert hx-alert-<?= $f['type'] ?> mb-3"><?= $f['msg'] ?></div>
+<?php endforeach; ?>
+
+<!-- Dados do remetente -->
+<div class="hx-card p-4 mb-4">
+  <div class="row g-3" style="font-size:.88rem;">
+    <div class="col-6 col-md-3">
+      <p class="hx-label mb-1">Nome</p>
+      <p style="margin:0;font-weight:600;"><?= htmlspecialchars($mensagem['nome']) ?></p>
+    </div>
+    <div class="col-6 col-md-3">
+      <p class="hx-label mb-1">Email</p>
+      <a href="mailto:<?= htmlspecialchars($mensagem['email']) ?>" style="font-size:.88rem;"><?= htmlspecialchars($mensagem['email']) ?></a>
+    </div>
+    <div class="col-6 col-md-3">
+      <p class="hx-label mb-1">Assunto</p>
+      <p style="margin:0;"><?= htmlspecialchars($mensagem['assunto']) ?></p>
+    </div>
+    <div class="col-6 col-md-3">
+      <p class="hx-label mb-1">Recebida em</p>
+      <p style="margin:0;"><?= date('d/m/Y \à\s H:i', strtotime($mensagem['created_at'])) ?></p>
+    </div>
+    <?php if ($mensagem['user_id']): ?>
+    <div class="col-12">
+      <p class="hx-label mb-1">Utilizador</p>
+      <a href="<?= BASE_URL ?>/painel/utilizadores/<?= $mensagem['user_id'] ?>" style="font-size:.88rem;">
+        <i class="bi bi-person-fill"></i> <?= htmlspecialchars($mensagem['user_nome'] ?? '') ?> — ver perfil
+      </a>
+    </div>
+    <?php endif; ?>
+  </div>
+</div>
+
+<!-- Mensagem original -->
+<div class="hx-card p-4 mb-4">
+  <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Mensagem</h6>
+  <p style="white-space:pre-wrap;font-size:.9rem;line-height:1.7;margin:0;"><?= htmlspecialchars($mensagem['mensagem']) ?></p>
+</div>
+
+<!-- Resposta já enviada -->
+<?php if ($mensagem['status'] === 'respondida'): ?>
+<div class="hx-card p-4 mb-4" style="border-left:3px solid var(--success);">
+  <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:.5rem;color:var(--success);">
+    <i class="bi bi-check-circle-fill"></i> Resposta enviada em <?= date('d/m/Y \à\s H:i', strtotime($mensagem['respondido_em'])) ?>
+  </h6>
+  <p style="white-space:pre-wrap;font-size:.9rem;line-height:1.7;margin:0;"><?= htmlspecialchars($mensagem['resposta']) ?></p>
+</div>
+<?php endif; ?>
+
+<!-- Formulário de resposta -->
+<?php if ($mensagem['status'] === 'nova'): ?>
+<div class="hx-card p-4">
+  <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Responder</h6>
+  <form method="POST" action="<?= BASE_URL ?>/painel/mensagens/<?= $mensagem['id'] ?>/responder">
+    <?= csrfInput() ?>
+    <div class="hx-form-group mb-3">
+      <label class="hx-label" for="resposta">Resposta para <strong><?= htmlspecialchars($mensagem['nome']) ?></strong> (<?= htmlspecialchars($mensagem['email']) ?>)</label>
+      <textarea id="resposta" name="resposta" class="hx-input" rows="7" required
+                style="resize:vertical;"
+                placeholder="Escreve a tua resposta aqui..."></textarea>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <button type="submit" class="btn-hex btn-hex-primary">
+        <i class="bi bi-send-fill"></i> Enviar resposta por email
+      </button>
+      <span style="font-size:.78rem;color:var(--text-muted);">A resposta será enviada para <?= htmlspecialchars($mensagem['email']) ?></span>
+    </div>
+  </form>
+</div>
+<?php endif; ?>
+
+<?php require BASE_PATH . '/views/painel/layout/footer.php'; ?>
