@@ -108,8 +108,9 @@ class LojaController {
         if ($precoMin) { $where[] = 'COALESCE(p.preco_promo, p.preco) >= ?'; $params[] = $precoMin; }
         if ($precoMax !== null) { $where[] = 'COALESCE(p.preco_promo, p.preco) <= ?'; $params[] = $precoMax; }
         if ($marcasFiltro) {
+            $marcasFiltro = array_map('intval', $marcasFiltro);
             $ph = implode(',', array_fill(0, count($marcasFiltro), '?'));
-            $where[] = "p.marca IN ($ph)";
+            $where[] = "p.marca_id IN ($ph)";
             $params  = array_merge($params, array_values($marcasFiltro));
         }
         $dispFiltro = array_values(array_intersect($dispFiltro, $dispValidos));
@@ -136,13 +137,14 @@ class LojaController {
         $totalPages = max(1, (int)ceil($total / $perPage));
 
         $stmtProd = $db->prepare(
-            "SELECT p.*, c.titulo AS cat_titulo,
+            "SELECT p.*, c.titulo AS cat_titulo, m.nome AS marca_nome,
                     COALESCE(p.preco_promo, p.preco) AS preco_final,
                     COALESCE(AVG(a.rating), 0) AS rating_avg,
                     COUNT(DISTINCT a.id) AS rating_count,
                     COALESCE(SUM(ei.quantidade), 0) AS total_vendido
              FROM produtos p
              JOIN categorias c ON p.categoria_id = c.id
+             LEFT JOIN marcas m ON m.id = p.marca_id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
              LEFT JOIN encomendas_itens ei ON ei.produto_id = p.id
              LEFT JOIN encomendas en ON en.id = ei.encomenda_id AND en.status IN ('pago','enviado','entregue')
@@ -154,8 +156,10 @@ class LojaController {
 
         // marcas disponíveis para o filtro (só das que têm produtos ativos)
         $marcasDB = $db->query(
-            'SELECT DISTINCT marca FROM produtos WHERE ativo = 1 AND marca IS NOT NULL AND marca != "" ORDER BY marca ASC'
-        )->fetchAll(PDO::FETCH_COLUMN);
+            'SELECT m.id, m.nome FROM marcas m
+             INNER JOIN produtos p ON p.marca_id = m.id AND p.ativo = 1
+             GROUP BY m.id, m.nome ORDER BY m.nome ASC'
+        )->fetchAll();
 
         // categorias com contagem
         $categorias = $db->query(

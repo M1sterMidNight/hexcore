@@ -93,9 +93,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div style="max-height:170px;overflow-y:auto;" class="d-flex flex-column gap-1">
               <?php foreach ($marcasDB as $m): ?>
               <label class="hx-check-label d-flex align-items-center gap-2">
-                <input type="checkbox" name="marca[]" value="<?= htmlspecialchars($m) ?>"
-                       <?= in_array($m, $marcasFiltro) ? 'checked' : '' ?>>
-                <span style="font-size:.84rem;"><?= htmlspecialchars($m) ?></span>
+                <input type="checkbox" name="marca[]" value="<?= $m['id'] ?>"
+                       <?= in_array((string)$m['id'], $marcasFiltro) ? 'checked' : '' ?>>
+                <span style="font-size:.84rem;"><?= htmlspecialchars($m['nome']) ?></span>
               </label>
               <?php endforeach; ?>
             </div>

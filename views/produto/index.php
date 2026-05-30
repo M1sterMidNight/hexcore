@@ -251,8 +251,8 @@
           <div style="flex:1;min-width:0;">
             <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
               <span class="hx-badge hx-badge-muted"><?= htmlspecialchars($produto['cat_titulo']) ?></span>
-              <?php if (!empty($produto['marca'])): ?>
-              <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca']) ?></span>
+              <?php if (!empty($produto['marca_nome'])): ?>
+              <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca_nome']) ?></span>
               <?php endif; ?>
             </div>
             <h1 style="font-size:clamp(1.1rem,2vw,1.5rem);margin-bottom:.5rem;line-height:1.3;"><?= htmlspecialchars($produto['titulo']) ?></h1>

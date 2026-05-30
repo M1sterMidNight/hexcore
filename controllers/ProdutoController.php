@@ -5,8 +5,10 @@ class ProdutoController {
         $db = getDB();
 
         $stmt = $db->prepare(
-            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug
-             FROM produtos p JOIN categorias c ON p.categoria_id = c.id
+            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome
+             FROM produtos p
+             JOIN categorias c ON p.categoria_id = c.id
+             LEFT JOIN marcas m ON m.id = p.marca_id
              WHERE p.slug = ? AND p.ativo = 1 LIMIT 1'
         );
         $stmt->execute([$slug]);
