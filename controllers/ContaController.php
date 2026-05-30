@@ -212,7 +212,8 @@ class ContaController {
     public function toggleWishlist(): void {
         header('Content-Type: application/json');
         if (!isLoggedIn()) {
-            // se não estiver logado devolvo o URL de login para o JS redirecionar
+            // flash guardado na sessão — aparece na página de login após o redirect feito pelo JS
+            setFlash('info', 'Tens de entrar na tua conta ou criar uma para guardar produtos na wishlist.');
             echo json_encode(['success' => false, 'redirect' => BASE_URL . '/login']); return;
         }
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];

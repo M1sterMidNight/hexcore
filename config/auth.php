@@ -99,7 +99,7 @@ function requireLogin(): void {
         if (str_starts_with($uri, '/') && !str_starts_with($uri, '//') && !str_contains($uri, '://')) {
             $_SESSION['redirect_after_login'] = $uri;
         }
-        setFlash('info', 'Tens de entrar na tua conta para continuar.');
+        setFlash('info', 'Tens de entrar na tua conta ou criar uma para continuar.');
         redirect('/login');
     }
 }
