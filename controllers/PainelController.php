@@ -1062,6 +1062,16 @@ class PainelController {
         $db->prepare("UPDATE utilizadores SET nome=?,email=?,role=?,ativo=?,departamento_id=? WHERE id=?")
            ->execute([$nome, $email, $role, $ativo, $dept_id, $id]);
         auditLog('user_edit', 'utilizadores', $id);
+
+        // se for o próprio utilizador logado, actualiza a sessão imediatamente
+        // para outros utilizadores a alteração só tem efeito no próximo login deles
+        if (isLoggedIn() && currentUserId() === $id) {
+            $_SESSION['user']['nome']            = $nome;
+            $_SESSION['user']['email']           = $email;
+            $_SESSION['user']['role']            = $role;
+            $_SESSION['user']['departamento_id'] = $dept_id;
+        }
+
         setFlash('success', 'Utilizador atualizado com sucesso.');
         redirect(BASE_URL . '/painel/utilizadores');
     }
