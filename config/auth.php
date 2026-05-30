@@ -94,9 +94,12 @@ function hasDept(int ...$depts): bool {
 // guarda o URL actual para depois do login redirecionar de volta para onde estava
 function requireLogin(): void {
     if (!isLoggedIn()) {
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
-        // só guarda se for um path local — rejeita URLs com protocolo ou // (open redirect)
-        if (str_starts_with($uri, '/') && !str_starts_with($uri, '//') && !str_contains($uri, '://')) {
+        $uri    = $_SERVER['REQUEST_URI'] ?? '';
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        // só guarda o redirect para pedidos de navegação do browser (Accept inclui text/html)
+        // fetch()/AJAX com Accept: */* não é guardado — evita redirecionar para endpoints JSON após login
+        $isBrowserNav = str_contains($accept, 'text/html');
+        if ($isBrowserNav && str_starts_with($uri, '/') && !str_starts_with($uri, '//') && !str_contains($uri, '://')) {
             $_SESSION['redirect_after_login'] = $uri;
         }
         setFlash('info', 'Tens de entrar na tua conta ou criar uma para continuar.');
@@ -148,14 +151,27 @@ function loginUser(array $user): void {
 // se o admin alterou o role/permissões de um utilizador logado, esta função força logout imediato
 function checkSessionValidity(): void {
     if (!isLoggedIn()) return;
-    $cached = $_SESSION['user']['session_version'] ?? 0;
+    $cached = $_SESSION['user']['session_version'] ?? null;
     $row = getDB()->prepare('SELECT session_version, ativo FROM utilizadores WHERE id = ? LIMIT 1');
     $row->execute([currentUserId()]);
     $db = $row->fetch();
-    // logout se a conta foi desactivada ou as permissões foram alteradas
-    if (!$db || !$db['ativo'] || (int)$db['session_version'] !== $cached) {
+
+    if (!$db || !$db['ativo']) {
         logoutUser();
         setFlash('info', 'A tua sessão foi actualizada. Por favor entra novamente.');
+        redirect('/login');
+    }
+
+    // sessão antiga sem session_version (antes da migração) — sincroniza sem fazer logout
+    if ($cached === null) {
+        $_SESSION['user']['session_version'] = (int)$db['session_version'];
+        return;
+    }
+
+    // permissões foram alteradas — logout imediato
+    if ((int)$db['session_version'] !== $cached) {
+        logoutUser();
+        setFlash('info', 'As tuas permissões foram alteradas. Por favor entra novamente.');
         redirect('/login');
     }
 }
