@@ -122,7 +122,7 @@ function requireRole(string ...$roles): void {
 // clientes não entram mesmo que tentem ir directamente ao URL
 function requirePainel(): void {
     requireLogin();
-    if (!hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN)) {
+    if (!hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
         http_response_code(403);
         include BASE_PATH . '/views/errors/403.php';
         exit;

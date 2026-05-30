@@ -39,7 +39,7 @@ $pageTitle = 'Editar Utilizador'; ?>
             <div class="hx-form-group">
               <label class="hx-label" for="role">Role</label>
               <select id="role" name="role" class="hx-input">
-                <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_ADMIN] as $r): ?>
+                <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_GERENTE_GERAL,ROLE_ADMIN] as $r): ?>
                 <option value="<?=$r?>" <?=$user['role']===$r?'selected':''?>><?= ucfirst($r) ?></option>
                 <?php endforeach; ?>
               </select>

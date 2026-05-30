@@ -6,7 +6,7 @@ require_once BASE_PATH . '/includes/validation.php';
 // ============================================================
 // PainelController.php — painel de administração interno
 // TUDO do /painel/* passa por aqui
-// sistema de roles: trabalhador < gerente < admin
+// sistema de roles: trabalhador < gerente < gerente_geral < admin
 // checkAccess() controla quem pode ver o quê
 // ============================================================
 
@@ -17,10 +17,10 @@ class PainelController {
     // helpers
 
     // verifica se tem acesso ao painel com role mínimo necessário
-    // hierarquia: trabalhador < gerente < admin — um admin passa em qualquer checkAccess
+    // hierarquia: trabalhador < gerente < gerente_geral < admin — um admin passa em qualquer checkAccess
     private function checkAccess(string $minRole = ROLE_TRABALHADOR): void {
         requirePainel();
-        $hierarchy = [ROLE_TRABALHADOR => 1, ROLE_GERENTE => 2, ROLE_ADMIN => 3];
+        $hierarchy = [ROLE_TRABALHADOR => 1, ROLE_GERENTE => 2, ROLE_GERENTE_GERAL => 3, ROLE_ADMIN => 4];
         $userLevel = $hierarchy[currentRole()] ?? 0;
         $minLevel  = $hierarchy[$minRole]      ?? 1;
         if ($userLevel < $minLevel) {
@@ -1033,7 +1033,7 @@ class PainelController {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db           = $this->db();
-        $rolesValidos = [ROLE_CLIENTE, ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN];
+        $rolesValidos = [ROLE_CLIENTE, ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN];
         $role         = in_array($_POST['role'] ?? '', $rolesValidos, true) ? $_POST['role'] : ROLE_CLIENTE;
         $ativo        = isset($_POST['ativo']) ? 1 : 0;
         $dept_id      = $_POST['departamento_id'] ?: null;
@@ -1198,9 +1198,9 @@ class PainelController {
 
     // audit log
 
-    // registo de todas as acções importantes no sistema — só admins
+    // registo de todas as acções importantes no sistema — gerente_geral e admin
     public function auditLog(): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db    = $this->db();
         $p     = max(1, (int)($_GET['p'] ?? 1));
         $limit = 50;

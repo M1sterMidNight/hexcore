@@ -35,7 +35,7 @@ CREATE TABLE `utilizadores` (
   `nome` varchar(255) NOT NULL,
   `email` varchar(255) NOT NULL,
   `password_hash` varchar(255) NOT NULL,
-  `role` enum('cliente','trabalhador','gerente','admin') NOT NULL DEFAULT 'cliente',
+  `role` enum('cliente','trabalhador','gerente','gerente_geral','admin') NOT NULL DEFAULT 'cliente',
   `departamento_id` int(11) DEFAULT NULL,
   `morada` varchar(255) DEFAULT NULL,
   `cidade` varchar(100) DEFAULT NULL,

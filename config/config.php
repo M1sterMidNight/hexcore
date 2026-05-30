@@ -103,11 +103,12 @@ function decryptVal(string $val): string {
 }
 
 // roles do sistema — por esta ordem de acesso crescente
-// cliente < trabalhador < gerente < admin
-define('ROLE_CLIENTE',     'cliente');
-define('ROLE_TRABALHADOR', 'trabalhador');
-define('ROLE_GERENTE',     'gerente');
-define('ROLE_ADMIN',       'admin');
+// cliente < trabalhador < gerente < gerente_geral < admin
+define('ROLE_CLIENTE',       'cliente');
+define('ROLE_TRABALHADOR',   'trabalhador');
+define('ROLE_GERENTE',       'gerente');
+define('ROLE_GERENTE_GERAL', 'gerente_geral');
+define('ROLE_ADMIN',         'admin');
 
 // IDs dos departamentos conforme a tabela departamentos na BD
 // se mudares a seed SQL tens de actualizar estes números
