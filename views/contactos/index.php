@@ -23,10 +23,6 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <div class="hx-alert hx-alert-danger mb-3"><i class="bi bi-exclamation-circle-fill"></i> <?= htmlspecialchars($e) ?></div>
         <?php endforeach; ?>
       <?php endif; ?>
-      <?php if (!empty($success)): ?>
-        <div class="hx-alert hx-alert-success mb-4"><i class="bi bi-check-circle-fill"></i> <?= htmlspecialchars($success) ?></div>
-      <?php endif; ?>
-
       <div class="hx-card p-4 p-lg-5">
         <h4 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1.5rem;">Envia uma mensagem</h4>
         <form method="POST" action="<?= BASE_URL ?>/contactos">

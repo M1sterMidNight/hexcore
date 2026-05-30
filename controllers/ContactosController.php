@@ -107,9 +107,8 @@ class ContactosController {
             'INSERT INTO emails_log (destinatario, assunto, template, status) VALUES (?, ?, "contacto", "enviado")'
         )->execute([MAIL_FROM, $assunto]);
 
-        $success   = true;
-        $pageTitle = 'Contactos';
-        require BASE_PATH . '/views/contactos/index.php';
+        setFlash('success', 'Mensagem enviada com sucesso! Respondemos em 2–4 horas em dias úteis.');
+        redirect('/contactos');
     }
 
     public function termos(): void {
