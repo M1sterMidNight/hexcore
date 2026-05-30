@@ -351,14 +351,19 @@ class CheckoutController {
         // mesmo que o cliente mude a morada depois, a fatura fica correcta
         $fat = $enc['faturacao_json'] ? json_decode($enc['faturacao_json'], true) : null;
         $dadosCliente = json_encode([
-            'nome'          => $enc['nome'],
-            'email'         => $enc['email'],
-            'morada'        => $fat ? ($fat['morada'] ?? '') : $enc['morada_entrega'],
-            'codigo_postal' => $fat ? ($fat['codigo_postal'] ?? '') : ($enc['codigo_postal'] ?? ''),
-            'cidade'        => $fat ? ($fat['cidade'] ?? '') : $enc['cidade'],
-            'pais'          => $fat ? ($fat['pais'] ?? '') : $enc['pais'],
-            'nif'           => $enc['nif'] ?? '',
-            'morada_envio'  => $fat ? $enc['morada_entrega'] : null,
+            'nome'            => $enc['nome'],
+            'email'           => $enc['email'],
+            'morada'          => $fat ? ($fat['morada'] ?? '') : $enc['morada_entrega'],
+            'codigo_postal'   => $fat ? ($fat['codigo_postal'] ?? '') : ($enc['codigo_postal'] ?? ''),
+            'cidade'          => $fat ? ($fat['cidade'] ?? '') : $enc['cidade'],
+            'pais'            => $fat ? ($fat['pais'] ?? '') : $enc['pais'],
+            'nif'             => $enc['nif'] ?? '',
+            'morada_envio'    => $fat ? $enc['morada_entrega'] : null,
+            'contacto'        => $enc['contacto'] ?? '',
+            'tipo_entrega'    => $enc['tipo_entrega'] ?? 'envio',
+            'portes'          => (float)($enc['portes'] ?? 0),
+            'desconto'        => (float)($enc['desconto'] ?? 0),
+            'codigo_desconto' => $enc['codigo_desconto'] ?? '',
         ]);
         $itemsJson = json_encode($itemsData);
 
