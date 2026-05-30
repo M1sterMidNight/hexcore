@@ -50,33 +50,113 @@ class PainelController {
 
     public function dashboard(): void {
         $this->checkAccess();
-        $db = $this->db();
+        $db   = $this->db();
+        $role = currentRole();
+        $dept = (int)(currentUser()['departamento_id'] ?? 0);
 
-        // KPIs do dia — os números grandes no topo do dashboard
-        $stats = [];
-        $stats['vendas_hoje']        = $db->query("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE DATE(created_at)=CURDATE() AND status='pago'")->fetchColumn();
-        $stats['encomendas_hoje']    = $db->query("SELECT COUNT(*) FROM encomendas WHERE DATE(created_at)=CURDATE()")->fetchColumn();
-        $stats['clientes_total']     = $db->query("SELECT COUNT(*) FROM utilizadores WHERE role='cliente'")->fetchColumn();
-        $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
-        $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
-        try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
-        catch (Throwable $e) { $stats['stock_baixo'] = 0; }
+        // admin e gerente_geral vêem dashboard completo com todos os KPIs
+        $fullDash = in_array($role, [ROLE_ADMIN, ROLE_GERENTE_GERAL], true);
 
-        // dados para o gráfico de vendas dos últimos 7 dias
-        $vendasSemana = $db->query("
-            SELECT DATE(created_at) AS dia, COALESCE(SUM(total),0) AS total
-            FROM encomendas WHERE created_at >= DATE_SUB(CURDATE(),INTERVAL 6 DAY) AND status='pago'
-            GROUP BY DATE(created_at) ORDER BY dia
-        ")->fetchAll();
+        $stats             = [];
+        $vendasSemana      = [];
+        $recenteEncomendas = [];
+        $deptData          = [];
 
-        // últimas 10 encomendas para a tabela de actividade recente
-        $recenteEncomendas = $db->query("
-            SELECT e.id, e.total, e.status, e.created_at, u.nome
-            FROM encomendas e JOIN utilizadores u ON e.user_id=u.id
-            ORDER BY e.created_at DESC LIMIT 10
-        ")->fetchAll();
+        if ($fullDash) {
+            $stats['vendas_hoje']        = $db->query("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE DATE(created_at)=CURDATE() AND status='pago'")->fetchColumn();
+            $stats['encomendas_hoje']    = $db->query("SELECT COUNT(*) FROM encomendas WHERE DATE(created_at)=CURDATE()")->fetchColumn();
+            $stats['clientes_total']     = $db->query("SELECT COUNT(*) FROM utilizadores WHERE role='cliente'")->fetchColumn();
+            $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+            $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
+            try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
+            catch (Throwable) { $stats['stock_baixo'] = 0; }
+            $vendasSemana = $db->query("
+                SELECT DATE(created_at) AS dia, COALESCE(SUM(total),0) AS total
+                FROM encomendas WHERE created_at >= DATE_SUB(CURDATE(),INTERVAL 6 DAY) AND status='pago'
+                GROUP BY DATE(created_at) ORDER BY dia
+            ")->fetchAll();
+            $recenteEncomendas = $db->query("
+                SELECT e.id, e.total, e.status, e.created_at, u.nome
+                FROM encomendas e JOIN utilizadores u ON e.user_id=u.id
+                ORDER BY e.created_at DESC LIMIT 10
+            ")->fetchAll();
+        } else {
+            switch ($dept) {
+                case DEPT_VENDAS:
+                    $stats['vendas_hoje']          = $db->query("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE DATE(created_at)=CURDATE() AND status='pago'")->fetchColumn();
+                    $stats['encomendas_hoje']       = $db->query("SELECT COUNT(*) FROM encomendas WHERE DATE(created_at)=CURDATE()")->fetchColumn();
+                    $stats['encomendas_pendentes']  = $db->query("SELECT COUNT(*) FROM encomendas WHERE status='pendente'")->fetchColumn();
+                    $vendasSemana = $db->query("
+                        SELECT DATE(created_at) AS dia, COALESCE(SUM(total),0) AS total
+                        FROM encomendas WHERE created_at >= DATE_SUB(CURDATE(),INTERVAL 6 DAY) AND status='pago'
+                        GROUP BY DATE(created_at) ORDER BY dia
+                    ")->fetchAll();
+                    $recenteEncomendas = $db->query("
+                        SELECT e.id, e.total, e.status, e.created_at, u.nome
+                        FROM encomendas e JOIN utilizadores u ON e.user_id=u.id
+                        ORDER BY e.created_at DESC LIMIT 8
+                    ")->fetchAll();
+                    break;
 
-        $this->render('dashboard', compact('stats', 'vendasSemana', 'recenteEncomendas'));
+                case DEPT_ARMAZEM:
+                    try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
+                    catch (Throwable) { $stats['stock_baixo'] = 0; }
+                    $stats['restock_pendentes'] = $db->query("SELECT COUNT(*) FROM restock_pedidos WHERE status='pendente'")->fetchColumn();
+                    $stats['total_skus']        = $db->query("SELECT COUNT(*) FROM produtos WHERE ativo=1")->fetchColumn();
+                    try {
+                        $deptData['baixo_stock'] = $db->query("SELECT titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 8")->fetchAll();
+                        $deptData['restock']     = $db->query("
+                            SELECT r.id, p.titulo, r.qt_pedida, r.criado_em
+                            FROM restock_pedidos r JOIN produtos p ON p.id=r.produto_id
+                            WHERE r.status='pendente' ORDER BY r.criado_em DESC LIMIT 8
+                        ")->fetchAll();
+                    } catch (Throwable) { $deptData['baixo_stock'] = []; $deptData['restock'] = []; }
+                    break;
+
+                case DEPT_TECNICO:
+                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+                    $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
+                    $stats['entregues_hoje']     = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status='entregue' AND DATE(updated_at)=CURDATE()")->fetchColumn();
+                    $deptData['reparacoes'] = $db->query("
+                        SELECT r.id, r.marca, r.modelo, r.status, r.data_entrada, u.nome
+                        FROM reparacoes r JOIN utilizadores u ON u.id=r.cliente_id
+                        WHERE r.status NOT IN('entregue','cancelado') ORDER BY r.data_entrada DESC LIMIT 8
+                    ")->fetchAll();
+                    $deptData['tickets'] = $db->query("
+                        SELECT t.id, t.assunto, t.status, t.created_at, u.nome
+                        FROM tickets t JOIN utilizadores u ON u.id=t.user_id
+                        WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 8
+                    ")->fetchAll();
+                    break;
+
+                case DEPT_MARKETING:
+                    $stats['posts_total']         = $db->query("SELECT COUNT(*) FROM blog_posts WHERE status='publicado'")->fetchColumn();
+                    $stats['avaliacoes_pendentes'] = $db->query("SELECT COUNT(*) FROM avaliacoes WHERE aprovado=0")->fetchColumn();
+                    $stats['avaliacoes_total']     = $db->query("SELECT COUNT(*) FROM avaliacoes")->fetchColumn();
+                    $deptData['posts'] = $db->query("
+                        SELECT p.id, p.titulo, p.status, p.created_at
+                        FROM blog_posts p ORDER BY p.created_at DESC LIMIT 6
+                    ")->fetchAll();
+                    $deptData['avaliacoes'] = $db->query("
+                        SELECT a.id, a.titulo, a.rating, a.created_at, u.nome, pr.titulo AS produto
+                        FROM avaliacoes a
+                        JOIN utilizadores u  ON u.id=a.user_id
+                        JOIN produtos pr     ON pr.id=a.produto_id
+                        WHERE a.aprovado=0 ORDER BY a.created_at DESC LIMIT 6
+                    ")->fetchAll();
+                    break;
+
+                default:
+                    // trabalhador sem departamento atribuído — KPIs básicos
+                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+                    $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
+                    try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
+                    catch (Throwable) { $stats['stock_baixo'] = 0; }
+                    break;
+            }
+        }
+
+        $this->render('dashboard', compact('stats', 'vendasSemana', 'recenteEncomendas', 'fullDash', 'dept', 'deptData'));
     }
 
     // encomendas
