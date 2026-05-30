@@ -1128,8 +1128,11 @@ class PainelController {
     public function configuracoes(): void {
         $this->checkAccess(ROLE_ADMIN);
         $db      = $this->db();
-        // FETCH_KEY_PAIR devolve ['chave' => 'valor', ...] directamente
         $configs = $db->query("SELECT chave, valor FROM configuracoes ORDER BY chave")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+        // desencriptar chaves sensíveis antes de passar à view (para pré-preencher os campos)
+        foreach (ENCRYPTED_CONFIG_KEYS as $k) {
+            if (isset($configs[$k])) $configs[$k] = decryptVal($configs[$k]);
+        }
         $this->render('configuracoes/index', compact('configs'));
     }
 
@@ -1157,6 +1160,10 @@ class PainelController {
         foreach ($chavesPermitidas as $chave) {
             $valor = $_POST[$chave] ?? null;
             if ($valor === null) continue;
+            // encriptar chaves API antes de guardar na BD
+            if (in_array($chave, ENCRYPTED_CONFIG_KEYS, true) && $valor !== '') {
+                $valor = encryptVal($valor);
+            }
             $db->prepare("INSERT INTO configuracoes (chave,valor) VALUES (?,?) ON DUPLICATE KEY UPDATE valor=?")->execute([$chave, $valor, $valor]);
         }
         auditLog('config_save', 'configuracoes');
@@ -1508,7 +1515,7 @@ class PainelController {
             );
             if ($mudou) {
                 require_once BASE_PATH . '/includes/buffer.php';
-                $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+                $apiKey = decryptVal($db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '');
                 if ($apiKey) bufferDeletePost($bufferPostId, $apiKey);
                 $bufferPostId = null;
             }
@@ -1521,8 +1528,8 @@ class PainelController {
                 "SELECT chave, valor FROM configuracoes WHERE chave LIKE 'buffer_%'"
             )->fetchAll(PDO::FETCH_KEY_PAIR);
 
-            $apiKey    = $configs['buffer_api_key'] ?? '';
-            $channelId = $configs['buffer_channel_' . $plataforma] ?? '';
+            $apiKey    = decryptVal($configs['buffer_api_key'] ?? '');
+            $channelId = decryptVal($configs['buffer_channel_' . $plataforma] ?? '');
 
             if ($apiKey && $channelId) {
                 $mediaExistente = $imagem;
@@ -1576,7 +1583,7 @@ class PainelController {
         $db = $this->db();
 
         require_once BASE_PATH . '/includes/buffer.php';
-        $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+        $apiKey = decryptVal($db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '');
 
         if (!$apiKey) {
             setFlash('error', 'Chave API do Buffer não configurada.');
@@ -1629,7 +1636,7 @@ class PainelController {
         }
 
         require_once BASE_PATH . '/includes/buffer.php';
-        $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+        $apiKey = decryptVal($db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '');
 
         if ($apiKey) {
             $bufferStatus = bufferGetPostStatus($post['buffer_post_id'], $apiKey);
@@ -1654,7 +1661,7 @@ class PainelController {
 
         if ($post && $post['buffer_post_id'] && $post['status'] === 'programado') {
             require_once BASE_PATH . '/includes/buffer.php';
-            $apiKey = $db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '';
+            $apiKey = decryptVal($db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '');
             if ($apiKey) bufferDeletePost($post['buffer_post_id'], $apiKey);
         }
 

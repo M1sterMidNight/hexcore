@@ -77,6 +77,31 @@ define('EMPRESA_WEBSITE',     'hexcore.pt');
 define('EMPRESA_IBAN',        'PT50 0000 0000 0000 0000 0000 0'); // IBAN para transferências
 define('IVA_TAXA',            0.23);   // 23% — já incluído no preço
 
+// chave de encriptação para valores sensíveis na tabela configuracoes (chaves API, etc.)
+// em produção definir APP_ENCRYPT_KEY como variável de ambiente no servidor
+define('APP_ENCRYPT_KEY', _env('SECRET_ENCRYPT_KEY', 'APP_ENCRYPT_KEY', ''));
+
+// chaves da tabela configuracoes que são guardadas encriptadas
+define('ENCRYPTED_CONFIG_KEYS', ['buffer_api_key', 'buffer_channel_instagram', 'buffer_channel_facebook', 'buffer_channel_tiktok', 'buffer_channel_x']);
+
+function encryptVal(string $val): string {
+    if (!APP_ENCRYPT_KEY || $val === '') return $val;
+    $key = substr(hash('sha256', APP_ENCRYPT_KEY, true), 0, 32);
+    $iv  = random_bytes(16);
+    $enc = openssl_encrypt($val, 'AES-256-CBC', $key, 0, $iv);
+    return 'enc:' . base64_encode($iv . base64_decode($enc));
+}
+
+function decryptVal(string $val): string {
+    if (!str_starts_with($val, 'enc:')) return $val;
+    if (!APP_ENCRYPT_KEY) return '';
+    $key  = substr(hash('sha256', APP_ENCRYPT_KEY, true), 0, 32);
+    $data = base64_decode(substr($val, 4));
+    $iv   = substr($data, 0, 16);
+    $enc  = base64_encode(substr($data, 16));
+    return openssl_decrypt($enc, 'AES-256-CBC', $key, 0, $iv) ?: '';
+}
+
 // roles do sistema — por esta ordem de acesso crescente
 // cliente < trabalhador < gerente < admin
 define('ROLE_CLIENTE',     'cliente');
