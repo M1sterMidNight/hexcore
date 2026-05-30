@@ -51,8 +51,6 @@ $uri = str_replace('/hexcore', '', $uri);
     <?php endforeach; ?>
   <?php endif; ?>
 </head>
-<!-- adiçao do hx-intro-overlay para mostrar a intro na homepage uma vez por sessao (dia) -->
-<?php if ($uri === '/'): ?>
 <div id="hx-intro-overlay">
   <div id="overlay"></div>
     <div class="scanline"></div>
@@ -416,7 +414,6 @@ $uri = str_replace('/hexcore', '', $uri);
     setTimeout(main, 400);
     </script>
 </div>
-<?php endif; ?>
 
 
 <!-- navbar principal -->
