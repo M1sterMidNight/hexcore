@@ -143,10 +143,10 @@ document.getElementById('newsletter-form')?.addEventListener('submit', async e =
         const overlay = document.getElementById('hx-intro-overlay');
         overlay.style.transition = 'opacity 1s ease-in';
         overlay.style.opacity = '0';
-        setTimeout(() => overlay.remove(), 1000);
-      }, 15500);
+        setTimeout(() => overlay.remove(), 1000); // remove o elemento do DOM depois da transição
+      }, 15500); // mostra a intro meio segundo depois de carregar a página
     } else {
-      document.getElementById('hx-intro-overlay')?.remove();
+      document.getElementById('hx-intro-overlay')?.remove(); // remove imediatamente se já tiver visto hoje
     }
   </script>
 

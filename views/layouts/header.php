@@ -51,6 +51,7 @@ $uri = str_replace('/hexcore', '', $uri);
     <?php endforeach; ?>
   <?php endif; ?>
 </head>
+<!-- intro overlay — mostrado uma vez por dia em qualquer página; localStorage controla se já foi visto hoje -->
 <div id="hx-intro-overlay">
   <div id="overlay"></div>
     <div class="scanline"></div>
