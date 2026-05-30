@@ -37,10 +37,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
       <!-- imagem de destaque do artigo -->
       <?php if ($post['imagem_destaque']): ?>
-      <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;aspect-ratio:16/7;">
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:2rem;">
         <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($post['imagem_destaque']) ?>"
              alt="<?= htmlspecialchars($post['titulo']) ?>"
-             style="width:100%;height:100%;object-fit:cover;">
+             style="width:100%;height:auto;display:block;">
       </div>
       <?php endif; ?>
 
