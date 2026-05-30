@@ -43,8 +43,6 @@ function verifyCsrfToken(string $token): bool {
         http_response_code(403);
         exit('403 Forbidden – CSRF token inválido.');
     }
-    // roda o token após cada uso — limita a janela de reutilização
-    $_SESSION[CSRF_TOKEN_NAME] = bin2hex(random_bytes(32));
     return true;
 }
 
