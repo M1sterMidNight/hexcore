@@ -63,7 +63,10 @@ class ContaController {
         if (!$encomenda) redirect('/conta/encomendas');
 
         $items = $db->prepare(
-            'SELECT ei.*, p.titulo, p.imagem_principal FROM encomendas_itens ei
+            'SELECT ei.*,
+                    COALESCE(ei.titulo_snapshot, p.titulo) AS titulo,
+                    COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal
+             FROM encomendas_itens ei
              LEFT JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
         ); $items->execute([(int)$id]); $items = $items->fetchAll();
 

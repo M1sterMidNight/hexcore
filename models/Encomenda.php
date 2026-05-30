@@ -24,7 +24,9 @@ class Encomenda {
     // lista os itens de uma encomenda com dados do produto
     public static function getItens(int $encId): array {
         $st = getDB()->prepare(
-            'SELECT ei.*, p.titulo, p.imagem_principal
+            'SELECT ei.*,
+                    COALESCE(ei.titulo_snapshot, p.titulo) AS titulo,
+                    COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal
              FROM encomendas_itens ei LEFT JOIN produtos p ON p.id=ei.produto_id
              WHERE ei.encomenda_id=?'
         );

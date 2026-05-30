@@ -133,12 +133,12 @@ class CheckoutController {
                ->execute([$codigo]);
         }
 
-        // guardo os itens da encomenda (snapshot dos preços neste momento)
+        // guardo os itens com snapshot completo — preço, título e imagem no momento da compra
         foreach ($items as $item) {
             $db->prepare(
-                'INSERT INTO encomendas_itens (encomenda_id, produto_id, variante_id, quantidade, preco_unit)
-                 VALUES (?, ?, ?, ?, ?)'
-            )->execute([$encId, $item['produto_id'], $item['variante_id'], $item['qt'], $item['preco_final']]);
+                'INSERT INTO encomendas_itens (encomenda_id, produto_id, variante_id, quantidade, preco_unit, titulo_snapshot, imagem_snapshot)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$encId, $item['produto_id'], $item['variante_id'], $item['qt'], $item['preco_final'], $item['titulo'], $item['imagem_principal'] ?? null]);
         }
 
         // guardo na sessão para o caso do sucesso() ser chamado antes do IPN chegar
@@ -336,8 +336,9 @@ class CheckoutController {
         if (!$enc) return;
 
         $items = $db->prepare(
-            'SELECT ei.*, p.titulo FROM encomendas_itens ei
-             JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
+            'SELECT ei.*, COALESCE(ei.titulo_snapshot, p.titulo) AS titulo
+             FROM encomendas_itens ei
+             LEFT JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
         );
         $items->execute([$encId]);
         $itemsData = $items->fetchAll();

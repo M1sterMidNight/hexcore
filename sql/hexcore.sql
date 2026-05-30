@@ -273,7 +273,7 @@ CREATE TABLE `encomendas` (
   CONSTRAINT `fk_enc_user` FOREIGN KEY (`user_id`) REFERENCES `utilizadores` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- itens da encomenda — preco_unit guardado no momento da compra para histórico correcto
+-- itens da encomenda — preco_unit, titulo e imagem guardados no momento da compra (snapshot)
 CREATE TABLE `encomendas_itens` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `encomenda_id` int(11) NOT NULL,
@@ -281,6 +281,8 @@ CREATE TABLE `encomendas_itens` (
   `variante_id` int(11) DEFAULT NULL,
   `quantidade` int(11) NOT NULL,
   `preco_unit` decimal(10,2) NOT NULL,
+  `titulo_snapshot` varchar(255) DEFAULT NULL,
+  `imagem_snapshot` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `encomenda_id` (`encomenda_id`),
   KEY `produto_id` (`produto_id`),
