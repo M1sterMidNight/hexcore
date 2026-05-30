@@ -74,6 +74,40 @@ class AuthController {
         redirect('/login');
     }
 
+    // reenvia o email de verificação — com rate limit de 1 reenvio por minuto
+    public function reenviarVerificacao(): void {
+        requireLogin();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+
+        $user = currentUser();
+        if ($user['email_verificado']) {
+            setFlash('info', 'O teu email já está verificado.');
+            redirect('/conta');
+        }
+
+        // rate limit simples: não reenviar se o token ainda for recente (< 1 min)
+        $db  = getDB();
+        $row = $db->prepare('SELECT token_verificacao, token_expira FROM utilizadores WHERE id = ? LIMIT 1');
+        $row->execute([$user['id']]);
+        $row = $row->fetch();
+
+        if ($row['token_expira'] && strtotime($row['token_expira']) > time()) {
+            setFlash('warning', 'Aguarda um momento antes de pedir novo envio.');
+            redirect('/conta');
+        }
+
+        $token   = bin2hex(random_bytes(32));
+        $expira  = date('Y-m-d H:i:s', time() + 60);
+        $db->prepare('UPDATE utilizadores SET token_verificacao = ?, token_expira = ? WHERE id = ?')
+           ->execute([$token, $expira, $user['id']]);
+
+        require_once BASE_PATH . '/includes/email.php';
+        sendEmailVerificacao($user['email'], $user['nome'], $token);
+
+        setFlash('success', 'Email de verificação reenviado. Verifica a caixa de entrada (e o spam).');
+        redirect('/conta');
+    }
+
     // confirma o email do utilizador via link recebido no registo
     public function verificarEmail(string $token): void {
         $db   = getDB();

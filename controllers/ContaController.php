@@ -153,6 +153,12 @@ class ContaController {
     // criar novo ticket de suporte
     public function criarTicket(): void {
         requireLogin();
+
+        if (!currentUser()['email_verificado']) {
+            setFlash('warning', 'Tens de confirmar o teu email antes de abrir um ticket de suporte. <a href="' . BASE_URL . '/conta">Reenvia o email de verificação</a>.');
+            redirect('/conta/tickets');
+        }
+
         $csrf = $_POST['csrf_token'] ?? '';
         if (!verifyCsrfToken($csrf)) redirect('/conta/tickets');
 

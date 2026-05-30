@@ -10,6 +10,10 @@ class CheckoutController {
     // página de checkout — mostra resumo + formulário de morada
     public function index(): void {
         requireLogin();
+        if (!currentUser()['email_verificado']) {
+            setFlash('warning', 'Tens de confirmar o teu email antes de fazer uma encomenda. Verifica a caixa de entrada (e o spam) ou <a href="' . BASE_URL . '/conta">reenvia o email de verificação</a>.');
+            redirect('/carrinho');
+        }
         $db    = getDB();
         $items = $this->getCartItems($db);
 

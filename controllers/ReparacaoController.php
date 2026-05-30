@@ -38,6 +38,11 @@ class ReparacaoController {
 
     // processa o formulário submetido
     public function submeter(): void {
+        if (isLoggedIn() && !currentUser()['email_verificado']) {
+            setFlash('warning', 'Tens de confirmar o teu email antes de submeter um pedido de reparação. <a href="' . BASE_URL . '/conta">Reenvia o email de verificação</a>.');
+            redirect('/reparacoes');
+        }
+
         verifyCsrfToken($_POST['csrf_token'] ?? '');
 
         $tipo     = trim($_POST['tipo_dispositivo']  ?? '');

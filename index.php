@@ -74,6 +74,7 @@ $routes = [
     'GET /recuperar-password/{token}'=> ['AuthController',      'resetForm'],
     'POST /recuperar-password/reset' => ['AuthController',      'reset'],
     'GET /verificar-email/{token}'   => ['AuthController',      'verificarEmail'],
+    'POST /reenviar-verificacao'     => ['AuthController',      'reenviarVerificacao'],
 
     // carrinho (funciona para guests e utilizadores logados)
     'GET /carrinho'                  => ['CarrinhoController',  'index'],

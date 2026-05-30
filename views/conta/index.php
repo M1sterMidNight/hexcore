@@ -20,11 +20,22 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <h1 class="section-title mb-4">Olá, <?= htmlspecialchars(explode(' ', currentUser()['nome'])[0]) ?>!</h1>
 
       <?php if (!currentUser()['email_verificado']): ?>
-      <div class="hx-alert hx-alert-warning mb-4">
-        <i class="bi bi-envelope-exclamation-fill"></i>
-        <strong>Confirma o teu email.</strong>
-        Enviámos um link de confirmação para <strong><?= htmlspecialchars(currentUser()['email']) ?></strong>.
-        Verifica a caixa de entrada (e o spam).
+      <div class="hx-alert hx-alert-warning mb-4" style="flex-wrap:wrap;gap:.7rem;">
+        <div style="display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;">
+          <i class="bi bi-envelope-exclamation-fill" style="flex-shrink:0;"></i>
+          <span>
+            <strong>Confirma o teu email.</strong>
+            Enviámos um link para <strong><?= htmlspecialchars(currentUser()['email']) ?></strong>.
+            Verifica a caixa de entrada (e o spam).<br>
+            <small style="opacity:.8;">Sem verificação não consegues fazer encomendas, pedidos de reparação ou abrir tickets de suporte.</small>
+          </span>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>/reenviar-verificacao" style="flex-shrink:0;">
+          <?= csrfInput() ?>
+          <button type="submit" class="btn-hex btn-hex-ghost" style="font-size:.82rem;padding:.35rem .9rem;white-space:nowrap;">
+            <i class="bi bi-send"></i> Reenviar email
+          </button>
+        </form>
       </div>
       <?php endif; ?>
 
