@@ -710,6 +710,18 @@ class PainelController {
         }
 
         if ($id) {
+            $curPost = $db->prepare("SELECT imagem_destaque, video FROM blog_posts WHERE id=? LIMIT 1");
+            $curPost->execute([$id]);
+            $curPost = $curPost->fetch() ?: [];
+            if ($imagem && !empty($curPost['imagem_destaque'])) {
+                $p = BASE_PATH . '/uploads/' . $curPost['imagem_destaque'];
+                if (file_exists($p)) unlink($p);
+            }
+            if ($video && !empty($curPost['video'])) {
+                $p = BASE_PATH . '/uploads/' . $curPost['video'];
+                if (file_exists($p)) unlink($p);
+            }
+
             $sql    = "UPDATE blog_posts SET titulo=?,resumo=?,conteudo=?,slug=?,cat_id=?,status=?,video_url=?";
             $params = [$titulo, $resumo, $conteudo, $slug, $cat_id, $status, $video_url ?: null];
             if ($imagem) { $sql .= ",imagem_destaque=?"; $params[] = $imagem; }
@@ -838,6 +850,12 @@ class PainelController {
         }
 
         if ($id) {
+            if ($imagem) {
+                $curImg = $db->prepare("SELECT imagem FROM categorias WHERE id=? LIMIT 1");
+                $curImg->execute([$id]);
+                $oldImg = $curImg->fetchColumn();
+                if ($oldImg) { $p = BASE_PATH . '/uploads/' . $oldImg; if (file_exists($p)) unlink($p); }
+            }
             $sql    = "UPDATE categorias SET titulo=?,slug=?,ativo=?";
             $params = [$titulo, $slug, $ativo];
             if ($imagem) { $sql .= ",imagem=?"; $params[] = $imagem; }
@@ -864,6 +882,10 @@ class PainelController {
             redirect(BASE_URL . '/painel/categorias');
             return;
         }
+        $curImg = $db->prepare("SELECT imagem FROM categorias WHERE id=? LIMIT 1");
+        $curImg->execute([$id]);
+        $oldImg = $curImg->fetchColumn();
+        if ($oldImg) { $p = BASE_PATH . '/uploads/' . $oldImg; if (file_exists($p)) unlink($p); }
         $db->prepare("DELETE FROM categorias WHERE id=?")->execute([$id]);
         setFlash('success', 'Categoria eliminada.');
         redirect(BASE_URL . '/painel/categorias');
@@ -1513,6 +1535,12 @@ class PainelController {
         }
 
         if ($id) {
+            if ($imagem) {
+                $curImg = $db->prepare("SELECT imagem FROM social_posts WHERE id=? LIMIT 1");
+                $curImg->execute([$id]);
+                $oldImg = $curImg->fetchColumn();
+                if ($oldImg) { $p = BASE_PATH . '/uploads/' . $oldImg; if (file_exists($p)) unlink($p); }
+            }
             $imgSql   = $imagem ? ', imagem=?' : '';
             $imgParam = $imagem ? [$imagem] : [];
             $params   = array_merge(
@@ -1617,7 +1645,7 @@ class PainelController {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db   = $this->db();
-        $stmt = $db->prepare("SELECT buffer_post_id, status FROM social_posts WHERE id=? LIMIT 1");
+        $stmt = $db->prepare("SELECT buffer_post_id, status, imagem FROM social_posts WHERE id=? LIMIT 1");
         $stmt->execute([$id]);
         $post = $stmt->fetch();
 
@@ -1627,6 +1655,10 @@ class PainelController {
             if ($apiKey) bufferDeletePost($post['buffer_post_id'], $apiKey);
         }
 
+        if ($post && !empty($post['imagem'])) {
+            $p = BASE_PATH . '/uploads/' . $post['imagem'];
+            if (file_exists($p)) unlink($p);
+        }
         $db->prepare("DELETE FROM social_posts WHERE id=?")->execute([$id]);
         auditLog('social_eliminar', 'social_posts', $id);
         redirect(BASE_URL . '/painel/social');
@@ -1799,6 +1831,12 @@ class PainelController {
         }
 
         if ($id) {
+            if ($imagem) {
+                $curImg = $db->prepare("SELECT imagem FROM slides WHERE id=? LIMIT 1");
+                $curImg->execute([$id]);
+                $oldImg = $curImg->fetchColumn();
+                if ($oldImg) { $p = BASE_PATH . '/uploads/' . $oldImg; if (file_exists($p)) unlink($p); }
+            }
             $imgSql   = $imagem ? ', imagem=?' : '';
             $imgParam = $imagem ? [$imagem] : [];
             $params   = array_merge([$nome, $subtitulo ?: null, $link ?: null, $textoBotao ?: null, $ordem, $ativo], $imgParam, [$id]);
