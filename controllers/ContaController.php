@@ -13,6 +13,16 @@ class ContaController {
         $db  = getDB();
         $uid = currentUserId();
 
+        // se a sessão ainda diz não verificado, re-confirma na BD — cobre o caso de o utilizador
+        // ter clicado o link noutro browser ou dispositivo e voltar aqui sem re-fazer login
+        if (!currentUser()['email_verificado']) {
+            $row = $db->prepare('SELECT email_verificado FROM utilizadores WHERE id = ? LIMIT 1');
+            $row->execute([$uid]);
+            if ((bool)$row->fetchColumn()) {
+                $_SESSION['user']['email_verificado'] = true;
+            }
+        }
+
         // mostro só os últimos 5 de cada para o dashboard não ficar pesado
         $encomendas = $db->prepare(
             'SELECT * FROM encomendas WHERE user_id = ? ORDER BY created_at DESC LIMIT 5'

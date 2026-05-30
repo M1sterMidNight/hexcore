@@ -123,7 +123,7 @@ class AuthController {
                ->execute([$user['id']]);
             auditLog('email_verificado', 'utilizadores', $user['id']);
 
-            // atualiza a sessão se for o próprio utilizador a verificar
+            // atualiza a sessão se for o próprio utilizador a verificar no mesmo browser
             if (isLoggedIn() && currentUserId() == (int)$user['id']) {
                 $_SESSION['user']['email_verificado'] = true;
             }
@@ -132,6 +132,10 @@ class AuthController {
             $db->prepare("UPDATE reparacoes SET status = 'aguarda_equipamento', temp_token = NULL
                           WHERE cliente_id = ? AND status = 'pendente_verificacao'")
                ->execute([$user['id']]);
+
+            setFlash('success', 'Email confirmado com sucesso! A tua conta está agora totalmente activa.');
+        } else {
+            setFlash('warning', 'Este link de confirmação é inválido ou já foi utilizado.');
         }
 
         redirect('/conta');
