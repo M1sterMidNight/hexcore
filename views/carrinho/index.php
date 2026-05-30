@@ -48,10 +48,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           </div>
           <!-- selector de quantidade — usa changeQty() que lê o valor actual do DOM -->
           <div class="d-flex align-items-center" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;">
-            <button class="btn-hex btn-hex-ghost" style="border:none;border-radius:0;padding:.3rem .6rem;"
+            <button class="btn-hex btn-hex-ghost" style="border:none;border-radius:0;padding:.5rem .8rem;min-width:44px;min-height:44px;"
                     onclick="changeQty(<?= $item['id'] ?>, -1)">−</button>
-            <span id="qty-<?= $item['id'] ?>" style="padding:0 .6rem;font-size:.88rem;min-width:28px;text-align:center;"><?= $item['qt'] ?></span>
-            <button class="btn-hex btn-hex-ghost" style="border:none;border-radius:0;padding:.3rem .6rem;"
+            <span id="qty-<?= $item['id'] ?>" style="padding:0 .6rem;font-size:.88rem;min-width:32px;text-align:center;"><?= $item['qt'] ?></span>
+            <button class="btn-hex btn-hex-ghost" style="border:none;border-radius:0;padding:.5rem .8rem;min-width:44px;min-height:44px;"
                     onclick="changeQty(<?= $item['id'] ?>, +1)">+</button>
           </div>
           <!-- subtotal do item (preço * quantidade) — id para JS actualizar sem reload -->

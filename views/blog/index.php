@@ -22,10 +22,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <?php foreach ($posts as $p): ?>
           <div class="hx-card overflow-hidden d-flex flex-column flex-md-row">
             <?php if ($p['imagem_destaque']): ?>
-            <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" style="flex-shrink:0;">
+            <a href="<?= BASE_URL ?>/blog/<?= htmlspecialchars($p['slug']) ?>" class="blog-card-thumb" style="flex-shrink:0;">
               <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($p['imagem_destaque']) ?>"
                    alt="<?= htmlspecialchars($p['titulo']) ?>"
-                   style="width:100%;max-width:240px;height:180px;object-fit:cover;">
+                   style="width:100%;height:100%;object-fit:cover;display:block;">
             </a>
             <?php endif; ?>
             <div class="p-4 flex-grow-1">
@@ -114,4 +114,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   </div>
 </div>
 
+<style>
+.blog-card-thumb { display:block; width:100%; aspect-ratio:16/9; overflow:hidden; }
+@media (min-width:768px) {
+  .blog-card-thumb { width:240px; aspect-ratio:unset; height:180px; }
+}
+</style>
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

@@ -40,7 +40,7 @@
           <?php endif; ?>
         </div>
         <?php endif; ?>
-        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="height:420px;">
+        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="height:min(420px,75vw);min-height:220px;">
           <?php if (!empty($galleryImgs)): ?>
           <img id="main-img" src="<?= $galleryImgs[0] ?>" alt="<?= htmlspecialchars($produto['titulo']) ?>"
                style="width:100%;height:100%;object-fit:contain;padding:.5rem;transition:opacity .2s;">
