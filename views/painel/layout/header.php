@@ -156,6 +156,41 @@
       </a>
       <?php endif; ?>
 
+      <!-- Chat Interno — visível a todos no painel -->
+      <?php
+      try {
+          $chatUid  = currentUserId();
+          $chatDept = (int)(currentUser()['departamento_id'] ?? 0);
+          $_chatCanais = ['geral'];
+          if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+              $_chatCanais = ['geral','dept_1','dept_2','dept_3','dept_4'];
+          } elseif ($chatDept > 0) {
+              $_chatCanais[] = 'dept_'.$chatDept;
+          }
+          $chatUnread = 0;
+          $_cdb = getDB();
+          if (!empty($_chatCanais)) {
+              $_in  = implode(',', array_fill(0, count($_chatCanais), '?'));
+              $_stu = $_cdb->prepare("
+                  SELECT m.canal, COUNT(*) AS cnt
+                  FROM chat_mensagens m
+                  LEFT JOIN chat_lidas l ON l.user_id=? AND l.canal=m.canal
+                  WHERE m.canal IN ($_in) AND m.id>COALESCE(l.ultima_lida_id,0) AND m.user_id!=?
+                  GROUP BY m.canal
+              ");
+              $_stu->execute(array_merge([$chatUid], $_chatCanais, [$chatUid]));
+              foreach ($_stu->fetchAll() as $_r) $chatUnread += (int)$_r['cnt'];
+          }
+      } catch (Throwable) { $chatUnread = 0; }
+      ?>
+      <p class="pnl-nav-label">Comunicação</p>
+      <a href="<?= BASE_URL ?>/painel/chat" class="pnl-nav-item <?= str_contains($cur,'/painel/chat') ? 'active' : '' ?>" style="justify-content:flex-start;">
+        <i class="bi bi-chat-dots"></i> Chat Interno
+        <?php if ($chatUnread > 0): ?>
+        <span style="background:var(--accent);color:#000;border-radius:50%;min-width:18px;height:18px;font-size:.63rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:auto;padding:0 3px;"><?= min($chatUnread,99) ?></span>
+        <?php endif; ?>
+      </a>
+
       <p class="pnl-nav-label">Sistema</p>
       <a href="<?= BASE_URL ?>" class="pnl-nav-item" target="_blank"><i class="bi bi-shop"></i> Ver loja</a>
       <a href="<?= BASE_URL ?>/logout" class="pnl-nav-item" style="color:var(--danger-dim,#ff6b6b);"><i class="bi bi-box-arrow-left"></i> Terminar sessão</a>

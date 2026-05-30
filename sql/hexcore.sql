@@ -439,6 +439,28 @@ CREATE TABLE `tickets` (
   CONSTRAINT `fk_tick_atrib` FOREIGN KEY (`atribuido_a`) REFERENCES `utilizadores` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- chat interno — mensagens entre departamentos; canal 'geral' ou 'dept_N'
+CREATE TABLE `chat_mensagens` (
+  `id`          INT         NOT NULL AUTO_INCREMENT,
+  `user_id`     INT         NOT NULL,
+  `canal`       VARCHAR(20) NOT NULL,
+  `dept_origem` INT         DEFAULT NULL,
+  `conteudo`    TEXT        NOT NULL,
+  `created_at`  TIMESTAMP   NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_canal_id` (`canal`, `id`),
+  CONSTRAINT `fk_chat_user` FOREIGN KEY (`user_id`) REFERENCES `utilizadores` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- rastreia o último id lido por utilizador por canal — base para badges de não lidas
+CREATE TABLE `chat_lidas` (
+  `user_id`        INT         NOT NULL,
+  `canal`          VARCHAR(20) NOT NULL,
+  `ultima_lida_id` INT         NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`, `canal`),
+  CONSTRAINT `fk_lidas_user` FOREIGN KEY (`user_id`) REFERENCES `utilizadores` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- pedidos de restock — armazém cria, gerente aprova; aprovado_por regista quem aprovou
 CREATE TABLE `restock_pedidos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

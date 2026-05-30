@@ -230,6 +230,14 @@ $routes = [
     'POST /painel/social/{id}/sincronizar'     => ['PainelController', 'sincronizarSocial'],
     'POST /painel/social/sincronizar-todos'    => ['PainelController', 'sincronizarTodosSocial'],
 
+    // chat interno
+    'GET /painel/chat'                         => ['ChatController',   'index'],
+    'GET /painel/chat/sse'                     => ['ChatController',   'sse'],
+    'POST /painel/chat/enviar'                 => ['ChatController',   'enviar'],
+    'GET /painel/chat/historico'               => ['ChatController',   'historico'],
+    'GET /painel/chat/nao-lidas'               => ['ChatController',   'naoLidas'],
+    'POST /painel/chat/marcar-lida'            => ['ChatController',   'marcarLida'],
+
     // outras secções do painel
     'GET /painel/alertas'                      => ['PainelController', 'alertasJson'],
     'GET /painel/relatorios'                   => ['PainelController', 'relatorios'],
