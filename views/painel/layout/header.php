@@ -207,16 +207,16 @@
         $db2 = getDB();
         $stockBaixo  = [];
         $ticketsList = [];
-        // stock baixo — só armazém e gerente+
-        if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        // stock baixo — armazém ou admin/gerente_geral (visão total)
+        if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try {
                 $stockBaixo = $db2->query(
                     "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
                 )->fetchAll();
             } catch (Throwable $e) { $stockBaixo = []; }
         }
-        // tickets abertos — só técnico e gerente+
-        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        // tickets abertos — técnico ou admin/gerente_geral (visão total)
+        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try {
                 $ticketsList = $db2->query(
                     "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10"
