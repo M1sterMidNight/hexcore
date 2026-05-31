@@ -83,12 +83,12 @@
       </a>
       <?php endif; ?>
 
-      <!-- Loja — visivel a todos no painel -->
-      <?php if (true): ?>
+      <!-- Loja — produtos visíveis a todos; categorias/marcas só gerente_geral+ -->
       <p class="pnl-nav-label">Loja</p>
       <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos
       </a>
+      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/categorias" class="pnl-nav-item <?= str_contains($cur,'/painel/categoria') && !str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
         <i class="bi bi-tag"></i> Categorias
       </a>

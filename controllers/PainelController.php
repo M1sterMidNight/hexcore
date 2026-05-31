@@ -933,7 +933,7 @@ class PainelController {
     // categorias
 
     public function categorias(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db = $this->db();
         $categorias = $db->query(
             "SELECT c.*, COUNT(p.id) AS total_produtos
@@ -944,7 +944,7 @@ class PainelController {
     }
 
     public function guardarCategoria(?int $id = null): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $titulo = trim($_POST['titulo'] ?? '');
@@ -1020,7 +1020,7 @@ class PainelController {
     // subcategorias
 
     public function subcategorias(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db = $this->db();
         $subcategorias = $db->query(
             "SELECT s.*, c.titulo AS categoria_nome,
@@ -1036,7 +1036,7 @@ class PainelController {
     }
 
     public function guardarSubcategoria(?int $id = null): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db           = $this->db();
         $titulo       = trim($_POST['titulo'] ?? '');
@@ -1943,7 +1943,7 @@ class PainelController {
     // marcas
 
     public function marcas(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db = $this->db();
         $marcas = $db->query("
             SELECT m.*, COUNT(p.id) AS total_produtos
@@ -1954,7 +1954,7 @@ class PainelController {
     }
 
     public function criarMarcaForm(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $this->render('marcas/form', ['marca' => null, 'errors' => []]);
     }
 
@@ -1968,7 +1968,7 @@ class PainelController {
     }
 
     public function guardarMarca(?int $id = null): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
