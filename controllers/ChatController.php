@@ -131,10 +131,26 @@ class ChatController {
         $this->json(['ok' => true, 'msg' => $stmt->fetch()]);
     }
 
+    public function escrever(): void {
+        requirePainel();
+        $canal = $_POST['canal'] ?? '';
+        if (!$canal || !in_array($canal, $this->canaisVisiveis(), true)) {
+            $this->json(['ok' => false]); return;
+        }
+        $user = currentUser();
+        $nome = $user['nome'] ?? 'Alguém';
+        $this->db()->prepare("
+            INSERT INTO chat_typing (user_id, user_nome, canal) VALUES (?,?,?)
+            ON DUPLICATE KEY UPDATE user_nome=VALUES(user_nome), updated_at=NOW()
+        ")->execute([currentUserId(), $nome, $canal]);
+        $this->json(['ok' => true]);
+    }
+
     public function sse(): void {
         requirePainel();
         $canal  = $_GET['canal'] ?? 'geral';
         $since  = (int)($_GET['since'] ?? 0);
+        $uid    = currentUserId();
         $canais = $this->canaisVisiveis();
         if (!in_array($canal, $canais, true)) { http_response_code(403); exit; }
 
@@ -154,6 +170,7 @@ class ChatController {
         $db     = $this->db();
         $lastId = $since;
         $ticks  = 0;
+        $prevTyping = [];
 
         while (true) {
             $stmt = $db->prepare("
@@ -167,6 +184,18 @@ class ChatController {
             foreach ($stmt->fetchAll() as $row) {
                 $lastId = $row['id'];
                 echo 'data: ' . json_encode($row, JSON_UNESCAPED_UNICODE) . "\n\n";
+            }
+
+            // typing indicator — emite quando muda
+            $tStmt = $db->prepare("
+                SELECT user_nome FROM chat_typing
+                WHERE canal = ? AND user_id != ? AND updated_at > DATE_SUB(NOW(), INTERVAL 4 SECOND)
+            ");
+            $tStmt->execute([$canal, $uid]);
+            $typing = $tStmt->fetchAll(PDO::FETCH_COLUMN);
+            if ($typing !== $prevTyping) {
+                echo 'event: typing' . "\n" . 'data: ' . json_encode($typing, JSON_UNESCAPED_UNICODE) . "\n\n";
+                $prevTyping = $typing;
             }
 
             // heartbeat a cada 30s para manter a ligação viva através de proxies

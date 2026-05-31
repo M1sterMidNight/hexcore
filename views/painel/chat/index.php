@@ -54,6 +54,10 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 .chat-textarea{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.5rem .75rem;font-size:.875rem;resize:none;min-height:38px;max-height:120px;font-family:inherit;transition:border-color .15s}
 .chat-textarea:focus{outline:none;border-color:var(--accent)}
 .chat-hint{font-size:.68rem;color:var(--text-dim,#555);margin-top:.3rem}
+.chat-typing{font-size:.72rem;color:var(--text-muted);height:1.1rem;padding:.1rem 0 0;font-style:italic}
+.chat-msg.grouped .chat-msg-av{visibility:hidden}
+.chat-msg.grouped .chat-msg-meta{display:none}
+.chat-msg.grouped{padding:.04rem 0}
 </style>
 
 <div class="pnl-card" style="padding:0;overflow:hidden;">
@@ -118,6 +122,7 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
         </div>
       </div>
 
+      <div class="chat-typing" id="chatTyping" style="padding:.2rem 1rem 0;"></div>
       <div class="chat-input-wrap">
         <!-- botões de destino -->
         <div class="chat-destino-row" id="chatDestinoRow">
@@ -145,18 +150,18 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 
 <script>
 (function(){
-const CANAL   = <?= json_encode($canal) ?>;
-const CANAIS  = <?= json_encode($canais) ?>;
-const ME_ID   = <?= (int)currentUserId() ?>;
-const DEPT_MAP= <?= json_encode((object)$deptMap, JSON_UNESCAPED_UNICODE) ?>;
+const CANAL      = <?= json_encode($canal) ?>;
+const ME_ID      = <?= (int)currentUserId() ?>;
+const DEPT_MAP   = <?= json_encode((object)$deptMap, JSON_UNESCAPED_UNICODE) ?>;
 const DEPT_NOMES = <?= json_encode((object)$deptNomes, JSON_UNESCAPED_UNICODE) ?>;
 const MSGS_INIT  = <?= json_encode($mensagens, JSON_UNESCAPED_UNICODE) ?>;
-const CSRF    = document.querySelector('meta[name="csrf-token"]').content;
+const CSRF       = document.querySelector('meta[name="csrf-token"]').content;
 
-let lastId    = 0;
-let oldestId  = Infinity;
-let destino   = CANAL;
-let sending   = false;
+let lastId   = 0;
+let oldestId = Infinity;
+let destino  = CANAL;
+let sending  = false;
+let lastRenderedMsg = null; // para agrupamento
 let es;
 
 // ---- helpers ----
@@ -168,8 +173,7 @@ function fmtTime(ts){
   const now = new Date();
   const h   = String(d.getHours()).padStart(2,'0');
   const m   = String(d.getMinutes()).padStart(2,'0');
-  const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return h+':'+m;
+  if (d.toDateString() === now.toDateString()) return h+':'+m;
   const diff = Math.floor((now - d) / 86400000);
   const days = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   if (diff < 7) return days[d.getDay()]+' '+h+':'+m;
@@ -184,11 +188,20 @@ function roleLabel(role, deptId){
   return dn;
 }
 
-function buildMsg(m){
-  const isMe    = m.uid == ME_ID;
-  // cross-dept: mensagem vinda de um dept diferente do canal onde está publicada
+// agrupamento: mesma pessoa dentro de 5 minutos e sem cross-dept
+function isGrouped(m, prev){
+  if (!prev) return false;
+  if (m.uid != prev.uid) return false;
   const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
-  const isCross = chanDept > 0 && m.dept_origem && m.dept_origem != chanDept;
+  if (chanDept > 0 && m.dept_origem && m.dept_origem != chanDept) return false;
+  const diff = new Date(m.created_at.replace(' ','T')) - new Date(prev.created_at.replace(' ','T'));
+  return diff < 5 * 60 * 1000;
+}
+
+function buildMsg(m, grouped){
+  const isMe     = m.uid == ME_ID;
+  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
+  const isCross  = chanDept > 0 && m.dept_origem && m.dept_origem != chanDept;
   const crossHtml = isCross
     ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.dept_origem]||'outro dept.')+'</div>'
     : '';
@@ -196,33 +209,22 @@ function buildMsg(m){
   const bgColor  = isMe ? 'var(--accent)' : 'rgba(255,255,255,.12)';
   const fgColor  = isMe ? '#000' : 'var(--text)';
   const avHtml   = m.imagem
-    ? '<img src="'+window.BASE_URL+'/uploads/'+escHtml(m.imagem)+'" class="chat-msg-av">'
-    : '<div class="chat-msg-av" style="background:'+bgColor+';color:'+fgColor+';">'+initials+'</div>';
-  const rl = roleLabel(m.role, m.departamento_id);
+    ? '<img src="'+window.BASE_URL+'/uploads/'+escHtml(m.imagem)+'" class="chat-msg-av" title="'+escHtml(m.nome)+'">'
+    : '<div class="chat-msg-av" style="background:'+bgColor+';color:'+fgColor+';" title="'+escHtml(m.nome)+'">'+initials+'</div>';
+  const rl      = roleLabel(m.role, m.departamento_id);
   const content = escHtml(m.conteudo).replace(/\n/g,'<br>');
-  return '<div class="chat-msg'+(isMe?' mine':'')+'" data-id="'+m.id+'">'
-    + avHtml
-    + '<div class="chat-msg-body">'
-    + crossHtml
-    + '<div class="chat-msg-meta">'
+  const metaHtml = '<div class="chat-msg-meta">'
     + '<span class="chat-msg-nome">'+escHtml(m.nome)+'</span>'
     + (rl?'<span class="chat-msg-dept">'+escHtml(rl)+'</span>':'')
     + '<span class="chat-msg-time">'+fmtTime(m.created_at)+'</span>'
-    + '</div>'
-    + '<div class="chat-msg-bubble">'+content+'</div>'
+    + '</div>';
+  return '<div class="chat-msg'+(isMe?' mine':'')+(grouped?' grouped':'')+'" data-id="'+m.id+'" data-uid="'+m.uid+'" data-ts="'+escHtml(m.created_at)+'" data-dept="'+(m.dept_origem||0)+'">'
+    + avHtml
+    + '<div class="chat-msg-body">'
+    + crossHtml
+    + (grouped ? '' : metaHtml)
+    + '<div class="chat-msg-bubble" title="'+fmtTime(m.created_at)+'">'+content+'</div>'
     + '</div></div>';
-}
-
-function appendMsg(m, prepend){
-  const el = document.getElementById('chatMsgs');
-  document.getElementById('chatEmpty').style.display = 'none';
-  const html = buildMsg(m);
-  if (prepend){
-    const ref = document.getElementById('chatLoadMore');
-    ref.insertAdjacentHTML('afterend', html);
-  } else {
-    el.insertAdjacentHTML('beforeend', html);
-  }
 }
 
 function scrollBottom(){ const el=document.getElementById('chatMsgs'); el.scrollTop=el.scrollHeight; }
@@ -232,6 +234,21 @@ function markRead(id){
   fetch(window.BASE_URL+'/painel/chat/marcar-lida',{method:'POST',body:fd});
 }
 
+// ---- typing indicator ----
+let typingTimer;
+function sendTyping(){
+  const fd=new FormData(); fd.append('csrf_token',CSRF); fd.append('canal',CANAL);
+  fetch(window.BASE_URL+'/painel/chat/a-escrever',{method:'POST',body:fd});
+}
+
+function showTyping(names){
+  const el = document.getElementById('chatTyping');
+  if (!names || names.length===0){ el.textContent=''; return; }
+  const joined = names.length===1 ? names[0]
+    : names.slice(0,-1).join(', ') + ' e ' + names[names.length-1];
+  el.textContent = joined + (names.length===1 ? ' está a escrever…' : ' estão a escrever…');
+}
+
 // ---- destino ----
 window.setDestino = function(btn){
   document.querySelectorAll('.chat-destino-btn').forEach(b=>b.classList.remove('active'));
@@ -239,16 +256,42 @@ window.setDestino = function(btn){
   destino = btn.dataset.canal;
 };
 
-// chamado pelos links "Enviar para" da sidebar — pré-seleciona o destino e foca o input
 window.setCanalDestino = function(canal){
   const btn = document.querySelector('.chat-destino-btn[data-canal="'+canal+'"]');
-  if (btn){ setDestino(btn); }
+  if (btn) setDestino(btn);
   document.getElementById('chatInput').focus();
-  // destaca visualmente o link da sidebar
   document.querySelectorAll('[id^="sidebar-"]').forEach(el=>el.style.color='');
   const sideEl = document.getElementById('sidebar-'+canal);
   if (sideEl) sideEl.style.color = 'var(--accent)';
 };
+
+// ---- append (suporta agrupamento) ----
+function appendMsg(m, prepend){
+  const el = document.getElementById('chatMsgs');
+  document.getElementById('chatEmpty').style.display = 'none';
+
+  if (prepend){
+    // ao carregar histórico: o mais antigo fica antes do segundo mais antigo visível
+    const ref   = document.getElementById('chatLoadMore');
+    const first = ref.nextElementSibling; // primeira msg actualmente visível
+    const firstData = first ? {uid: first.dataset.uid, created_at: first.dataset.ts} : null;
+    const html  = buildMsg(m, false); // ao pré-inserir não temos contexto fácil — sem agrupar
+    ref.insertAdjacentHTML('afterend', html);
+    // corrige agrupamento do elemento que agora vem a seguir
+    if (first) {
+      const grouped = isGrouped(
+        {uid: first.dataset.uid, created_at: first.dataset.ts, dept_origem: parseInt(first.dataset.dept||0)},
+        m
+      );
+      if (grouped) first.classList.add('grouped');
+      else         first.classList.remove('grouped');
+    }
+  } else {
+    const grouped = isGrouped(m, lastRenderedMsg);
+    el.insertAdjacentHTML('beforeend', buildMsg(m, grouped));
+    lastRenderedMsg = m;
+  }
+}
 
 // ---- enviar ----
 window.sendMsg = async function(){
@@ -259,28 +302,23 @@ window.sendMsg = async function(){
   sending = true;
   input.disabled = true;
   const fd = new FormData();
-  fd.append('csrf_token', CSRF); fd.append('canal', destino); fd.append('conteudo', txt);
+  fd.append('csrf_token',CSRF); fd.append('canal',destino); fd.append('conteudo',txt);
   try {
     const r = await fetch(window.BASE_URL+'/painel/chat/enviar',{method:'POST',body:fd});
     const d = await r.json();
     if (d.ok){
       input.value=''; input.style.height='auto';
       if (destino === CANAL){
-        // mesmo canal: mostra imediatamente sem esperar pelo SSE
         lastId = d.msg.id;
         appendMsg(d.msg, false);
         scrollBottom();
       } else {
-        // cross-dept: mostra a mensagem enviada no canal atual com label de destino
+        // cross-dept: mostra com label "enviado para X" sem contar como lastRenderedMsg
         const dname = DEPT_NOMES[destino.replace('dept_','')] || destino;
-        lastId = d.msg.id;
-        // injeta label de destino temporariamente no objeto da mensagem para o buildMsg mostrar
-        const msgComLabel = Object.assign({}, d.msg, {_crossDestino: dname});
-        const el = document.getElementById('chatMsgs');
+        const el    = document.getElementById('chatMsgs');
         document.getElementById('chatEmpty').style.display = 'none';
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = buildMsg(d.msg);
-        // adiciona label "enviado para X" por baixo da bolha
+        wrapper.innerHTML = buildMsg(d.msg, false);
         const label = document.createElement('div');
         label.style.cssText = 'font-size:.68rem;color:var(--accent);text-align:right;margin-top:.1rem;padding-right:.2rem;';
         label.innerHTML = '<i class="bi bi-arrow-up-right"></i> enviado para ' + escHtml(dname);
@@ -288,7 +326,6 @@ window.sendMsg = async function(){
         if (body) body.appendChild(label);
         el.appendChild(wrapper.firstChild);
         scrollBottom();
-        // volta a selecionar o canal actual como destino
         const btnAtual = document.querySelector('.chat-destino-btn[data-canal="'+CANAL+'"]');
         if (btnAtual) setDestino(btnAtual);
       }
@@ -333,19 +370,25 @@ function startSSE(){
       if (document.hasFocus()) markRead(m.id);
     }
   };
+  es.addEventListener('typing', function(e){
+    showTyping(JSON.parse(e.data));
+  });
   es.onerror = function(){ es.close(); setTimeout(startSSE, 5000); };
 }
 
-// ---- auto-resize textarea ----
+// ---- auto-resize textarea + typing ----
 document.getElementById('chatInput').addEventListener('input', function(){
   this.style.height='auto';
   this.style.height=Math.min(this.scrollHeight,120)+'px';
+  clearTimeout(typingTimer);
+  sendTyping();
+  typingTimer = setTimeout(()=>{}, 3500);
 });
 
 // ---- init ----
 if (MSGS_INIT.length > 0){
   document.getElementById('chatEmpty').style.display='none';
-  MSGS_INIT.forEach(m=>appendMsg(m,false));
+  MSGS_INIT.forEach((m,i)=>appendMsg(m,false));
   lastId   = MSGS_INIT[MSGS_INIT.length-1].id;
   oldestId = MSGS_INIT[0].id;
   if (MSGS_INIT.length >= 50) document.getElementById('chatLoadMore').style.display='block';
@@ -360,6 +403,3 @@ document.addEventListener('visibilitychange', function(){
 });
 })();
 </script>
-<style>
-@keyframes fadeOut{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
-</style>

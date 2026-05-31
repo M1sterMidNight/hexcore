@@ -242,6 +242,7 @@ $routes = [
     'GET /painel/chat/historico'               => ['ChatController',   'historico'],
     'GET /painel/chat/nao-lidas'               => ['ChatController',   'naoLidas'],
     'POST /painel/chat/marcar-lida'            => ['ChatController',   'marcarLida'],
+    'POST /painel/chat/a-escrever'             => ['ChatController',   'escrever'],
 
     // outras secções do painel
     'GET /painel/alertas'                      => ['PainelController', 'alertasJson'],

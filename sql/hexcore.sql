@@ -463,6 +463,16 @@ CREATE TABLE `chat_lidas` (
   CONSTRAINT `fk_lidas_user` FOREIGN KEY (`user_id`) REFERENCES `utilizadores` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- typing indicator — regista quem está a escrever em cada canal (linha limpa se > 4s)
+CREATE TABLE `chat_typing` (
+  `user_id`    INT          NOT NULL,
+  `user_nome`  VARCHAR(120) NOT NULL,
+  `canal`      VARCHAR(20)  NOT NULL,
+  `updated_at` TIMESTAMP    NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`user_id`, `canal`),
+  CONSTRAINT `fk_typing_user` FOREIGN KEY (`user_id`) REFERENCES `utilizadores` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- pedidos de restock — armazém cria, gerente aprova; aprovado_por regista quem aprovou
 CREATE TABLE `restock_pedidos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
