@@ -24,14 +24,38 @@ class ChatController {
         exit;
     }
 
+    private static function todosDeptos(): array {
+        return [DEPT_MARKETING, DEPT_VENDAS, DEPT_ARMAZEM, DEPT_TECNICO];
+    }
+
+    private static function todosCrossCanais(): array {
+        $depts = self::todosDeptos();
+        $cross = [];
+        for ($i = 0; $i < count($depts); $i++) {
+            for ($j = $i + 1; $j < count($depts); $j++) {
+                $cross[] = 'cross_' . $depts[$i] . '_' . $depts[$j];
+            }
+        }
+        return $cross;
+    }
+
     // canais que o utilizador pode VER (receber mensagens)
     private function canaisVisiveis(): array {
-        $canais = ['geral'];
-        $dept   = (int)(currentUser()['departamento_id'] ?? 0);
         if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            return ['geral', 'dept_1', 'dept_2', 'dept_3', 'dept_4'];
+            return array_merge(
+                ['geral', 'dept_1', 'dept_2', 'dept_3', 'dept_4'],
+                self::todosCrossCanais()
+            );
         }
-        if ($dept > 0) $canais[] = 'dept_' . $dept;
+        $dept   = (int)(currentUser()['departamento_id'] ?? 0);
+        $canais = ['geral'];
+        if ($dept === 0) return $canais;
+        $canais[] = 'dept_' . $dept;
+        foreach (self::todosDeptos() as $other) {
+            if ($other === $dept) continue;
+            $key = $dept < $other ? "cross_{$dept}_{$other}" : "cross_{$other}_{$dept}";
+            $canais[] = $key;
+        }
         return $canais;
     }
 
@@ -110,7 +134,7 @@ class ChatController {
             $this->json(['ok' => false, 'err' => 'Mensagem inválida.']);
             return;
         }
-        if ($canal !== 'geral' && !preg_match('/^dept_[1-9]\d*$/', $canal)) {
+        if (!in_array($canal, $this->canaisVisiveis(), true)) {
             $this->json(['ok' => false, 'err' => 'Canal inválido.']);
             return;
         }

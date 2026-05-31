@@ -7,11 +7,38 @@
 $pageTitle = 'Chat Interno';
 
 $deptNomes = [DEPT_MARKETING=>'Marketing', DEPT_VENDAS=>'Vendas', DEPT_ARMAZEM=>'Armazém', DEPT_TECNICO=>'Técnico'];
-$canalNome = $canal === 'geral' ? 'Canal Geral' : ($deptNomes[(int)substr($canal, 5)] ?? $canal);
+$myDept    = (int)(currentUser()['departamento_id'] ?? 0);
 
-// canais para os quais o utilizador pode enviar (todos os canais existentes)
-$todosCanaisEnvio = ['geral' => 'Canal Geral'];
-foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
+function canalNome(string $c, array $dn): string {
+    if ($c === 'geral') return 'Canal Geral';
+    if (str_starts_with($c, 'dept_')) return $dn[(int)substr($c,5)] ?? $c;
+    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m))
+        return ($dn[(int)$m[1]] ?? 'Dept '.$m[1]) . ' / ' . ($dn[(int)$m[2]] ?? 'Dept '.$m[2]);
+    return $c;
+}
+
+// label do cross-canal na perspectiva do meu dept (mostra só o outro lado)
+function crossLabel(string $c, int $myDept, array $dn): string {
+    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m)) {
+        $a = (int)$m[1]; $b = (int)$m[2];
+        $other = ($a === $myDept) ? $b : $a;
+        return $dn[$other] ?? 'Dept '.$other;
+    }
+    return $c;
+}
+
+$canalNome    = canalNome($canal, $deptNomes);
+$canalIsCross = str_starts_with($canal, 'cross_');
+
+// separa os canais por tipo para a sidebar
+$canaisGeral  = [];
+$canaisDept   = [];
+$canaisCross  = [];
+foreach ($canais as $c) {
+    if ($c === 'geral')                    $canaisGeral[]  = $c;
+    elseif (str_starts_with($c,'dept_'))   $canaisDept[]   = $c;
+    elseif (str_starts_with($c,'cross_'))  $canaisCross[]  = $c;
+}
 ?>
 <style>
 .chat-wrap{display:flex;height:calc(100vh - 178px);min-height:420px}
@@ -66,49 +93,52 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
     <!-- sidebar: lista de canais -->
     <div class="chat-sidebar">
       <div class="chat-sidebar-inner">
+
+        <?php if ($canaisGeral || $canaisDept): ?>
         <div class="chat-label">Os meus canais</div>
-        <?php foreach ($canais as $c):
-          $cn   = $c === 'geral' ? 'Canal Geral' : ($deptNomes[(int)substr($c,5)] ?? $c);
-          $icon = $c === 'geral' ? 'hash' : 'people';
+        <?php
+        foreach (array_merge($canaisGeral, $canaisDept) as $c):
+          $cn   = canalNome($c, $deptNomes);
+          $icon = $c === 'geral' ? 'hash' : 'people-fill';
           $nr   = $unread[$c] ?? 0;
         ?>
         <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
           <i class="bi bi-<?= $icon ?>"></i>
           <?= htmlspecialchars($cn) ?>
-          <?php if ($nr > 0): ?>
-          <span class="chat-badge"><?= min($nr,99) ?></span>
-          <?php endif; ?>
+          <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
         <?php endforeach; ?>
+        <?php endif; ?>
 
-        <?php
-        // departamentos para os quais NÃO tenho canal visível (apenas destino de envio)
-        // usam JS para pré-selecionar o destino no input sem navegar para outro URL
-        $deptsExtras = [];
-        foreach ($deptNomes as $did => $dn) {
-            if (!in_array('dept_'.$did, $canais, true)) $deptsExtras[$did] = $dn;
-        }
-        if ($deptsExtras): ?>
-        <div class="chat-label" style="margin-top:.4rem;">Enviar para</div>
-        <?php foreach ($deptsExtras as $did => $dn):
-          $dc = 'dept_'.$did;
+        <?php if ($canaisCross): ?>
+        <div class="chat-label" style="margin-top:.5rem;">Entre departamentos</div>
+        <?php foreach ($canaisCross as $c):
+          // se sou um dept normal, mostro só o outro dept; gerente/admin vê ambos
+          $isAdmin = hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN);
+          $cn  = $isAdmin ? canalNome($c, $deptNomes) : crossLabel($c, $myDept, $deptNomes);
+          $nr  = $unread[$c] ?? 0;
         ?>
-        <a href="javascript:void(0)" onclick="setCanalDestino('<?= htmlspecialchars($dc) ?>')"
-           class="chat-canal-link" style="color:var(--text-muted);" id="sidebar-<?= htmlspecialchars($dc) ?>">
-          <i class="bi bi-arrow-right-circle"></i>
-          <?= htmlspecialchars($dn) ?>
+        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
+          <i class="bi bi-arrow-left-right"></i>
+          <?= htmlspecialchars($cn) ?>
+          <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
-        <?php endforeach; endif; ?>
+        <?php endforeach; ?>
+        <?php endif; ?>
+
       </div>
     </div>
 
     <!-- área principal do chat -->
     <div class="chat-main">
       <div class="chat-topbar">
-        <i class="bi bi-<?= $canal==='geral'?'hash':'people' ?>" style="color:var(--accent);"></i>
+        <?php
+        $topIcon = $canal === 'geral' ? 'hash' : ($canalIsCross ? 'arrow-left-right' : 'people-fill');
+        ?>
+        <i class="bi bi-<?= $topIcon ?>" style="color:var(--accent);"></i>
         <span class="chat-topbar-name"><?= htmlspecialchars($canalNome) ?></span>
-        <?php if ($canal !== 'geral' && !in_array($canal, $canais, true)): ?>
-        <span style="font-size:.72rem;background:rgba(255,152,0,.15);color:var(--warning);border-radius:20px;padding:.15rem .6rem;"><i class="bi bi-arrow-up-right"></i> Envio externo</span>
+        <?php if ($canalIsCross): ?>
+        <span style="font-size:.72rem;background:rgba(0,229,255,.08);color:var(--accent);border-radius:20px;padding:.15rem .65rem;">canal partilhado</span>
         <?php endif; ?>
       </div>
 
@@ -124,17 +154,6 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 
       <div class="chat-typing" id="chatTyping" style="padding:.2rem 1rem 0;"></div>
       <div class="chat-input-wrap">
-        <!-- botões de destino -->
-        <div class="chat-destino-row" id="chatDestinoRow">
-          <span style="font-size:.72rem;color:var(--text-muted);">Para:</span>
-          <?php foreach ($todosCanaisEnvio as $dc => $dn): ?>
-          <button class="chat-destino-btn <?= $dc===$canal?'active':'' ?>"
-                  data-canal="<?= htmlspecialchars($dc) ?>"
-                  onclick="setDestino(this)">
-            <?= htmlspecialchars($dc==='geral'?'Geral':$dn) ?>
-          </button>
-          <?php endforeach; ?>
-        </div>
         <div class="chat-input-row">
           <textarea id="chatInput" class="chat-textarea" placeholder="Escreve uma mensagem…" rows="1"
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
@@ -153,13 +172,11 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 const CANAL      = <?= json_encode($canal) ?>;
 const ME_ID      = <?= (int)currentUserId() ?>;
 const DEPT_MAP   = <?= json_encode((object)$deptMap, JSON_UNESCAPED_UNICODE) ?>;
-const DEPT_NOMES = <?= json_encode((object)$deptNomes, JSON_UNESCAPED_UNICODE) ?>;
 const MSGS_INIT  = <?= json_encode($mensagens, JSON_UNESCAPED_UNICODE) ?>;
 const CSRF       = document.querySelector('meta[name="csrf-token"]').content;
 
 let lastId   = 0;
 let oldestId = Infinity;
-let destino  = CANAL;
 let sending  = false;
 let lastRenderedMsg = null; // para agrupamento
 let es;
@@ -249,22 +266,6 @@ function showTyping(names){
   el.textContent = joined + (names.length===1 ? ' está a escrever…' : ' estão a escrever…');
 }
 
-// ---- destino ----
-window.setDestino = function(btn){
-  document.querySelectorAll('.chat-destino-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  destino = btn.dataset.canal;
-};
-
-window.setCanalDestino = function(canal){
-  const btn = document.querySelector('.chat-destino-btn[data-canal="'+canal+'"]');
-  if (btn) setDestino(btn);
-  document.getElementById('chatInput').focus();
-  document.querySelectorAll('[id^="sidebar-"]').forEach(el=>el.style.color='');
-  const sideEl = document.getElementById('sidebar-'+canal);
-  if (sideEl) sideEl.style.color = 'var(--accent)';
-};
-
 // ---- append (suporta agrupamento) ----
 function appendMsg(m, prepend){
   const el = document.getElementById('chatMsgs');
@@ -302,33 +303,15 @@ window.sendMsg = async function(){
   sending = true;
   input.disabled = true;
   const fd = new FormData();
-  fd.append('csrf_token',CSRF); fd.append('canal',destino); fd.append('conteudo',txt);
+  fd.append('csrf_token',CSRF); fd.append('canal',CANAL); fd.append('conteudo',txt);
   try {
     const r = await fetch(window.BASE_URL+'/painel/chat/enviar',{method:'POST',body:fd});
     const d = await r.json();
     if (d.ok){
       input.value=''; input.style.height='auto';
-      if (destino === CANAL){
-        lastId = d.msg.id;
-        appendMsg(d.msg, false);
-        scrollBottom();
-      } else {
-        // cross-dept: mostra com label "enviado para X" sem contar como lastRenderedMsg
-        const dname = DEPT_NOMES[destino.replace('dept_','')] || destino;
-        const el    = document.getElementById('chatMsgs');
-        document.getElementById('chatEmpty').style.display = 'none';
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = buildMsg(d.msg, false);
-        const label = document.createElement('div');
-        label.style.cssText = 'font-size:.68rem;color:var(--accent);text-align:right;margin-top:.1rem;padding-right:.2rem;';
-        label.innerHTML = '<i class="bi bi-arrow-up-right"></i> enviado para ' + escHtml(dname);
-        const body = wrapper.querySelector('.chat-msg-body');
-        if (body) body.appendChild(label);
-        el.appendChild(wrapper.firstChild);
-        scrollBottom();
-        const btnAtual = document.querySelector('.chat-destino-btn[data-canal="'+CANAL+'"]');
-        if (btnAtual) setDestino(btnAtual);
-      }
+      lastId = d.msg.id;
+      appendMsg(d.msg, false);
+      scrollBottom();
     } else {
       alert('Erro: '+(d.err||'Tenta novamente.'));
     }
