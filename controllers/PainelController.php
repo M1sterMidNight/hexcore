@@ -786,8 +786,15 @@ class PainelController {
 
     // blog
 
-    public function blogPosts(): void {
+    private function checkMarketing(): void {
         $this->checkAccess();
+        if (!hasDept(DEPT_MARKETING) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
+    }
+
+    public function blogPosts(): void {
+        $this->checkMarketing();
         $db    = $this->db();
         $p     = max(1, (int)($_GET['p'] ?? 1));
         $limit = 20;
@@ -804,13 +811,13 @@ class PainelController {
     }
 
     public function criarPostForm(): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $categorias = $this->db()->query("SELECT id,nome FROM blog_categorias ORDER BY nome")->fetchAll();
         $this->render('blog/form', ['post' => null, 'categorias' => $categorias, 'errors' => []]);
     }
 
     public function editarPostForm(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $db = $this->db();
         $st = $db->prepare("SELECT * FROM blog_posts WHERE id=?"); $st->execute([$id]);
         $post = $st->fetch();
@@ -822,7 +829,7 @@ class PainelController {
 
     // guarda post — cria ou edita conforme $id
     public function guardarPost(?int $id = null): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db       = $this->db();
         $titulo   = trim($_POST['titulo']   ?? '');
@@ -920,7 +927,7 @@ class PainelController {
     }
 
     public function eliminarPost(int $id): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         $st = $db->prepare("SELECT imagem_destaque, video FROM blog_posts WHERE id=? LIMIT 1");
@@ -943,7 +950,7 @@ class PainelController {
 
     // moderação de avaliações — pendentes, aprovadas ou todas
     public function avaliacoes(): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $db     = $this->db();
         $filtro = $_GET['filtro'] ?? 'pendente';
         $where  = $filtro === 'pendente' ? 'a.aprovado=0' : ($filtro === 'aprovado' ? 'a.aprovado=1' : '1=1');
@@ -952,14 +959,14 @@ class PainelController {
     }
 
     public function aprovarAvaliacao(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE avaliacoes SET aprovado=1 WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/avaliacoes');
     }
 
     public function eliminarAvaliacao(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("DELETE FROM avaliacoes WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/avaliacoes');
@@ -1701,7 +1708,7 @@ class PainelController {
 
     // lista de posts sociais com paginação e filtro por plataforma
     public function socialPosts(): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $db         = $this->db();
         $plataformasValidas = ['', 'instagram', 'tiktok', 'x', 'facebook'];
         $plataforma = in_array($_GET['plataforma'] ?? '', $plataformasValidas) ? ($_GET['plataforma'] ?? '') : '';
@@ -1733,7 +1740,7 @@ class PainelController {
 
     // formulário para criar post social
     public function criarSocialForm(): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $post   = null;
         $errors = [];
         $this->render('social/form', compact('post', 'errors'));
@@ -1741,7 +1748,7 @@ class PainelController {
 
     // formulário para editar post social existente
     public function editarSocialForm(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         $post = $this->db()->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
         $post->execute([$id]);
         $post   = $post->fetch() ?: null;
@@ -1752,7 +1759,7 @@ class PainelController {
 
     // guarda um post social (criação ou edição)
     public function guardarSocial(?int $id = null): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
@@ -1879,7 +1886,7 @@ class PainelController {
 
     // sincroniza todos os posts programados cuja data já passou (equivalente ao cron manual)
     public function sincronizarTodosSocial(): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
@@ -1924,7 +1931,7 @@ class PainelController {
 
     // sincroniza o status de um post individual com o Buffer (botão por linha)
     public function sincronizarSocial(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db   = $this->db();
         $stmt = $db->prepare("SELECT * FROM social_posts WHERE id=? LIMIT 1");
@@ -1953,7 +1960,7 @@ class PainelController {
 
     // elimina um post social (e cancela no Buffer se ainda estiver programado)
     public function eliminarSocial(int $id): void {
-        $this->checkAccess();
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db   = $this->db();
         $stmt = $db->prepare("SELECT buffer_post_id, status, imagem FROM social_posts WHERE id=? LIMIT 1");
