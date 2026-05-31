@@ -218,8 +218,10 @@ $routes = [
     'POST /painel/restock/guardar'             => ['PainelController', 'guardarRestock'],
     'GET /painel/restock/{id}/rever'           => ['PainelController', 'reverRestockForm'],
     'POST /painel/restock/{id}/rever'          => ['PainelController', 'reverRestockForm'],
+    'POST /painel/restock/{id}/aprovar'        => ['PainelController', 'aprovarRestockDireto'],
     'POST /painel/restock/{id}/rejeitar'       => ['PainelController', 'rejeitarRestock'],
     'POST /painel/restock/{id}/receber'        => ['PainelController', 'receberRestock'],
+    'POST /painel/restock/{id}/fatura'         => ['PainelController', 'uploadFaturaRestock'],
     'POST /painel/restock/{id}/cancelar'       => ['PainelController', 'cancelarRestock'],
 
     // social media — gestão de posts

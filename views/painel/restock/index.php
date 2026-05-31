@@ -18,6 +18,12 @@ $pageTitle = 'Restock';
 <?php if (isset($_GET['rejeitado'])): ?>
 <div class="hx-alert hx-alert-danger mb-3">Pedido rejeitado.</div>
 <?php endif; ?>
+<?php if (isset($_GET['fatura_ok'])): ?>
+<div class="hx-alert hx-alert-success mb-3">Fatura anexada com sucesso.</div>
+<?php endif; ?>
+<?php if (isset($_GET['fatura_erro'])): ?>
+<div class="hx-alert hx-alert-danger mb-3">Erro ao anexar fatura. Usa PDF, JPG ou PNG.</div>
+<?php endif; ?>
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <h1 class="pnl-page-title">Reabastecimento</h1>
   <a href="<?= BASE_URL ?>/painel/restock/criar" class="btn-hex btn-hex-primary">
@@ -129,9 +135,18 @@ if ($baixo > 0):
               $podeCancelar = $r['status'] === 'pendente'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
               ?>
               <?php if ($podeRever): ?>
+              <!-- aprovacao direta — concorda com tudo -->
+              <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/aprovar">
+                <?= csrfInput() ?>
+                <button type="submit" class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;"
+                        title="Aprovar diretamente">
+                  <i class="bi bi-check-lg"></i>
+                </button>
+              </form>
+              <!-- modificar antes de aprovar -->
               <a href="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/rever"
-                 class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;" title="Rever e aprovar">
-                <i class="bi bi-eye"></i>
+                 class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;" title="Modificar e aprovar">
+                <i class="bi bi-pencil"></i>
               </a>
               <?php endif; ?>
               <?php if ($podeReceber): ?>
@@ -139,11 +154,39 @@ if ($baixo > 0):
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/receber">
                 <?= csrfInput() ?>
                 <button type="submit" class="btn-hex btn-hex-outline" style="padding:.2rem .5rem;font-size:.8rem;"
-                        title="Marcar como recebido"
+                        title="Marcar como recebido (<?= $qtReal ?> unid.)"
                         data-confirm="Confirmas que recebeste <?= $qtReal ?> unidades de '<?= htmlspecialchars($r['titulo']) ?>'? O stock sera atualizado automaticamente.">
                   <i class="bi bi-box-arrow-in-down"></i>
                 </button>
               </form>
+              <?php endif; ?>
+              <?php if ($r['status'] === 'recebido' && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN))): ?>
+              <?php if (empty($r['fatura_path'])): ?>
+              <button class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--text-muted);"
+                      title="Anexar fatura do distribuidor"
+                      onclick="document.getElementById('faturaForm<?= $r['id'] ?>').style.display='block';this.style.display='none';">
+                <i class="bi bi-paperclip"></i>
+              </button>
+              <form id="faturaForm<?= $r['id'] ?>" method="POST"
+                    action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/fatura"
+                    enctype="multipart/form-data"
+                    style="display:none;margin-top:.3rem;">
+                <?= csrfInput() ?>
+                <div class="d-flex gap-1 align-items-center">
+                  <input type="file" name="fatura" accept=".pdf,.jpg,.jpeg,.png"
+                         style="font-size:.72rem;max-width:140px;" required>
+                  <button type="submit" class="btn-hex btn-hex-primary" style="padding:.15rem .4rem;font-size:.75rem;">
+                    <i class="bi bi-upload"></i>
+                  </button>
+                </div>
+              </form>
+              <?php else: ?>
+              <a href="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($r['fatura_path']) ?>"
+                 target="_blank" class="btn-hex btn-hex-ghost"
+                 style="padding:.2rem .5rem;font-size:.8rem;color:var(--accent);" title="Ver fatura">
+                <i class="bi bi-file-earmark-pdf"></i>
+              </a>
+              <?php endif; ?>
               <?php endif; ?>
               <?php if ($podeCancelar): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/cancelar">

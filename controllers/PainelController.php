@@ -1491,6 +1491,21 @@ class PainelController {
         $this->render('restock/rever', compact('pedido', 'errors'));
     }
 
+    // aprovacao direta da lista — sem modificacoes, usa valores originais do pedido
+    public function aprovarRestockDireto(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        if (!hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) && !hasDept(DEPT_ARMAZEM)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $this->db()->prepare("
+            UPDATE restock_pedidos SET status='aprovado', aprovado_por=?, aprovado_em=NOW()
+            WHERE id=? AND status='pendente'
+        ")->execute([currentUserId(), $id]);
+        auditLog('restock_aprovar', 'restock_pedidos', $id);
+        redirect(BASE_URL . '/painel/restock?aprovado=1');
+    }
+
     // rejeitar pedido pendente
     public function rejeitarRestock(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
@@ -1526,7 +1541,7 @@ class PainelController {
             return;
         }
 
-        // marca como recebido e actualiza o stock do produto numa transacção
+        // marca como recebido e actualiza o stock do produto numa transaccao
         $db->beginTransaction();
         $db->prepare(
             "UPDATE restock_pedidos SET status='recebido', recebido_em=NOW() WHERE id=?"
@@ -1547,6 +1562,39 @@ class PainelController {
 
         auditLog('restock_receber', 'restock_pedidos', $id);
         redirect(BASE_URL . '/painel/restock');
+    }
+
+    // upload da fatura do distribuidor — so apos pedido recebido
+    public function uploadFaturaRestock(int $id): void {
+        $this->checkAccess();
+        if (!hasDept(DEPT_ARMAZEM) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db     = $this->db();
+        $pedido = $db->prepare("SELECT id FROM restock_pedidos WHERE id=? AND status='recebido' LIMIT 1");
+        $pedido->execute([$id]);
+        if (!$pedido->fetch()) { redirect(BASE_URL . '/painel/restock'); return; }
+
+        if (empty($_FILES['fatura']['tmp_name'])) {
+            redirect(BASE_URL . '/painel/restock?fatura_erro=1');
+            return;
+        }
+        $allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+        $mime    = mime_content_type($_FILES['fatura']['tmp_name']);
+        if (!in_array($mime, $allowed)) {
+            redirect(BASE_URL . '/painel/restock?fatura_erro=1');
+            return;
+        }
+        $ext  = $mime === 'application/pdf' ? 'pdf' : ($mime === 'image/png' ? 'png' : 'jpg');
+        $nome = 'restock_' . $id . '_' . time() . '.' . $ext;
+        $dest = BASE_PATH . '/uploads/faturas_restock/';
+        if (!is_dir($dest)) mkdir($dest, 0755, true);
+        if (move_uploaded_file($_FILES['fatura']['tmp_name'], $dest . $nome)) {
+            $db->prepare("UPDATE restock_pedidos SET fatura_path=? WHERE id=?")->execute(['faturas_restock/' . $nome, $id]);
+            auditLog('restock_fatura', 'restock_pedidos', $id);
+        }
+        redirect(BASE_URL . '/painel/restock?fatura_ok=1');
     }
 
     // cancela um pedido pendente — só armazém e gerente_geral/admin

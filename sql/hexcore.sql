@@ -482,6 +482,7 @@ CREATE TABLE `restock_pedidos` (
   `criado_em` timestamp NOT NULL DEFAULT current_timestamp(),
   `data_entrega_estimada` date DEFAULT NULL,
   `recebido_em` timestamp NULL DEFAULT NULL,
+  `fatura_path` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `produto_id` (`produto_id`),
   KEY `criado_por` (`criado_por`),
