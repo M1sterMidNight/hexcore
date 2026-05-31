@@ -689,16 +689,35 @@ class PainelController {
 
     // tickets de suporte
 
+    // devolve os tipos de ticket visíveis para o utilizador atual
+    private function tiposTicketVisiveis(): ?array {
+        if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) return null; // null = todos
+        if (hasDept(DEPT_TECNICO)) return ['suporte'];
+        if (hasDept(DEPT_VENDAS))  return ['reclamacao', 'devolucao'];
+        return null; // gerente sem dept específico vê tudo
+    }
+
     public function tickets(): void {
         $this->checkAccess();
         $db     = $this->db();
         $status = $_GET['status'] ?? '';
+        $tipo   = $_GET['tipo']   ?? '';
         $p      = max(1, (int)($_GET['p'] ?? 1));
         $limit  = 20;
 
         $where  = '1=1';
         $params = [];
+
+        // filtra por departamento automaticamente
+        $tiposVisiveis = $this->tiposTicketVisiveis();
+        if ($tiposVisiveis !== null) {
+            $in     = implode(',', array_fill(0, count($tiposVisiveis), '?'));
+            $where .= " AND t.tipo IN ($in)";
+            $params = array_merge($params, $tiposVisiveis);
+        }
+
         if ($status) { $where .= ' AND t.status=?'; $params[] = $status; }
+        if ($tipo)   { $where .= ' AND t.tipo=?';   $params[] = $tipo; }
 
         $total = $db->prepare("SELECT COUNT(*) FROM tickets t WHERE $where");
         $total->execute($params);
@@ -710,7 +729,7 @@ class PainelController {
         $st->execute($params);
         $tickets = $st->fetchAll();
 
-        $this->render('tickets/index', compact('tickets', 'total', 'totalPaginas', 'p', 'status'));
+        $this->render('tickets/index', compact('tickets', 'total', 'totalPaginas', 'p', 'status', 'tipo'));
     }
 
     public function ticket(int $id): void {
@@ -720,6 +739,13 @@ class PainelController {
         $st->execute([$id]);
         $ticket = $st->fetch();
         if (!$ticket) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
+
+        // verifica se o utilizador tem acesso a este tipo de ticket
+        $tiposVisiveis = $this->tiposTicketVisiveis();
+        if ($tiposVisiveis !== null && !in_array($ticket['tipo'], $tiposVisiveis, true)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
+
         $this->render('tickets/detalhe', compact('ticket'));
     }
 
@@ -727,6 +753,15 @@ class PainelController {
     public function responderTicket(int $id): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
+        // verifica acesso ao tipo deste ticket
+        $db  = $this->db();
+        $row = $db->prepare("SELECT tipo FROM tickets WHERE id=? LIMIT 1");
+        $row->execute([$id]);
+        $tipoTicket    = $row->fetchColumn();
+        $tiposVisiveis = $this->tiposTicketVisiveis();
+        if ($tiposVisiveis !== null && !in_array($tipoTicket, $tiposVisiveis, true)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
         $resposta      = trim($_POST['resposta'] ?? '');
         $statusTicket  = ['aberto','em_analise','resolvido','fechado'];
         $status        = in_array($_POST['status'] ?? '', $statusTicket, true) ? $_POST['status'] : 'em_analise';
