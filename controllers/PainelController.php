@@ -1504,10 +1504,12 @@ class PainelController {
         if ($qtPedida < 1) $errors[] = 'A quantidade tem de ser pelo menos 1.';
 
         if ($errors) {
-            $produtos = $db->query(
-                "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE ativo=1 ORDER BY titulo"
+            $categorias    = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
+            $subcategorias = $db->query("SELECT id, categoria_id, titulo FROM subcategorias ORDER BY titulo")->fetchAll();
+            $produtos      = $db->query(
+                "SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id FROM produtos p WHERE p.ativo=1 ORDER BY p.titulo"
             )->fetchAll();
-            $this->render('restock/form', compact('produtos', 'errors'));
+            $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'errors'));
             return;
         }
 
