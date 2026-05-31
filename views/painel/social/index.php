@@ -60,7 +60,7 @@ $pageTitle = 'Social Media';
     </div>
   <?php else: ?>
   <div class="table-responsive">
-    <table class="table table-hover mb-0" style="font-size:.88rem;">
+    <table class="hx-table" style="font-size:.88rem;">
       <thead>
         <tr class="text-muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;">
           <th class="px-3 py-2">#</th>
