@@ -374,7 +374,8 @@ class PainelController {
         $categoria_id    = (int)($_POST['categoria_id']   ?? 0) ?: null;
         $subcategoria_id = (int)($_POST['subcategoria_id'] ?? 0) ?: null;
         $marca_id        = (int)($_POST['marca_id']        ?? 0) ?: null;
-        $ativo           = isset($_POST['ativo'])    ? 1 : 0;
+        // produto novo fica sempre inativo — só gerente+ pode ativar
+        $ativo = $id ? (isset($_POST['ativo']) ? 1 : 0) : 0;
         $destaque        = isset($_POST['destaque']) ? 1 : 0;
         $promo_inicio    = $_POST['promo_inicio'] ?: null;
         $promo_fim       = $_POST['promo_fim']    ?: null;
@@ -528,7 +529,7 @@ class PainelController {
 
     // ativar/desativar produto com um clique (toggle)
     public function toggleAtivoProduto(int $id): void {
-        $this->checkAccess();
+        $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE produtos SET ativo=NOT ativo WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/produtos');
