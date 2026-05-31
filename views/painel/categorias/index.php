@@ -80,7 +80,7 @@ $pageTitle = 'Categorias'; ?>
               onclick="editarCategoria(<?= $c['id'] ?>, <?= htmlspecialchars(json_encode($c['titulo'])) ?>, <?= $c['ativo'] ?>)">
               <i class="bi bi-pencil"></i>
             </button>
-            <?php if (hasRole(ROLE_ADMIN)): ?>
+            <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/categoria/<?= $c['id'] ?>/eliminar"
                   onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($c['titulo'])) ?>', 'Todos os produtos desta categoria ficarão sem categoria associada.')">
               <?= csrfInput() ?>

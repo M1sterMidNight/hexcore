@@ -997,7 +997,7 @@ class PainelController {
     }
 
     public function eliminarCategoria(int $id): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         // verifica se tem produtos associados
@@ -1072,7 +1072,7 @@ class PainelController {
     }
 
     public function eliminarSubcategoria(int $id): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("DELETE FROM subcategorias WHERE id=?")->execute([$id]);
         setFlash('success', 'Subcategoria eliminada.');
