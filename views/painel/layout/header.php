@@ -130,21 +130,28 @@
       </a>
       <?php endif; ?>
 
-      <!-- Gestão — gerente, gerente_geral e admin -->
-      <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Gestão -->
+      <?php $temGestao = hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) || hasDept(DEPT_MARKETING); ?>
+      <?php if ($temGestao): ?>
       <p class="pnl-nav-label">Gestão</p>
+      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/utilizadores" class="pnl-nav-item <?= str_contains($cur,'/painel/utilizador') ? 'active' : '' ?>">
         <i class="bi bi-people"></i> Utilizadores
       </a>
       <a href="<?= BASE_URL ?>/painel/relatorios" class="pnl-nav-item <?= str_contains($cur,'/painel/relatorio') ? 'active' : '' ?>">
         <i class="bi bi-bar-chart-line"></i> Relatórios
       </a>
+      <?php endif; ?>
+      <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/newsletter" class="pnl-nav-item <?= str_contains($cur,'/painel/newsletter') ? 'active' : '' ?>">
         <i class="bi bi-envelope-at"></i> Newsletter
       </a>
+      <?php endif; ?>
+      <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/mensagens" class="pnl-nav-item <?= str_contains($cur,'/painel/mensagens') ? 'active' : '' ?>">
         <i class="bi bi-chat-left-text"></i> Mensagens
       </a>
+      <?php endif; ?>
       <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/audit" class="pnl-nav-item <?= str_contains($cur,'/painel/audit') ? 'active' : '' ?>">
         <i class="bi bi-journal-text"></i> Audit Log

@@ -1125,7 +1125,7 @@ class PainelController {
 
     // gestão de utilizadores — só gerentes e acima
     public function utilizadores(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db     = $this->db();
         $q      = trim($_GET['q'] ?? '');
         $role   = $_GET['role']    ?? '';
@@ -1297,7 +1297,7 @@ class PainelController {
 
     // relatórios de vendas com filtro de datas — só gerentes e acima
     public function relatorios(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db  = $this->db();
         $de  = $_GET['de']  ?? date('Y-m-01'); // primeiro dia do mês actual por omissão
         $ate = $_GET['ate'] ?? date('Y-m-t');  // último dia do mês actual por omissão
@@ -1404,7 +1404,7 @@ class PainelController {
 
     // lista de subscritores da newsletter — só gerentes e acima
     public function newsletter(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkMarketing();
         $db          = $this->db();
         $subscribers = $db->query("SELECT * FROM newsletter WHERE ativo=1 ORDER BY created_at DESC")->fetchAll();
         $this->render('newsletter/index', compact('subscribers'));
@@ -1412,7 +1412,7 @@ class PainelController {
 
     // envia a newsletter a todos os subscritores activos
     public function enviarNewsletter(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
@@ -2210,7 +2210,7 @@ class PainelController {
     }
 
     public function mensagens(): void {
-        $this->checkAccess(ROLE_TRABALHADOR);
+        $this->checkAccess(ROLE_GERENTE);
         $db          = $this->db();
         $mensagens   = $db->query("SELECT * FROM contactos ORDER BY status ASC, created_at DESC")->fetchAll();
         $totalNovas  = $db->query("SELECT COUNT(*) FROM contactos WHERE status = 'nova'")->fetchColumn();
@@ -2219,7 +2219,7 @@ class PainelController {
     }
 
     public function mensagemDetalhe(int $id): void {
-        $this->checkAccess(ROLE_TRABALHADOR);
+        $this->checkAccess(ROLE_GERENTE);
         $db   = $this->db();
         $stmt = $db->prepare("
             SELECT c.*, u.nome as user_nome
@@ -2236,7 +2236,7 @@ class PainelController {
     }
 
     public function responderMensagem(int $id): void {
-        $this->checkAccess(ROLE_TRABALHADOR);
+        $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
 
         $db   = $this->db();
