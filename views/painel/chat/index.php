@@ -39,7 +39,7 @@ foreach ($deptNomes as $did => $dn) $todosCanaisEnvio['dept_'.$did] = $dn;
 .chat-msg-nome{font-size:.78rem;font-weight:600}
 .chat-msg-dept{font-size:.7rem;color:var(--text-muted)}
 .chat-msg-time{font-size:.68rem;color:var(--text-dim,#555)}
-.chat-msg-bubble{background:var(--surface);border-radius:12px 12px 12px 3px;padding:.45rem .75rem;font-size:.875rem;word-break:break-word;white-space:pre-wrap;line-height:1.55;display:inline-block;max-width:100%}
+.chat-msg-bubble{background:var(--surface2);border-radius:12px 12px 12px 3px;padding:.45rem .75rem;font-size:.875rem;word-break:break-word;white-space:pre-wrap;line-height:1.55;display:inline-block;max-width:100%;border:1px solid var(--border)}
 .chat-msg.mine .chat-msg-bubble{background:rgba(0,229,255,.13);border-radius:12px 12px 3px 12px}
 .chat-msg-crossdept{font-size:.68rem;color:var(--warning);margin-bottom:.15rem}
 .chat-load-more{text-align:center;padding:.3rem 0;flex-shrink:0}
