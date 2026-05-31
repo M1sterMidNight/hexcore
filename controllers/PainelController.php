@@ -1385,16 +1385,15 @@ class PainelController {
     // formulário para criar novo pedido de restock
     public function criarRestockForm(): void {
         $this->checkAccess();
-        $db      = $this->db();
+        $db = $this->db();
+        $categorias = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
+        $subcategorias = $db->query("SELECT id, categoria_id, titulo FROM subcategorias ORDER BY titulo")->fetchAll();
         $produtos = $db->query("
-            SELECT p.id, p.titulo, p.stock, p.stock_minimo, c.titulo AS cat_titulo
-            FROM produtos p
-            LEFT JOIN categorias c ON c.id = p.categoria_id
-            WHERE p.ativo=1
-            ORDER BY c.titulo, p.titulo
+            SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id
+            FROM produtos p WHERE p.ativo=1 ORDER BY p.titulo
         ")->fetchAll();
-        $errors  = [];
-        $this->render('restock/form', compact('produtos', 'errors'));
+        $errors = [];
+        $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'errors'));
     }
 
     // guarda um novo pedido de restock submetido pelo formulário

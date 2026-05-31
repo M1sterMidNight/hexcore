@@ -27,27 +27,38 @@ $pageTitle = 'Novo pedido de restock';
       <?= csrfInput() ?>
 
       <div class="row g-3">
-        <div class="col-12">
+        <!-- cascading: categoria → subcategoria → produto -->
+        <div class="col-12 col-md-4">
+          <div class="hx-form-group">
+            <label class="hx-label" for="sel_categoria">Categoria</label>
+            <select id="sel_categoria" class="hx-input" style="height:40px;">
+              <option value="">Todas as categorias</option>
+              <?php foreach ($categorias as $cat): ?>
+              <option value="<?= $cat['id'] ?>"><?= htmlspecialchars($cat['titulo']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="hx-form-group">
+            <label class="hx-label" for="sel_subcategoria">Subcategoria</label>
+            <select id="sel_subcategoria" class="hx-input" style="height:40px;">
+              <option value="">Todas</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
           <div class="hx-form-group">
             <label class="hx-label" for="produto_id">Produto *</label>
             <select id="produto_id" name="produto_id" class="hx-input" required style="height:40px;">
               <option value="">Selecionar produto...</option>
-              <?php
-              $catAtual = null;
-              foreach ($produtos as $prod):
-                if ($prod['cat_titulo'] !== $catAtual):
-                  if ($catAtual !== null) echo '</optgroup>';
-                  $catAtual = $prod['cat_titulo'];
-                  echo '<optgroup label="' . htmlspecialchars($catAtual ?? 'Sem categoria') . '">';
-                endif;
-              ?>
-              <option value="<?= $prod['id'] ?>"
-                <?= (($_POST['produto_id'] ?? '') == $prod['id']) ? 'selected' : '' ?>>
-                <?= htmlspecialchars($prod['titulo']) ?>
-                (stock: <?= $prod['stock'] ?>)<?= $prod['stock'] <= $prod['stock_minimo'] ? ' ! baixo' : '' ?>
-              </option>
-              <?php endforeach; if ($catAtual !== null) echo '</optgroup>'; ?>
             </select>
+          </div>
+        </div>
+        <div id="stockInfo" style="display:none;" class="col-12">
+          <div style="font-size:.83rem;padding:.3rem .5rem;background:rgba(0,229,255,.07);border-radius:6px;border:1px solid rgba(0,229,255,.15);">
+            Stock atual: <strong id="stockAtual">—</strong> &nbsp;|&nbsp; Minimo: <strong id="stockMin">—</strong>
+            <span id="stockAlerta" style="color:var(--danger);display:none;"> Abaixo do minimo!</span>
           </div>
         </div>
 
@@ -101,19 +112,72 @@ $pageTitle = 'Novo pedido de restock';
 </div>
 
 <script>
-// calcula o total automaticamente ao preencher qtd e preço unitário
-const qtInput    = document.querySelector('[name="qt_pedida"]');
-const precoInput = document.querySelector('[name="preco_unitario"]');
+(function(){
+  const SUBCATS  = <?= json_encode(array_values($subcategorias), JSON_UNESCAPED_UNICODE) ?>;
+  const PRODUTOS = <?= json_encode(array_values($produtos), JSON_UNESCAPED_UNICODE) ?>;
 
-function calcTotal() {
-  const qt    = parseFloat(qtInput.value) || 0;
-  const preco = parseFloat(precoInput.value) || 0;
-  if (qt && preco) {
-    const total = (qt * preco).toFixed(2).replace('.', ',');
-    precoInput.title = `Total estimado: ${total}€`;
+  const selCat    = document.getElementById('sel_categoria');
+  const selSub    = document.getElementById('sel_subcategoria');
+  const selProd   = document.getElementById('produto_id');
+  const stockInfo = document.getElementById('stockInfo');
+
+  function fillSubcats(){
+    const catId = parseInt(selCat.value) || 0;
+    selSub.innerHTML = '<option value="">Todas</option>';
+    SUBCATS.filter(s => !catId || s.categoria_id == catId).forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.titulo;
+      selSub.appendChild(o);
+    });
+    selSub.disabled = selSub.options.length <= 1;
+    fillProdutos();
   }
-}
 
-qtInput?.addEventListener('input', calcTotal);
-precoInput?.addEventListener('input', calcTotal);
+  function fillProdutos(){
+    const catId = parseInt(selCat.value) || 0;
+    const subId = parseInt(selSub.value) || 0;
+    selProd.innerHTML = '<option value="">Selecionar produto...</option>';
+    PRODUTOS.filter(p => {
+      if (catId && p.categoria_id != catId) return false;
+      if (subId && p.subcategoria_id != subId) return false;
+      return true;
+    }).forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.titulo + ' (stock: ' + p.stock + ')' + (p.stock <= p.stock_minimo ? ' ! baixo' : '');
+      if (p.stock <= p.stock_minimo) o.style.color = 'var(--danger)';
+      selProd.appendChild(o);
+    });
+    atualizarStock();
+  }
+
+  function atualizarStock(){
+    const pid = parseInt(selProd.value) || 0;
+    const prod = PRODUTOS.find(p => p.id == pid);
+    if (prod) {
+      document.getElementById('stockAtual').textContent = prod.stock;
+      document.getElementById('stockMin').textContent   = prod.stock_minimo;
+      const alerta = document.getElementById('stockAlerta');
+      alerta.style.display = prod.stock <= prod.stock_minimo ? 'inline' : 'none';
+      stockInfo.style.display = 'block';
+    } else {
+      stockInfo.style.display = 'none';
+    }
+  }
+
+  selCat.addEventListener('change', fillSubcats);
+  selSub.addEventListener('change', fillProdutos);
+  selProd.addEventListener('change', atualizarStock);
+  fillSubcats();
+
+  // calcula total ao preencher qtd e preco
+  const qtInput    = document.querySelector('[name="qt_pedida"]');
+  const precoInput = document.querySelector('[name="preco_unitario"]');
+  function calcTotal(){
+    const qt = parseFloat(qtInput.value)||0, pc = parseFloat(precoInput.value)||0;
+    precoInput.title = qt && pc ? 'Total estimado: ' + (qt*pc).toFixed(2).replace('.',',') + '€' : '';
+  }
+  qtInput?.addEventListener('input', calcTotal);
+  precoInput?.addEventListener('input', calcTotal);
+})();
 </script>
