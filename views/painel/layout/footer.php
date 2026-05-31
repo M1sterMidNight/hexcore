@@ -19,5 +19,31 @@
 <!-- script inline injectado pelo controller — ex: dados do gráfico de vendas -->
 <script><?= $js ?></script>
 <?php endforeach; endif; ?>
+
+<script>
+// polling do badge de chat — actualiza a cada 12s em todas as páginas do painel
+(function(){
+  const badge = document.getElementById('chatNavBadge');
+  if (!badge) return;
+  // não faz polling se já estamos na página do chat (o SSE trata de tudo lá)
+  if (window.location.pathname.includes('/painel/chat')) return;
+  function update(){
+    fetch(window.BASE_URL + '/painel/chat/nao-lidas', {credentials:'same-origin'})
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data) return;
+        const total = Object.values(data).reduce((s,n)=>s+(n|0), 0);
+        if (total > 0){
+          badge.textContent = Math.min(total, 99);
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      })
+      .catch(()=>{});
+  }
+  setInterval(update, 12000);
+})();
+</script>
 </body>
 </html>

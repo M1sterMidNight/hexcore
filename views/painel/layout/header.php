@@ -175,34 +175,40 @@
       try {
           $chatUid  = currentUserId();
           $chatDept = (int)(currentUser()['departamento_id'] ?? 0);
+          // inclui geral + dept próprio + todos os cross-canais do utilizador
+          $_allDepts   = [DEPT_MARKETING, DEPT_VENDAS, DEPT_ARMAZEM, DEPT_TECNICO];
           $_chatCanais = ['geral'];
           if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-              $_chatCanais = ['geral','dept_1','dept_2','dept_3','dept_4'];
+              $_chatCanais = array_merge(['geral','dept_1','dept_2','dept_3','dept_4']);
+              for ($i=0;$i<count($_allDepts);$i++)
+                  for ($j=$i+1;$j<count($_allDepts);$j++)
+                      $_chatCanais[] = 'cross_'.$_allDepts[$i].'_'.$_allDepts[$j];
           } elseif ($chatDept > 0) {
               $_chatCanais[] = 'dept_'.$chatDept;
+              foreach ($_allDepts as $_od) {
+                  if ($_od === $chatDept) continue;
+                  $_chatCanais[] = $chatDept < $_od ? "cross_{$chatDept}_{$_od}" : "cross_{$_od}_{$chatDept}";
+              }
           }
           $chatUnread = 0;
           $_cdb = getDB();
           if (!empty($_chatCanais)) {
               $_in  = implode(',', array_fill(0, count($_chatCanais), '?'));
               $_stu = $_cdb->prepare("
-                  SELECT m.canal, COUNT(*) AS cnt
+                  SELECT COUNT(*) AS cnt
                   FROM chat_mensagens m
                   LEFT JOIN chat_lidas l ON l.user_id=? AND l.canal=m.canal
                   WHERE m.canal IN ($_in) AND m.id>COALESCE(l.ultima_lida_id,0) AND m.user_id!=?
-                  GROUP BY m.canal
               ");
               $_stu->execute(array_merge([$chatUid], $_chatCanais, [$chatUid]));
-              foreach ($_stu->fetchAll() as $_r) $chatUnread += (int)$_r['cnt'];
+              $chatUnread = (int)$_stu->fetchColumn();
           }
       } catch (Throwable) { $chatUnread = 0; }
       ?>
       <p class="pnl-nav-label">Comunicação</p>
       <a href="<?= BASE_URL ?>/painel/chat" class="pnl-nav-item <?= str_contains($cur,'/painel/chat') ? 'active' : '' ?>" style="justify-content:flex-start;">
         <i class="bi bi-chat-dots"></i> Chat Interno
-        <?php if ($chatUnread > 0): ?>
-        <span style="background:var(--accent);color:#000;border-radius:50%;min-width:18px;height:18px;font-size:.63rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:auto;padding:0 3px;"><?= min($chatUnread,99) ?></span>
-        <?php endif; ?>
+        <span id="chatNavBadge" style="background:var(--accent);color:#000;border-radius:50%;min-width:18px;height:18px;font-size:.63rem;font-weight:700;display:<?= $chatUnread>0?'inline-flex':'none' ?>;align-items:center;justify-content:center;margin-left:auto;padding:0 3px;"><?= min($chatUnread,99) ?></span>
       </a>
 
       <p class="pnl-nav-label">Sistema</p>
