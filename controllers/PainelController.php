@@ -2028,7 +2028,7 @@ class PainelController {
     }
 
     public function eliminarMarca(int $id): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         $st = $db->prepare("SELECT logo FROM marcas WHERE id=? LIMIT 1");

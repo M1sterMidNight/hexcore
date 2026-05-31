@@ -29,11 +29,13 @@
           <td><span class="hx-badge <?= $m['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $m['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
           <td class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/marca/<?= $m['id'] ?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
+            <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/marca/<?= $m['id'] ?>/eliminar"
-                  onsubmit="return confirm('Eliminar a marca \'<?= addslashes(htmlspecialchars($m['nome'])) ?>\'? Esta ação não pode ser desfeita.')">
+                  onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($m['nome'])) ?>', 'Todos os produtos desta marca ficarao sem marca associada.')">
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
+            <?php endif; ?>
           </td>
         </tr>
         <?php endforeach; ?>
