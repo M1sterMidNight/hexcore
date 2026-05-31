@@ -1391,13 +1391,19 @@ class PainelController {
     public function alertasJson(): void {
         $this->checkAccess();
         $db = $this->db();
-        $stock = $db->query(
-            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
-        )->fetchAll();
-        $tickets = $db->query(
-            "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10"
-        )->fetchAll();
-        $this->json(['stock' => $stock, 'tickets' => $tickets, 'total' => count($stock) + count($tickets)]);
+        $stock = $tickets = $restock = [];
+
+        if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $stock = $db->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $tickets = $db->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+        if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $restock = $db->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+
+        $this->json(['stock' => $stock, 'tickets' => $tickets, 'restock' => $restock, 'total' => count($stock) + count($tickets) + count($restock)]);
     }
 
     // newsletter

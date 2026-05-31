@@ -76,22 +76,59 @@ window.confirmarEliminar = function (nome, aviso) {
   const bellDropdown = document.getElementById('pnlBellDropdown');
   if (bellBtn && bellDropdown) {
 
+    // constrói uma secção accordion do sino
+    const bellSection = (icon, color, textOnColor, bg, title, count, itemsHtml) => `
+      <div class="bell-acc" style="border-bottom:1px solid var(--border);">
+        <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:${bg};user-select:none;">
+          <i class="bi ${icon}" style="color:${color};font-size:.88rem;flex-shrink:0;"></i>
+          <span style="font-size:.72rem;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:.07em;flex:1;">${title}</span>
+          <span style="font-size:.68rem;font-weight:700;color:${textOnColor};background:${color};border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;">${count}</span>
+          <i class="bi bi-chevron-down b-arrow" style="color:${color};font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+        </div>
+        <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">${itemsHtml}</div>
+      </div>`;
+
     // reconstrói o HTML do dropdown a partir do JSON (chamado ao abrir e no timer)
     const buildBellHtml = d => {
       const base = window.BASE_URL;
-      if (!d.total) return '<div style="padding:1.2rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);"></i> Sem alertas pendentes</div>';
+      if (!d.total) return `<div style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);font-size:1.3rem;display:block;margin-bottom:.4rem;"></i>Sem alertas pendentes</div>`;
       let h = '';
+
       if (d.stock && d.stock.length) {
-        h += '<div style="padding:.55rem 1rem;background:rgba(255,152,0,.08);border-bottom:1px solid var(--border);"><span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.06em;">Stock Baixo</span></div>';
-        d.stock.forEach(s => {
-          h += `<a href="${base}/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);" onmouseover="this.style.background='rgba(255,152,0,.07)'" onmouseout="this.style.background=''"><i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);flex-shrink:0;"></i><div style="flex:1;min-width:0;"><div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.titulo}</div><div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);">${s.stock}</strong> / mín. ${s.stock_minimo}</div></div></a>`;
-        });
+        const items = d.stock.map(s => `
+          <a href="${base}/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.08)'" onmouseout="this.style.background=''">
+            <i class="bi bi-box-seam" style="color:var(--warning);flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.titulo}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);">${s.stock}</strong> / mín. ${s.stock_minimo}</div>
+            </div>
+            <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+          </a>`).join('');
+        h += bellSection('bi-exclamation-triangle-fill', 'var(--warning)', '#fff', 'rgba(255,152,0,.08)', 'Stock Baixo', d.stock.length, items);
       }
       if (d.tickets && d.tickets.length) {
-        h += '<div style="padding:.55rem 1rem;background:rgba(0,229,255,.06);border-bottom:1px solid var(--border);"><span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Tickets Abertos</span></div>';
-        d.tickets.forEach(t => {
-          h += `<a href="${base}/painel/ticket/${t.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''"><i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i><div style="flex:1;min-width:0;"><div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.assunto}</div><div style="font-size:.75rem;color:var(--text-muted);">#${t.id} — ${t.nome}</div></div></a>`;
-        });
+        const items = d.tickets.map(t => `
+          <a href="${base}/painel/ticket/${t.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
+            <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.assunto}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">#${t.id} — ${t.nome}</div>
+            </div>
+            <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+          </a>`).join('');
+        h += bellSection('bi-headset', 'var(--accent)', '#0a0a0f', 'rgba(0,229,255,.06)', 'Tickets Abertos', d.tickets.length, items);
+      }
+      if (d.restock && d.restock.length) {
+        const items = d.restock.map(r => `
+          <a href="${base}/painel/restock/${r.id}/rever" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(167,139,250,.07)'" onmouseout="this.style.background=''">
+            <i class="bi bi-arrow-repeat" style="color:#a78bfa;flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.titulo}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">Pedido: ${r.qt_pedida} unid. — aguarda aprovação</div>
+            </div>
+            <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+          </a>`).join('');
+        h += bellSection('bi-arrow-repeat', '#a78bfa', '#fff', 'rgba(167,139,250,.08)', 'Restock Pendente', d.restock.length, items);
       }
       return h;
     };
@@ -125,7 +162,17 @@ window.confirmarEliminar = function (nome, aviso) {
     });
 
     document.addEventListener('click', () => { bellDropdown.style.display = 'none'; });
-    bellDropdown.addEventListener('click', e => e.stopPropagation());
+    bellDropdown.addEventListener('click', e => {
+      e.stopPropagation();
+      const hd = e.target.closest('[data-bell-toggle]');
+      if (!hd) return;
+      const body  = hd.nextElementSibling;
+      const arrow = hd.querySelector('.b-arrow');
+      const isOpen = body.style.maxHeight !== '0px';
+      body.style.maxHeight = isOpen ? '0px' : body.scrollHeight + 'px';
+      body.style.opacity   = isOpen ? '0' : '1';
+      if (arrow) arrow.style.transform = isOpen ? 'rotate(-90deg)' : 'rotate(0deg)';
+    });
 
     // timer de 60s actualiza só o badge (não o dropdown que está escondido)
     setInterval(() => refreshBell(false), 60000);

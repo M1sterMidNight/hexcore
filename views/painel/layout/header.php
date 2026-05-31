@@ -225,25 +225,17 @@
       <div class="pnl-topbar-right">
         <?php
         $db2 = getDB();
-        $stockBaixo  = [];
-        $ticketsList = [];
-        // stock baixo — armazém ou admin/gerente_geral (visão total)
+        $bellStock = $bellTickets = $bellRestock = [];
         if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            try {
-                $stockBaixo = $db2->query(
-                    "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10"
-                )->fetchAll();
-            } catch (Throwable $e) { $stockBaixo = []; }
+            try { $bellStock = $db2->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        // tickets abertos — técnico ou admin/gerente_geral (visão total)
         if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            try {
-                $ticketsList = $db2->query(
-                    "SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10"
-                )->fetchAll();
-            } catch (Throwable $e) { $ticketsList = []; }
+            try { $bellTickets = $db2->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        $totalAlertas = count($stockBaixo) + count($ticketsList);
+        if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $bellRestock = $db2->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+        $totalAlertas = count($bellStock) + count($bellTickets) + count($bellRestock);
         ?>
         <div class="pnl-bell-wrap" style="position:relative;">
           <button id="pnlBellBtn" class="btn-hex btn-hex-ghost pnl-topbar-badge" style="padding:.3rem .55rem;border:none;background:none;cursor:pointer;" title="Notificações">
@@ -252,38 +244,80 @@
             <span style="position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;"><?= $totalAlertas ?></span>
             <?php endif; ?>
           </button>
-          <div id="pnlBellDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:320px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;overflow:hidden;">
+          <div id="pnlBellDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:320px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;max-height:420px;overflow-y:auto;">
             <?php if (!$totalAlertas): ?>
-              <div style="padding:1.2rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);"></i> Sem alertas pendentes</div>
+              <div style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:.88rem;"><i class="bi bi-check-circle" style="color:var(--success);font-size:1.3rem;display:block;margin-bottom:.4rem;"></i>Sem alertas pendentes</div>
             <?php else: ?>
-              <?php if ($stockBaixo): ?>
-              <div style="padding:.55rem 1rem;background:rgba(255,152,0,.08);border-bottom:1px solid var(--border);">
-                <span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.06em;">Stock Baixo</span>
-              </div>
-              <?php foreach ($stockBaixo as $s): ?>
-              <a href="<?= BASE_URL ?>/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.07)'" onmouseout="this.style.background=''">
-                <i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);flex-shrink:0;"></i>
-                <div style="flex:1;min-width:0;">
-                  <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($s['titulo']) ?></div>
-                  <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);"><?= $s['stock'] ?></strong> / mín. <?= $s['stock_minimo'] ?></div>
+
+              <?php if ($bellStock): ?>
+              <div class="bell-acc" style="border-bottom:1px solid var(--border);">
+                <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(255,152,0,.08);user-select:none;">
+                  <i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);font-size:.88rem;flex-shrink:0;"></i>
+                  <span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.07em;flex:1;">Stock Baixo</span>
+                  <span style="font-size:.68rem;font-weight:700;color:#fff;background:var(--warning);border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellStock) ?></span>
+                  <i class="bi bi-chevron-down b-arrow" style="color:var(--warning);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
                 </div>
-              </a>
-              <?php endforeach; ?>
-              <?php endif; ?>
-              <?php if ($ticketsList): ?>
-              <div style="padding:.55rem 1rem;background:rgba(0,229,255,.06);border-bottom:1px solid var(--border);">
-                <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Tickets Abertos</span>
-              </div>
-              <?php foreach ($ticketsList as $t): ?>
-              <a href="<?= BASE_URL ?>/painel/ticket/<?= $t['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
-                <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
-                <div style="flex:1;min-width:0;">
-                  <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($t['assunto']) ?></div>
-                  <div style="font-size:.75rem;color:var(--text-muted);">#<?= $t['id'] ?> — <?= htmlspecialchars($t['nome']) ?></div>
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                  <?php foreach ($bellStock as $s): ?>
+                  <a href="<?= BASE_URL ?>/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.08)'" onmouseout="this.style.background=''">
+                    <i class="bi bi-box-seam" style="color:var(--warning);flex-shrink:0;"></i>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($s['titulo']) ?></div>
+                      <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);"><?= $s['stock'] ?></strong> / mín. <?= $s['stock_minimo'] ?></div>
+                    </div>
+                    <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+                  </a>
+                  <?php endforeach; ?>
                 </div>
-              </a>
-              <?php endforeach; ?>
+              </div>
               <?php endif; ?>
+
+              <?php if ($bellTickets): ?>
+              <div class="bell-acc" style="border-bottom:1px solid var(--border);">
+                <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(0,229,255,.06);user-select:none;">
+                  <i class="bi bi-headset" style="color:var(--accent);font-size:.88rem;flex-shrink:0;"></i>
+                  <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;flex:1;">Tickets Abertos</span>
+                  <span style="font-size:.68rem;font-weight:700;color:#0a0a0f;background:var(--accent);border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellTickets) ?></span>
+                  <i class="bi bi-chevron-down b-arrow" style="color:var(--accent);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+                </div>
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                  <?php foreach ($bellTickets as $t): ?>
+                  <a href="<?= BASE_URL ?>/painel/ticket/<?= $t['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
+                    <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($t['assunto']) ?></div>
+                      <div style="font-size:.75rem;color:var(--text-muted);">#<?= $t['id'] ?> — <?= htmlspecialchars($t['nome']) ?></div>
+                    </div>
+                    <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+                  </a>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <?php endif; ?>
+
+              <?php if ($bellRestock): ?>
+              <div class="bell-acc">
+                <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(167,139,250,.08);user-select:none;">
+                  <i class="bi bi-arrow-repeat" style="color:#a78bfa;font-size:.88rem;flex-shrink:0;"></i>
+                  <span style="font-size:.72rem;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.07em;flex:1;">Restock Pendente</span>
+                  <span style="font-size:.68rem;font-weight:700;color:#fff;background:#a78bfa;border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellRestock) ?></span>
+                  <i class="bi bi-chevron-down b-arrow" style="color:#a78bfa;font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+                </div>
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                  <?php foreach ($bellRestock as $r): ?>
+                  <a href="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/rever" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(167,139,250,.07)'" onmouseout="this.style.background=''">
+                    <i class="bi bi-arrow-repeat" style="color:#a78bfa;flex-shrink:0;"></i>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($r['titulo']) ?></div>
+                      <div style="font-size:.75rem;color:var(--text-muted);">Pedido: <?= $r['qt_pedida'] ?> unid. — aguarda aprovação</div>
+                    </div>
+                    <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+                  </a>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <?php endif; ?>
+
             <?php endif; ?>
           </div>
         </div>
