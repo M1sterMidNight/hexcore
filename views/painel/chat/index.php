@@ -271,13 +271,22 @@ window.sendMsg = async function(){
         appendMsg(d.msg, false);
         scrollBottom();
       } else {
-        // cross-dept: mostra confirmação e volta a selecionar o canal actual
+        // cross-dept: mostra a mensagem enviada no canal atual com label de destino
         const dname = DEPT_NOMES[destino.replace('dept_','')] || destino;
-        const notif = document.createElement('div');
-        notif.style.cssText='text-align:center;font-size:.75rem;color:var(--accent);padding:.3rem;animation:fadeOut 3s forwards;';
-        notif.textContent = '✓ Mensagem enviada para ' + dname;
-        document.getElementById('chatMsgs').appendChild(notif);
-        setTimeout(()=>notif.remove(),3500);
+        lastId = d.msg.id;
+        // injeta label de destino temporariamente no objeto da mensagem para o buildMsg mostrar
+        const msgComLabel = Object.assign({}, d.msg, {_crossDestino: dname});
+        const el = document.getElementById('chatMsgs');
+        document.getElementById('chatEmpty').style.display = 'none';
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = buildMsg(d.msg);
+        // adiciona label "enviado para X" por baixo da bolha
+        const label = document.createElement('div');
+        label.style.cssText = 'font-size:.68rem;color:var(--accent);text-align:right;margin-top:.1rem;padding-right:.2rem;';
+        label.innerHTML = '<i class="bi bi-arrow-up-right"></i> enviado para ' + escHtml(dname);
+        const body = wrapper.querySelector('.chat-msg-body');
+        if (body) body.appendChild(label);
+        el.appendChild(wrapper.firstChild);
         scrollBottom();
         // volta a selecionar o canal actual como destino
         const btnAtual = document.querySelector('.chat-destino-btn[data-canal="'+CANAL+'"]');
