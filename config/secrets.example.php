@@ -30,3 +30,8 @@ define('SECRET_MAIL_SMTP_PASS', 'app-password-do-gmail');
 
 define('SECRET_PAYPAL_EMAIL',   'teu-email-paypal@exemplo.com');
 define('SECRET_PAYPAL_URL',     'https://www.paypal.com/cgi-bin/webscr');
+
+define('SECRET_RECAPTCHA_SITE',   'chave-publica-do-recaptcha');
+define('SECRET_RECAPTCHA_SECRET', 'chave-secreta-do-recaptcha');
+
+define('SECRET_ENCRYPT_KEY', base64_encode(random_bytes(32))); // gerar com: php -r "echo base64_encode(random_bytes(32));"
