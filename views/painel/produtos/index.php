@@ -62,7 +62,11 @@ $pageTitle = 'Produtos'; ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar"
                     onsubmit="return confirmarEliminarProduto('<?= addslashes(htmlspecialchars($pr['titulo'])) ?>')">
                 <?= csrfInput() ?>
-                <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
+                <button type="submit" class="btn-hex btn-hex-ghost"
+                        style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);"
+                        title="Eliminar — so para produtos sem vendas. Se deixaste de vender este produto usa Desativar.">
+                  <i class="bi bi-trash"></i>
+                </button>
               </form>
               <?php endif; ?>
             </div>
