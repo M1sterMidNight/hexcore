@@ -66,6 +66,7 @@ $pageTitle = 'Novo pedido de restock';
             <input type="number" id="preco_unitario" name="preco_unitario" class="hx-input" step="0.01" min="0" autocomplete="off"
                    value="<?= htmlspecialchars($_POST['preco_unitario'] ?? '') ?>"
                    placeholder="ex: 12.50">
+            <small style="color:var(--text-muted);font-size:.75rem;">Preco cobrado pelo fornecedor por unidade</small>
           </div>
         </div>
 
@@ -84,6 +85,7 @@ $pageTitle = 'Novo pedido de restock';
             <input type="date" id="data_entrega_estimada" name="data_entrega_estimada" class="hx-input"
                    value="<?= htmlspecialchars($_POST['data_entrega_estimada'] ?? '') ?>"
                    min="<?= date('Y-m-d') ?>">
+            <small style="color:var(--text-muted);font-size:.75rem;">Data indicada pelo fornecedor para a entrega</small>
           </div>
         </div>
       </div>
