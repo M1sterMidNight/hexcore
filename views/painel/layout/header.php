@@ -143,6 +143,9 @@
       </a>
       <?php endif; ?>
       <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <a href="<?= BASE_URL ?>/painel/slides" class="pnl-nav-item <?= str_contains($cur,'/painel/slide') ? 'active' : '' ?>">
+        <i class="bi bi-images"></i> Slides
+      </a>
       <a href="<?= BASE_URL ?>/painel/newsletter" class="pnl-nav-item <?= str_contains($cur,'/painel/newsletter') ? 'active' : '' ?>">
         <i class="bi bi-envelope-at"></i> Newsletter
       </a>
@@ -162,11 +165,6 @@
       <!-- Administração -->
       <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Administração</p>
-      <?php if (hasRole(ROLE_ADMIN)): ?>
-      <a href="<?= BASE_URL ?>/painel/slides" class="pnl-nav-item <?= str_contains($cur,'/painel/slide') ? 'active' : '' ?>">
-        <i class="bi bi-images"></i> Slides
-      </a>
-      <?php endif; ?>
       <a href="<?= BASE_URL ?>/painel/configuracoes" class="pnl-nav-item <?= str_contains($cur,'/painel/configurac') ? 'active' : '' ?>">
         <i class="bi bi-gear"></i> Configurações
       </a>

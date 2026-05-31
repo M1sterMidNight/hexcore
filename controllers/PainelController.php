@@ -2090,20 +2090,20 @@ class PainelController {
     // slides da homepage
 
     public function slides(): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         $slides = $this->db()->query("SELECT * FROM slides ORDER BY ordem ASC, id ASC")->fetchAll();
         $this->render('slides/index', compact('slides'));
     }
 
     public function criarSlideForm(): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         $slide  = null;
         $errors = [];
         $this->render('slides/form', compact('slide', 'errors'));
     }
 
     public function editarSlideForm(int $id): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         $st = $this->db()->prepare("SELECT * FROM slides WHERE id=? LIMIT 1");
         $st->execute([$id]);
         $slide  = $st->fetch() ?: null;
@@ -2113,7 +2113,7 @@ class PainelController {
     }
 
     public function guardarSlide(?int $id = null): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
@@ -2174,7 +2174,7 @@ class PainelController {
     }
 
     public function toggleSlide(int $id): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE slides SET ativo = 1 - ativo WHERE id=?")->execute([$id]);
         auditLog('slide_toggle', 'slides', $id);
@@ -2182,7 +2182,7 @@ class PainelController {
     }
 
     public function eliminarSlide(int $id): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkMarketing();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         $st = $db->prepare("SELECT imagem FROM slides WHERE id=? LIMIT 1");
