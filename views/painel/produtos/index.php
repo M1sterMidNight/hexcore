@@ -58,7 +58,7 @@ $pageTitle = 'Produtos'; ?>
                 </button>
               </form>
               <?php endif; ?>
-              <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+              <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar"
                     onsubmit="return confirmarEliminarProduto('<?= addslashes(htmlspecialchars($pr['titulo'])) ?>')">
                 <?= csrfInput() ?>

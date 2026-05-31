@@ -578,7 +578,7 @@ class PainelController {
     }
 
     public function eliminarProduto(int $id): void {
-        $this->checkAccess(ROLE_GERENTE_GERAL);
+        $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         $pr = $db->prepare("SELECT imagem_principal,imagem2,imagem3,imagem4,imagem5 FROM produtos WHERE id=?");
