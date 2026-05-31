@@ -85,13 +85,28 @@ $isEdit    = !empty($produto['id']);
             <input type="hidden" id="especificacoes_mini" name="especificacoes_mini" value="<?= htmlspecialchars($produto['especificacoes_mini'] ?? '') ?>">
           </div>
           <div class="col-12">
-            <label class="hx-label" for="keywords">Keywords <small class="text-muted" style="font-weight:400;">SEO e pesquisa interna, separadas por vírgula</small></label>
-            <input type="text" id="keywords" name="keywords" class="hx-input" maxlength="500" data-counter autocomplete="off"
-                   value="<?= htmlspecialchars($produto['keywords'] ?? '') ?>" placeholder="Ex: teclado gaming, mecânico, rgb">
+            <label class="hx-label">Keywords <small class="text-muted" style="font-weight:400;">SEO e pesquisa interna</small></label>
+            <div id="keywords-wrap" style="border:1px solid var(--border);border-radius:var(--radius);padding:.4rem .6rem;background:var(--surface2);min-height:42px;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;">
+              <input type="text" id="keywords-input" placeholder="Escreve e prime Enter…"
+                     style="border:none;background:transparent;color:var(--text);outline:none;font-size:.88rem;min-width:180px;flex:1;padding:.15rem 0;">
+            </div>
+            <input type="hidden" id="keywords" name="keywords" value="<?= htmlspecialchars($produto['keywords'] ?? '') ?>">
           </div>
           <div class="col-12">
-            <label class="hx-label" for="conformidades">Conformidades <small class="text-muted" style="font-weight:400;">(CE, RoHS, WEEE…)</small></label>
-            <textarea id="conformidades" name="conformidades" class="hx-input" rows="2" maxlength="2000" data-counter style="resize:vertical;" placeholder="Ex: CE, RoHS 2011/65/UE, WEEE 2012/19/UE"><?= htmlspecialchars($produto['conformidades'] ?? '') ?></textarea>
+            <label class="hx-label">Conformidades</label>
+            <div style="display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.5rem;">
+              <?php foreach (['CE','RoHS','WEEE','ErP','FCC','UL','Energy Star','REACH','IP54','IP67'] as $_conf): ?>
+              <button type="button" class="conf-preset" data-val="<?= $_conf ?>"
+                      style="font-size:.75rem;padding:.15rem .55rem;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text-muted);cursor:pointer;transition:all .15s;">
+                + <?= $_conf ?>
+              </button>
+              <?php endforeach; ?>
+            </div>
+            <div id="conf-wrap" style="border:1px solid var(--border);border-radius:var(--radius);padding:.4rem .6rem;background:var(--surface2);min-height:42px;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;">
+              <input type="text" id="conf-input" placeholder="Escreve ou clica acima e prime Enter…"
+                     style="border:none;background:transparent;color:var(--text);outline:none;font-size:.88rem;min-width:200px;flex:1;padding:.15rem 0;">
+            </div>
+            <input type="hidden" id="conformidades" name="conformidades" value="<?= htmlspecialchars($produto['conformidades'] ?? '') ?>">
           </div>
         </div>
       </div>
@@ -155,7 +170,7 @@ $isEdit    = !empty($produto['id']);
                        value="<?= htmlspecialchars($sp['grupo']) ?>">
               </td>
               <td style="padding:.3rem .4rem;">
-                <input type="text" name="spec_chave[]" class="hx-input" maxlength="100"
+                <input type="text" name="spec_chave[]" class="hx-input spec-chave" list="spec-chaves-dynamic" maxlength="100"
                        style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência"
                        value="<?= htmlspecialchars($sp['chave']) ?>" required>
               </td>
@@ -173,12 +188,12 @@ $isEdit    = !empty($produto['id']);
             <?php endforeach; ?>
           </tbody>
         </table>
-        <!-- datalist com grupos existentes para sugestões ao escrever -->
         <datalist id="spec-grupos-list">
           <?php foreach (array_unique(array_column($especificacoes ?? [], 'grupo')) as $g): ?>
           <?php if ($g): ?><option value="<?= htmlspecialchars($g) ?>"><?php endif; ?>
           <?php endforeach; ?>
         </datalist>
+        <datalist id="spec-chaves-dynamic"></datalist>
         <p id="specs-empty" class="text-muted" style="font-size:.83rem;margin:.5rem 0 0;<?= !empty($especificacoes) ? 'display:none;' : '' ?>">
           Sem especificações — adiciona características técnicas do produto.
         </p>
@@ -319,6 +334,39 @@ $isEdit    = !empty($produto['id']);
 </style>
 
 <script>
+// ── Mapa de grupos → características predefinidas ─────────────────────────
+const SPEC_MAP = {
+  'Cor':           ['Cor Principal','Cor Especial','Acabamento'],
+  'Dimensões':     ['Comprimento','Largura','Altura','Peso','Profundidade'],
+  'Sensor':        ['Tipo de Sensor','Modelo do Sensor','DPI Mínimo','DPI Máximo','IPS Máximo','Aceleração','Distância de Elevação'],
+  'Teclas':        ['Número de Botões','Tipo de Switch','Vida Útil do Switch','Distância de Actuação','Força de Actuação'],
+  'Conectividade': ['Tipo de Ligação','Com Fios / Wireless','Comprimento do Cabo','Wi-Fi','Bluetooth','USB','Padrão'],
+  'Ecrã':          ['Tamanho','Resolução','Tipo de Painel','Taxa de Atualização','Tempo de Resposta','Brilho','Contraste','Cobertura sRGB','HDR'],
+  'Processador':   ['Modelo','Frequência Base','Frequência Boost','Núcleos','Threads','Cache L3','TDP','Socket'],
+  'Memória':       ['Capacidade','Tipo','Frequência','Latência (CL)','Canais'],
+  'Armazenamento': ['Capacidade','Tipo','Interface','Velocidade de Leitura','Velocidade de Escrita','NAND'],
+  'Placa Gráfica': ['Modelo','VRAM','Tipo de VRAM','Frequência Base','Frequência Boost','Interface PCIe','TDP','Saídas de Vídeo'],
+  'Áudio':         ['Canais','Impedância','Resposta de Frequência','Microfone','Drivers','THD'],
+  'Rede':          ['Interface Ethernet','Velocidade','Wi-Fi','Bluetooth','Norma Wi-Fi'],
+  'Materiais':     ['Material do Chassis','Material da Superfície','Material dos Botões','Revestimento'],
+  'Iluminação':    ['RGB','Número de Zonas','Tipo de LED','Software de Controlo'],
+  'Energia':       ['Consumo Máximo','Tensão de Entrada','Certificação 80 Plus','Eficiência','Modular'],
+  'Bateria':       ['Capacidade (mAh)','Tipo','Autonomia','Carga Rápida','Potência de Carga'],
+  'Câmara':        ['Resolução Principal','Resolução Frontal','Abertura','Estabilização','Vídeo Máximo'],
+  'Garantia':      ['Duração','Tipo','Cobertura'],
+  'Geral':         ['Peso','Dimensões','Cor','Material','Origem'],
+};
+
+// Popula spec-grupos-list com grupos predefinidos
+(function () {
+  const dl = document.getElementById('spec-grupos-list');
+  Object.keys(SPEC_MAP).forEach(g => {
+    if (!dl.querySelector(`option[value="${g}"]`)) {
+      const o = document.createElement('option'); o.value = g; dl.appendChild(o);
+    }
+  });
+})();
+
 // ── Mini-specs tag input ──────────────────────────────────────────────────
 (function () {
   const wrap    = document.getElementById('minispecs-wrap');
@@ -411,9 +459,9 @@ $isEdit    = !empty($produto['id']);
     tr.className = 'spec-row';
     tr.style.borderBottom = '1px solid var(--border)';
     tr.innerHTML = `
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input spec-grupo" list="spec-grupos-list" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: CPU" value="${grupo||''}"></td>
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Frequência" required></td>
-      <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 3.6 GHz" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_grupo[]" class="hx-input spec-grupo" list="spec-grupos-list" maxlength="50" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: Sensor" value="${grupo||''}"></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_chave[]" class="hx-input spec-chave" list="spec-chaves-dynamic" maxlength="100" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: DPI Máximo" required></td>
+      <td style="padding:.3rem .4rem;"><input type="text" name="spec_valor[]" class="hx-input" maxlength="200" style="font-size:.83rem;padding:.25rem .5rem;" placeholder="ex: 25600" required></td>
       <td style="padding:.3rem .4rem;"><button type="button" class="btn-hex btn-hex-ghost btn-rm-spec" style="padding:.2rem .5rem;color:var(--danger);border:none;"><i class="bi bi-trash3"></i></button></td>`;
     return tr;
   }
@@ -464,5 +512,109 @@ $isEdit    = !empty($produto['id']);
   body.addEventListener('click', e => {
     if (e.target.closest('.btn-rm-variante')) { e.target.closest('tr').remove(); syncEmpty(); }
   });
+})();
+
+// ── Spec grupos → sugestões de características ────────────────────────────
+(function () {
+  const dl   = document.getElementById('spec-chaves-dynamic');
+  const body = document.getElementById('specs-body');
+
+  function updateChaves(grupo) {
+    const chars = SPEC_MAP[grupo.trim()] || [];
+    dl.innerHTML = chars.map(c => `<option value="${c}">`).join('');
+  }
+
+  body.addEventListener('input', e => {
+    if (e.target.classList.contains('spec-grupo')) updateChaves(e.target.value);
+  });
+  body.addEventListener('focus', e => {
+    if (e.target.classList.contains('spec-chave')) {
+      const g = e.target.closest('tr')?.querySelector('.spec-grupo')?.value || '';
+      updateChaves(g);
+    }
+  }, true);
+})();
+
+// ── Keywords tag input ────────────────────────────────────────────────────
+(function () {
+  const wrap    = document.getElementById('keywords-wrap');
+  const inputEl = document.getElementById('keywords-input');
+  const hidden  = document.getElementById('keywords');
+
+  function updateHidden() {
+    hidden.value = Array.from(wrap.querySelectorAll('.minispecs-tag')).map(t => t.dataset.val).join(', ');
+  }
+
+  function addTag(text) {
+    text = text.trim();
+    if (!text) return;
+    if (Array.from(wrap.querySelectorAll('.minispecs-tag')).some(t => t.dataset.val === text)) return;
+    const tag = document.createElement('span');
+    tag.className = 'minispecs-tag'; tag.dataset.val = text;
+    tag.innerHTML = `${text} <button type="button" title="Remover">×</button>`;
+    tag.querySelector('button').addEventListener('click', () => { tag.remove(); updateHidden(); });
+    wrap.insertBefore(tag, inputEl);
+    updateHidden();
+  }
+
+  (hidden.value || '').split(',').forEach(s => { if (s.trim()) addTag(s.trim()); });
+
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(inputEl.value.replace(/,/g, ''));
+      inputEl.value = '';
+    }
+  });
+  wrap.addEventListener('click', () => inputEl.focus());
+})();
+
+// ── Conformidades tag input ───────────────────────────────────────────────
+(function () {
+  const wrap    = document.getElementById('conf-wrap');
+  const inputEl = document.getElementById('conf-input');
+  const hidden  = document.getElementById('conformidades');
+
+  function updateHidden() {
+    hidden.value = Array.from(wrap.querySelectorAll('.minispecs-tag')).map(t => t.dataset.val).join(', ');
+  }
+
+  function addTag(text) {
+    text = text.trim();
+    if (!text) return;
+    if (Array.from(wrap.querySelectorAll('.minispecs-tag')).some(t => t.dataset.val === text)) return;
+    const tag = document.createElement('span');
+    tag.className = 'minispecs-tag'; tag.dataset.val = text;
+    tag.innerHTML = `${text} <button type="button" title="Remover">×</button>`;
+    tag.querySelector('button').addEventListener('click', () => { tag.remove(); updateHidden(); });
+    wrap.insertBefore(tag, inputEl);
+    updateHidden();
+  }
+
+  (hidden.value || '').split(',').forEach(s => { if (s.trim()) addTag(s.trim()); });
+
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(inputEl.value.replace(/,/g, ''));
+      inputEl.value = '';
+    }
+  });
+  wrap.addEventListener('click', () => inputEl.focus());
+
+  document.querySelectorAll('.conf-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      addTag(btn.dataset.val);
+      btn.style.opacity = Array.from(wrap.querySelectorAll('.minispecs-tag')).some(t => t.dataset.val === btn.dataset.val) ? '.4' : '1';
+    });
+  });
+
+  // sincroniza opacidade dos botões preset com tags existentes
+  function syncPresets() {
+    const ativos = new Set(Array.from(wrap.querySelectorAll('.minispecs-tag')).map(t => t.dataset.val));
+    document.querySelectorAll('.conf-preset').forEach(b => { b.style.opacity = ativos.has(b.dataset.val) ? '.4' : '1'; });
+  }
+  wrap.addEventListener('click', syncPresets);
+  syncPresets();
 })();
 </script>
