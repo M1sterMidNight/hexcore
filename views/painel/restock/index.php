@@ -10,9 +10,13 @@
 $pageTitle = 'Restock';
 ?>
 <?php if (isset($_GET['saved'])): ?>
-<div class="hx-alert hx-alert-success mb-3">
-  <i class="bi bi-check-circle-fill"></i> Pedido submetido com sucesso.
-</div>
+<div class="hx-alert hx-alert-success mb-3">Pedido submetido. Aguarda aprovacao do gerente.</div>
+<?php endif; ?>
+<?php if (isset($_GET['aprovado'])): ?>
+<div class="hx-alert hx-alert-success mb-3">Pedido aprovado com sucesso.</div>
+<?php endif; ?>
+<?php if (isset($_GET['rejeitado'])): ?>
+<div class="hx-alert hx-alert-danger mb-3">Pedido rejeitado.</div>
 <?php endif; ?>
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <h1 class="pnl-page-title">Reabastecimento</h1>
@@ -38,7 +42,7 @@ if ($baixo > 0):
   <div class="pnl-card-head">
     <h2 class="pnl-card-title">Pedidos</h2>
     <div class="d-flex gap-2 flex-wrap">
-      <?php foreach ([''=>'Todos','pendente'=>'Pendentes','aprovado'=>'Aprovados','recebido'=>'Recebidos','cancelado'=>'Cancelados'] as $val => $label): ?>
+      <?php foreach ([''=>'Todos','pendente'=>'Pendentes','aprovado'=>'Aprovados','recebido'=>'Recebidos','rejeitado'=>'Rejeitados','cancelado'=>'Cancelados'] as $val => $label): ?>
         <a href="?status=<?= $val ?>"
            class="btn-hex <?= $status === $val ? 'btn-hex-primary' : 'btn-hex-ghost' ?>"
            style="padding:.25rem .6rem;font-size:.8rem;">
@@ -65,7 +69,8 @@ if ($baixo > 0):
           <th class="px-3 py-2">Total</th>
           <th class="px-3 py-2">Entrega est.</th>
           <th class="px-3 py-2">Estado</th>
-          <th class="px-3 py-2">Ações</th>
+          <th class="px-3 py-2">Notas</th>
+          <th class="px-3 py-2">Acoes</th>
         </tr>
       </thead>
       <tbody>
@@ -73,10 +78,11 @@ if ($baixo > 0):
         <?php
         // cor do badge conforme o estado do pedido
         $sc = match($r['status']) {
-            'aprovado' => 'hx-badge-success',
-            'recebido' => 'hx-badge-accent',
-            'cancelado'=> 'hx-badge-danger',
-            default    => 'hx-badge-warning',
+            'aprovado'  => 'hx-badge-success',
+            'recebido'  => 'hx-badge-accent',
+            'cancelado' => 'hx-badge-danger',
+            'rejeitado' => 'hx-badge-danger',
+            default     => 'hx-badge-warning',
         };
         ?>
         <tr>
@@ -100,33 +106,45 @@ if ($baixo > 0):
             <span class="hx-badge <?= $sc ?>"><?= ucfirst($r['status']) ?></span>
           </td>
           <td class="px-3 py-2">
-            <div class="d-flex gap-1">
+            <?php
+            // notas do gerente (aprovado ou rejeitado)
+            if (!empty($r['notas_gerente'])): ?>
+            <div style="font-size:.75rem;color:var(--text-muted);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+                 title="<?= htmlspecialchars($r['notas_gerente']) ?>">
+              <i class="bi bi-chat-left-text"></i> <?= htmlspecialchars($r['notas_gerente']) ?>
+            </div>
+            <?php endif;
+            // sugestao de preco do gerente
+            if (!empty($r['sugestao_preco_venda'])): ?>
+            <div style="font-size:.75rem;color:var(--accent);">
+              <i class="bi bi-tag"></i> Sugestao preco: <?= number_format((float)$r['sugestao_preco_venda'],2,',','.') ?>€
+            </div>
+            <?php endif; ?>
+          </td>
+          <td class="px-3 py-2">
+            <div class="d-flex gap-1 flex-wrap">
               <?php
-              $podeAprovar  = $r['status'] === 'pendente'  && (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && hasDept(DEPT_ARMAZEM)));
+              $podeRever    = $r['status'] === 'pendente'  && (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && hasDept(DEPT_ARMAZEM)));
               $podeReceber  = $r['status'] === 'aprovado'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
               $podeCancelar = $r['status'] === 'pendente'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
               ?>
-              <!-- gerente do armazém / gerente_geral / admin aprovam -->
-              <?php if ($podeAprovar): ?>
-              <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/aprovar">
-                <?= csrfInput() ?>
-                <button type="submit" class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;" title="Aprovar">
-                  <i class="bi bi-check-lg"></i>
-                </button>
-              </form>
+              <?php if ($podeRever): ?>
+              <a href="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/rever"
+                 class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;" title="Rever e aprovar">
+                <i class="bi bi-eye"></i>
+              </a>
               <?php endif; ?>
-              <!-- armazém / gerente_geral / admin marcam como recebido -->
               <?php if ($podeReceber): ?>
+              <?php $qtReal = $r['qt_aprovada'] ?? $r['qt_pedida']; ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/receber">
                 <?= csrfInput() ?>
                 <button type="submit" class="btn-hex btn-hex-outline" style="padding:.2rem .5rem;font-size:.8rem;"
                         title="Marcar como recebido"
-                        data-confirm="Confirmas que recebeste <?= $r['qt_pedida'] ?> unidades de '<?= htmlspecialchars($r['titulo']) ?>'? O stock será actualizado automaticamente.">
+                        data-confirm="Confirmas que recebeste <?= $qtReal ?> unidades de '<?= htmlspecialchars($r['titulo']) ?>'? O stock sera atualizado automaticamente.">
                   <i class="bi bi-box-arrow-in-down"></i>
                 </button>
               </form>
               <?php endif; ?>
-              <!-- armazém / gerente_geral / admin cancelam -->
               <?php if ($podeCancelar): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/cancelar">
                 <?= csrfInput() ?>

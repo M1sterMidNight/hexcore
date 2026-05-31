@@ -216,7 +216,9 @@ $routes = [
     'GET /painel/restock'                      => ['PainelController', 'restock'],
     'GET /painel/restock/criar'                => ['PainelController', 'criarRestockForm'],
     'POST /painel/restock/guardar'             => ['PainelController', 'guardarRestock'],
-    'POST /painel/restock/{id}/aprovar'        => ['PainelController', 'aprovarRestock'],
+    'GET /painel/restock/{id}/rever'           => ['PainelController', 'reverRestockForm'],
+    'POST /painel/restock/{id}/rever'          => ['PainelController', 'reverRestockForm'],
+    'POST /painel/restock/{id}/rejeitar'       => ['PainelController', 'rejeitarRestock'],
     'POST /painel/restock/{id}/receber'        => ['PainelController', 'receberRestock'],
     'POST /painel/restock/{id}/cancelar'       => ['PainelController', 'cancelarRestock'],
 

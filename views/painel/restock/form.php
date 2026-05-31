@@ -31,16 +31,22 @@ $pageTitle = 'Novo pedido de restock';
           <div class="hx-form-group">
             <label class="hx-label" for="produto_id">Produto *</label>
             <select id="produto_id" name="produto_id" class="hx-input" required style="height:40px;">
-              <option value="">Seleccionar produto...</option>
-              <?php foreach ($produtos as $prod): ?>
+              <option value="">Selecionar produto...</option>
+              <?php
+              $catAtual = null;
+              foreach ($produtos as $prod):
+                if ($prod['cat_titulo'] !== $catAtual):
+                  if ($catAtual !== null) echo '</optgroup>';
+                  $catAtual = $prod['cat_titulo'];
+                  echo '<optgroup label="' . htmlspecialchars($catAtual ?? 'Sem categoria') . '">';
+                endif;
+              ?>
               <option value="<?= $prod['id'] ?>"
-                <?= (($_POST['produto_id'] ?? '') == $prod['id']) ? 'selected' : '' ?>
-                style="<?= $prod['stock'] <= $prod['stock_minimo'] ? 'color:var(--danger)' : '' ?>">
-                <!-- produtos com stock baixo ficam marcados com ⚠ -->
+                <?= (($_POST['produto_id'] ?? '') == $prod['id']) ? 'selected' : '' ?>>
                 <?= htmlspecialchars($prod['titulo']) ?>
-                (stock: <?= $prod['stock'] ?>)<?= $prod['stock'] <= $prod['stock_minimo'] ? ' ⚠' : '' ?>
+                (stock: <?= $prod['stock'] ?>)<?= $prod['stock'] <= $prod['stock_minimo'] ? ' ! baixo' : '' ?>
               </option>
-              <?php endforeach; ?>
+              <?php endforeach; if ($catAtual !== null) echo '</optgroup>'; ?>
             </select>
           </div>
         </div>

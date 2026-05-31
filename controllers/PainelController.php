@@ -1354,7 +1354,7 @@ class PainelController {
     public function restock(): void {
         $this->checkAccess();
         $db     = $this->db();
-        $statusValidos = ['', 'pendente', 'aprovado', 'recebido', 'cancelado'];
+        $statusValidos = ['', 'pendente', 'aprovado', 'recebido', 'cancelado', 'rejeitado'];
         $status = in_array($_GET['status'] ?? '', $statusValidos) ? ($_GET['status'] ?? '') : '';
         $p      = max(1, (int)($_GET['p'] ?? 1));
         $limit  = 20;
@@ -1386,9 +1386,13 @@ class PainelController {
     public function criarRestockForm(): void {
         $this->checkAccess();
         $db      = $this->db();
-        $produtos = $db->query(
-            "SELECT id, titulo, stock, stock_minimo FROM produtos WHERE ativo=1 ORDER BY titulo"
-        )->fetchAll();
+        $produtos = $db->query("
+            SELECT p.id, p.titulo, p.stock, p.stock_minimo, c.titulo AS cat_titulo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.ativo=1
+            ORDER BY c.titulo, p.titulo
+        ")->fetchAll();
         $errors  = [];
         $this->render('restock/form', compact('produtos', 'errors'));
     }
@@ -1436,22 +1440,71 @@ class PainelController {
         redirect(BASE_URL . '/painel/restock?saved=1');
     }
 
-    // gerente do armazém (ou gerente_geral/admin) aprova um pedido pendente
-    public function aprovarRestock(int $id): void {
+    // página de revisão — gerente vê detalhes, pode modificar e aprovar/rejeitar
+    public function reverRestockForm(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
-        // gerente só pode aprovar se for do armazém; gerente_geral e admin passam sempre
+        if (!hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) && !hasDept(DEPT_ARMAZEM)) {
+            http_response_code(403); exit('Sem permissão.');
+        }
+        $db     = $this->db();
+        $pedido = $db->prepare("
+            SELECT r.*, p.titulo, p.stock, COALESCE(p.preco_promo, p.preco) AS preco_venda,
+                   u.nome AS criado_por_nome
+            FROM restock_pedidos r
+            JOIN produtos p ON p.id = r.produto_id
+            JOIN utilizadores u ON u.id = r.criado_por
+            WHERE r.id = ?
+        ");
+        $pedido->execute([$id]);
+        $pedido = $pedido->fetch();
+        if (!$pedido || $pedido['status'] !== 'pendente') {
+            redirect(BASE_URL . '/painel/restock');
+            return;
+        }
+
+        $errors = [];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            verifyCsrfToken($_POST['csrf_token'] ?? '');
+            $qtAprovada    = (int)($_POST['qt_aprovada'] ?? $pedido['qt_pedida']);
+            $precoAprovado = (float)str_replace(',', '.', $_POST['preco_aprovado'] ?? '');
+            $notas         = trim($_POST['notas_gerente'] ?? '');
+            $sugestaoPreco = (float)str_replace(',', '.', $_POST['sugestao_preco_venda'] ?? '');
+
+            if ($qtAprovada < 1) $errors[] = 'Quantidade aprovada tem de ser pelo menos 1.';
+
+            if (!$errors) {
+                $db->prepare("
+                    UPDATE restock_pedidos SET
+                        status='aprovado', aprovado_por=?, aprovado_em=NOW(),
+                        qt_aprovada=?, preco_aprovado=?, notas_gerente=?, sugestao_preco_venda=?
+                    WHERE id=? AND status='pendente'
+                ")->execute([
+                    currentUserId(), $qtAprovada,
+                    $precoAprovado ?: null, $notas ?: null,
+                    $sugestaoPreco ?: null, $id
+                ]);
+                auditLog('restock_aprovar', 'restock_pedidos', $id);
+                redirect(BASE_URL . '/painel/restock?aprovado=1');
+                return;
+            }
+        }
+        $this->render('restock/rever', compact('pedido', 'errors'));
+    }
+
+    // rejeitar pedido pendente
+    public function rejeitarRestock(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
         if (!hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) && !hasDept(DEPT_ARMAZEM)) {
             http_response_code(403); exit('Sem permissão.');
         }
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        $db = $this->db();
-
-        $db->prepare(
-            "UPDATE restock_pedidos SET status='aprovado', aprovado_por=?, aprovado_em=NOW() WHERE id=? AND status='pendente'"
-        )->execute([currentUserId(), $id]);
-
-        auditLog('restock_aprovar', 'restock_pedidos', $id);
-        redirect(BASE_URL . '/painel/restock');
+        $notas = trim($_POST['notas_gerente'] ?? '');
+        $this->db()->prepare("
+            UPDATE restock_pedidos SET status='rejeitado', aprovado_por=?, aprovado_em=NOW(), notas_gerente=?
+            WHERE id=? AND status='pendente'
+        ")->execute([currentUserId(), $notas ?: null, $id]);
+        auditLog('restock_rejeitar', 'restock_pedidos', $id);
+        redirect(BASE_URL . '/painel/restock?rejeitado=1');
     }
 
     // armazém marca como recebido — incrementa o stock do produto automaticamente
@@ -1478,9 +1531,10 @@ class PainelController {
         $db->prepare(
             "UPDATE restock_pedidos SET status='recebido', recebido_em=NOW() WHERE id=?"
         )->execute([$id]);
+        $qtReal = $pedido['qt_aprovada'] ?? $pedido['qt_pedida'];
         $db->prepare(
             "UPDATE produtos SET stock = stock + ? WHERE id=?"
-        )->execute([$pedido['qt_pedida'], $pedido['produto_id']]);
+        )->execute([$qtReal, $pedido['produto_id']]);
         $db->commit();
 
         // se o stock voltou ao normal, limpa os alertas pendentes para este produto
