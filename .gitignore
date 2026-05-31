@@ -15,3 +15,10 @@ error_log
 
 # Docs de planeamento interno (não são código do site)
 docs/
+
+# Script de deploy (contém IP do servidor)
+deploy.ps1
+
+# Imagens de redes sociais (não são código do site)
+hexcore-cover.png
+hexcore-profile-fb.png
