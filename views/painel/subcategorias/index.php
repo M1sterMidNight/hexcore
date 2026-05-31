@@ -58,6 +58,7 @@ $pageTitle = 'Subcategorias'; ?>
           <th>Categoria pai</th>
           <th>Slug</th>
           <th>Ordem</th>
+          <th>Produtos</th>
           <th>Estado</th>
           <th></th>
         </tr>
@@ -76,6 +77,11 @@ $pageTitle = 'Subcategorias'; ?>
           </td>
           <td class="text-muted" style="font-size:.82rem;font-family:monospace;"><?= htmlspecialchars($s['slug']) ?></td>
           <td class="text-muted" style="font-size:.85rem;"><?= $s['ordem'] ?></td>
+          <td>
+            <a href="<?= BASE_URL ?>/painel/produtos?subcat=<?= $s['id'] ?>" class="text-muted" style="font-size:.9rem;text-decoration:none;" title="Ver produtos desta subcategoria">
+              <?= $s['total_produtos'] ?> <i class="bi bi-box-arrow-up-right" style="font-size:.7rem;"></i>
+            </a>
+          </td>
           <td><span class="hx-badge <?= $s['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $s['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
           <td class="d-flex gap-1">
             <button type="button" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"

@@ -1023,9 +1023,12 @@ class PainelController {
         $this->checkAccess(ROLE_GERENTE);
         $db = $this->db();
         $subcategorias = $db->query(
-            "SELECT s.*, c.titulo AS categoria_nome
+            "SELECT s.*, c.titulo AS categoria_nome,
+                    COUNT(p.id) AS total_produtos
              FROM subcategorias s
              JOIN categorias c ON c.id = s.categoria_id
+             LEFT JOIN produtos p ON p.subcategoria_id = s.id
+             GROUP BY s.id
              ORDER BY c.titulo, s.ordem, s.titulo"
         )->fetchAll();
         $categorias = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
