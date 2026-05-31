@@ -294,7 +294,7 @@ CREATE TABLE `encomendas_itens` (
 -- tracking_envio = código de entrada; tracking_devolucao = código de saída
 CREATE TABLE `reparacoes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `cliente_id` int(11) NOT NULL,
+  `cliente_id` int(11) DEFAULT NULL,
   `tecnico_id` int(11) DEFAULT NULL,
   `tipo_dispositivo` varchar(100) NOT NULL,
   `marca` varchar(100) NOT NULL,
@@ -307,13 +307,15 @@ CREATE TABLE `reparacoes` (
   `morada_devolucao` varchar(255) DEFAULT NULL,
   `tracking_envio` varchar(100) DEFAULT NULL,
   `tracking_devolucao` varchar(100) DEFAULT NULL,
-  `status` enum('aguarda_equipamento','recebido','em_diagnostico','aguarda_aprovacao','em_reparacao','aguarda_pecas','concluido','entregue','cancelado') NOT NULL DEFAULT 'aguarda_equipamento',
+  `temp_token` varchar(64) DEFAULT NULL,
+  `status` enum('pendente_verificacao','aguarda_equipamento','recebido','em_diagnostico','aguarda_aprovacao','em_reparacao','aguarda_pecas','concluido','entregue','cancelado') NOT NULL DEFAULT 'aguarda_equipamento',
   `data_entrada` timestamp NOT NULL DEFAULT current_timestamp(),
   `data_estimada` date DEFAULT NULL,
   `data_conclusao` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `cliente_id` (`cliente_id`),
   KEY `tecnico_id` (`tecnico_id`),
+  KEY `idx_temp_token` (`temp_token`),
   CONSTRAINT `fk_rep_cliente` FOREIGN KEY (`cliente_id`) REFERENCES `utilizadores` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rep_tecnico` FOREIGN KEY (`tecnico_id`) REFERENCES `utilizadores` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -503,10 +505,13 @@ CREATE TABLE `stock_alertas` (
 CREATE TABLE `slides` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `nome` varchar(255) NOT NULL,
+  `subtitulo` varchar(255) DEFAULT NULL,
   `imagem` varchar(255) NOT NULL,
-  `link` varchar(255) NULL DEFAULT NULL,
+  `link` varchar(500) DEFAULT NULL,
+  `texto_botao` varchar(100) DEFAULT NULL,
   `ordem` int(11) NOT NULL DEFAULT 0,
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1205,20 +1210,7 @@ SELECT id,'Galaxy S24',4 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=
 INSERT INTO reparacao_modelos (marca_id, nome, ordem)
 SELECT id,'Galaxy A54',5 FROM reparacao_marcas WHERE nome='Samsung' AND tipo_id=(SELECT id FROM reparacao_tipos WHERE nome='Smartphone');
 
--- slides da homepage — geridos pelo painel de administração
-CREATE TABLE IF NOT EXISTS `slides` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `nome` varchar(255) NOT NULL,
-  `subtitulo` varchar(255) DEFAULT NULL,
-  `imagem` varchar(255) NOT NULL,
-  `link` varchar(500) DEFAULT NULL,
-  `texto_botao` varchar(100) DEFAULT NULL,
-  `ordem` int(11) NOT NULL DEFAULT 0,
-  `ativo` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+-- seed dos slides da homepage
 INSERT INTO `slides` (`nome`, `subtitulo`, `imagem`, `link`, `texto_botao`, `ordem`, `ativo`) VALUES
 ('Black Friday', 'Descontos até 50%', 'slides/slide-black-friday.jpg', '/loja', 'Aproveitar oferta', 1, 1),
 ('Gaming Setup', 'Os melhores setups ao melhor preço', 'slides/slide-gaming-setup.jpg', '/loja', 'Ver produtos', 2, 1),

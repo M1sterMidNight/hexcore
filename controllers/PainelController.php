@@ -66,7 +66,7 @@ class PainelController {
             $stats['vendas_hoje']        = $db->query("SELECT COALESCE(SUM(total),0) FROM encomendas WHERE DATE(created_at)=CURDATE() AND status='pago'")->fetchColumn();
             $stats['encomendas_hoje']    = $db->query("SELECT COUNT(*) FROM encomendas WHERE DATE(created_at)=CURDATE()")->fetchColumn();
             $stats['clientes_total']     = $db->query("SELECT COUNT(*) FROM utilizadores WHERE role='cliente'")->fetchColumn();
-            $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+            $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('pendente_verificacao','entregue','cancelado')")->fetchColumn();
             $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
             try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
             catch (Throwable) { $stats['stock_baixo'] = 0; }
@@ -114,13 +114,13 @@ class PainelController {
                     break;
 
                 case DEPT_TECNICO:
-                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('pendente_verificacao','entregue','cancelado')")->fetchColumn();
                     $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
-                    $stats['entregues_hoje']     = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status='entregue' AND DATE(updated_at)=CURDATE()")->fetchColumn();
+                    $stats['entregues_hoje']     = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status='entregue' AND DATE(data_conclusao)=CURDATE()")->fetchColumn();
                     $deptData['reparacoes'] = $db->query("
-                        SELECT r.id, r.marca, r.modelo, r.status, r.data_entrada, u.nome
-                        FROM reparacoes r JOIN utilizadores u ON u.id=r.cliente_id
-                        WHERE r.status NOT IN('entregue','cancelado') ORDER BY r.data_entrada DESC LIMIT 8
+                        SELECT r.id, r.marca, r.modelo, r.status, r.data_entrada, COALESCE(u.nome,'(guest)') AS nome
+                        FROM reparacoes r LEFT JOIN utilizadores u ON u.id=r.cliente_id
+                        WHERE r.status NOT IN('pendente_verificacao','entregue','cancelado') ORDER BY r.data_entrada DESC LIMIT 8
                     ")->fetchAll();
                     $deptData['tickets'] = $db->query("
                         SELECT t.id, t.assunto, t.status, t.created_at, u.nome
@@ -148,7 +148,7 @@ class PainelController {
 
                 default:
                     // trabalhador sem departamento atribuído — KPIs básicos
-                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('entregue','cancelado')")->fetchColumn();
+                    $stats['reparacoes_abertas'] = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status NOT IN('pendente_verificacao','entregue','cancelado')")->fetchColumn();
                     $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
                     try { $stats['stock_baixo'] = $db->query("SELECT COUNT(*) FROM produtos WHERE stock <= stock_minimo AND ativo=1")->fetchColumn(); }
                     catch (Throwable) { $stats['stock_baixo'] = 0; }
@@ -576,7 +576,7 @@ class PainelController {
         $p      = max(1, (int)($_GET['p'] ?? 1));
         $limit  = 20;
 
-        $where  = '1=1';
+        $where  = "r.status != 'pendente_verificacao'";
         $params = [];
         if ($status) { $where .= ' AND r.status=?'; $params[] = $status; }
 
