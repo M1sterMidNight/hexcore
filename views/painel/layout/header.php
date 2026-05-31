@@ -47,6 +47,13 @@
       <div>
         <p class="pnl-user-name"><?= htmlspecialchars($pnlUser['nome']) ?></p>
         <p class="pnl-user-role"><?= ucwords(str_replace('_', ' ', currentRole())) ?></p>
+        <?php
+        $deptNomesSidebar = [DEPT_MARKETING=>'Marketing', DEPT_VENDAS=>'Vendas', DEPT_ARMAZEM=>'Armazem', DEPT_TECNICO=>'Tecnico'];
+        $deptIdSidebar = (int)($pnlUser['departamento_id'] ?? 0);
+        if ($deptIdSidebar && isset($deptNomesSidebar[$deptIdSidebar])):
+        ?>
+        <p style="font-size:.7rem;color:var(--text-muted);margin:0;"><?= $deptNomesSidebar[$deptIdSidebar] ?></p>
+        <?php endif; ?>
       </div>
     </div>
 
