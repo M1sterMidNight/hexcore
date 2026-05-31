@@ -528,6 +528,48 @@ class PainelController {
     }
 
     // ativar/desativar produto com um clique (toggle)
+    public function previewProduto(int $id): void {
+        $this->checkAccess();
+        $db   = $this->db();
+        $stmt = $db->prepare(
+            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome
+             FROM produtos p
+             JOIN categorias c ON p.categoria_id = c.id
+             LEFT JOIN marcas m ON m.id = p.marca_id
+             WHERE p.id = ? LIMIT 1'
+        );
+        $stmt->execute([$id]);
+        $produto = $stmt->fetch();
+        if (!$produto) { http_response_code(404); include BASE_PATH . '/views/errors/404.php'; return; }
+
+        $varStmt = $db->prepare('SELECT * FROM produto_variantes WHERE produto_id = ? ORDER BY nome, valor');
+        $varStmt->execute([$id]);
+        $varGrupos = [];
+        foreach ($varStmt->fetchAll() as $v) { $varGrupos[$v['nome']][] = $v; }
+
+        $specStmt = $db->prepare('SELECT * FROM produto_especificacoes WHERE produto_id = ? ORDER BY grupo, ordem, id');
+        $specStmt->execute([$id]);
+        $especGrupos = [];
+        foreach ($specStmt->fetchAll() as $s) { $especGrupos[$s['grupo']][] = $s; }
+
+        $avaliacoes  = [];
+        $ratingAvg   = 0;
+        $ratingCount = 0;
+        $ratingDist  = array_fill(1, 5, 0);
+        $hasPurchased = false;
+        $isWishlisted = false;
+        $produtosRelacionados = [];
+        $isPreview = true;
+
+        require BASE_PATH . '/views/layouts/header.php';
+        echo '<div style="background:rgba(255,152,0,.15);border-bottom:2px solid var(--warning);padding:.6rem 1.5rem;font-size:.85rem;color:var(--warning);display:flex;align-items:center;gap:.6rem;">
+            <i class="bi bi-eye"></i> <strong>Preview</strong> — este produto esta inativo e nao e visivel na loja.
+            <a href="' . BASE_URL . '/painel/produto/' . $id . '/editar" style="margin-left:auto;color:var(--warning);">Voltar a editar</a>
+        </div>';
+        require BASE_PATH . '/views/produto/index.php';
+        require BASE_PATH . '/views/layouts/footer.php';
+    }
+
     public function toggleAtivoProduto(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');

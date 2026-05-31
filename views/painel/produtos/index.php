@@ -47,6 +47,7 @@ $pageTitle = 'Produtos'; ?>
           <td><span class="<?= $pr['stock']<=$pr['stock_minimo'] ? 'pnl-stock-val danger' : '' ?>"><?= $pr['stock'] ?></span></td>
           <td><span class="hx-badge <?=$pr['ativo']?'hx-badge-success':'hx-badge-muted'?>"><?=$pr['ativo']?'Ativo':'Inativo'?></span></td>
           <td class="d-flex gap-1">
+            <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/preview" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Preview" target="_blank"><i class="bi bi-eye"></i></a>
             <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
             <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/toggle">
