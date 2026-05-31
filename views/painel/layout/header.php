@@ -83,8 +83,8 @@
       </a>
       <?php endif; ?>
 
-      <!-- Loja — gestão de catalogo: só gerente_geral e admin -->
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Loja — visivel a todos no painel -->
+      <?php if (true): ?>
       <p class="pnl-nav-label">Loja</p>
       <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos
