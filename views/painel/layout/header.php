@@ -159,12 +159,14 @@
       <?php endif; ?>
       <?php endif; ?>
 
-      <!-- Administração — só admin -->
-      <?php if (hasRole(ROLE_ADMIN)): ?>
+      <!-- Administração -->
+      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Administração</p>
+      <?php if (hasRole(ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/slides" class="pnl-nav-item <?= str_contains($cur,'/painel/slide') ? 'active' : '' ?>">
         <i class="bi bi-images"></i> Slides
       </a>
+      <?php endif; ?>
       <a href="<?= BASE_URL ?>/painel/configuracoes" class="pnl-nav-item <?= str_contains($cur,'/painel/configurac') ? 'active' : '' ?>">
         <i class="bi bi-gear"></i> Configurações
       </a>

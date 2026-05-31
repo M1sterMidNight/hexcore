@@ -377,6 +377,7 @@ $slogans = [
 </form>
 
 <!-- Limpeza de registos abandonados -->
+<?php if (hasRole(ROLE_ADMIN)): ?>
 <div class="hx-card p-4 mt-4" style="border:1px solid var(--border);">
   <div class="d-flex align-items-start gap-3">
     <i class="bi bi-trash3" style="font-size:1.4rem;color:var(--danger);flex-shrink:0;margin-top:.1rem;"></i>
@@ -395,6 +396,7 @@ $slogans = [
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <script>
 // toggle das redes sociais — desativa/ativa o input URL conforme o switch

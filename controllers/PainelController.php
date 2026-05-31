@@ -1323,7 +1323,7 @@ class PainelController {
     // configurações do site guardadas na tabela 'configuracoes' (chave-valor)
     // só admins podem ver e mudar
     public function configuracoes(): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db      = $this->db();
         $configs = $db->query("SELECT chave, valor FROM configuracoes ORDER BY chave")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
         // desencriptar chaves sensíveis antes de passar à view (para pré-preencher os campos)
@@ -1334,7 +1334,7 @@ class PainelController {
     }
 
     public function guardarConfiguracoes(): void {
-        $this->checkAccess(ROLE_ADMIN);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         // whitelist explícita — só estas chaves podem ser escritas na tabela configuracoes
