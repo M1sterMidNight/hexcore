@@ -64,16 +64,16 @@
         <i class="bi bi-speedometer2"></i> Dashboard
       </a>
 
-      <!-- Vendas — só quem é do depto Vendas ou gerente/acima -->
-      <?php if (hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Vendas — dept vendas ou gerente_geral/admin -->
+      <?php if (hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Vendas</p>
       <a href="<?= BASE_URL ?>/painel/encomendas" class="pnl-nav-item <?= str_contains($cur,'/painel/encomenda') ? 'active' : '' ?>">
         <i class="bi bi-bag-check"></i> Encomendas
       </a>
       <?php endif; ?>
 
-      <!-- Armazém — movimento físico de stock -->
-      <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Armazém — só dept armazém ou gerente_geral/admin -->
+      <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Armazém</p>
       <a href="<?= BASE_URL ?>/painel/stock" class="pnl-nav-item <?= str_contains($cur,'/painel/stock') ? 'active' : '' ?>">
         <i class="bi bi-boxes"></i> Stock
@@ -83,8 +83,8 @@
       </a>
       <?php endif; ?>
 
-      <!-- Loja — catálogo de produtos (gerente e acima) -->
-      <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Loja — gestão de catalogo: só gerente_geral e admin -->
+      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <p class="pnl-nav-label">Loja</p>
       <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos

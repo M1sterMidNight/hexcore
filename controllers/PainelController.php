@@ -266,6 +266,9 @@ class PainelController {
     // AJAX — actualizar stock e/ou stock_minimo de um produto
     public function atualizarStock(): void {
         $this->checkAccess();
+        if (!hasDept(DEPT_ARMAZEM) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id      = (int)($_POST['produto_id'] ?? 0);
         $qt      = (int)($_POST['quantidade'] ?? 0);
@@ -319,9 +322,9 @@ class PainelController {
         $this->render('produtos/index', compact('produtos', 'total', 'totalPaginas', 'p', 'q', 'cat', 'categorias'));
     }
 
-    // formulário de criação de produto — só gerentes e acima
+    // formulário de criação de produto — só gerente_geral e admin
     public function criarProdutoForm(): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db = $this->db();
         $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
         $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
@@ -331,7 +334,7 @@ class PainelController {
 
     // formulário de edição — carrega dados existentes
     public function editarProdutoForm(int $id): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         $db = $this->db();
         $st = $db->prepare("SELECT * FROM produtos WHERE id=?"); $st->execute([$id]);
         $produto = $st->fetch();
@@ -354,7 +357,7 @@ class PainelController {
 
     // guarda produto — serve tanto para criar ($id=null) como para editar ($id=int)
     public function guardarProduto(?int $id = null): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db     = $this->db();
         $errors = [];
@@ -525,14 +528,14 @@ class PainelController {
 
     // ativar/desativar produto com um clique (toggle)
     public function toggleAtivoProduto(int $id): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_GERENTE_GERAL);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("UPDATE produtos SET ativo=NOT ativo WHERE id=?")->execute([$id]);
         redirect(BASE_URL . '/painel/produtos');
     }
 
     public function eliminarProduto(int $id): void {
-        $this->checkAccess(ROLE_GERENTE);
+        $this->checkAccess(ROLE_ADMIN);
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
         $pr = $db->prepare("SELECT imagem_principal,imagem2,imagem3,imagem4,imagem5 FROM produtos WHERE id=?");
