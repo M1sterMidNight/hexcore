@@ -11,7 +11,10 @@ require_once BASE_PATH . '/config/db.php';
 class CatalogoReparacoesController {
 
     private function checkAccess(): void {
-        requireRole(ROLE_GERENTE, ROLE_ADMIN);
+        requirePainel();
+        if (!hasDept(DEPT_TECNICO) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissao.');
+        }
     }
 
     private function render(string $view, array $data = []): void {

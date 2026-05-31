@@ -106,7 +106,7 @@
       <a href="<?= BASE_URL ?>/painel/reparacoes" class="pnl-nav-item <?= str_contains($cur,'/painel/reparac') && !str_contains($cur,'/catalogo') ? 'active' : '' ?>">
         <i class="bi bi-tools"></i> Reparações
       </a>
-      <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
       <a href="<?= BASE_URL ?>/painel/reparacoes/catalogo" class="pnl-nav-item <?= str_contains($cur,'/catalogo') ? 'active' : '' ?>">
         <i class="bi bi-grid-3x3-gap"></i> Catálogo
       </a>
