@@ -1436,9 +1436,13 @@ class PainelController {
         redirect(BASE_URL . '/painel/restock?saved=1');
     }
 
-    // gerente aprova um pedido pendente
+    // gerente do armazém (ou gerente_geral/admin) aprova um pedido pendente
     public function aprovarRestock(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
+        // gerente só pode aprovar se for do armazém; gerente_geral e admin passam sempre
+        if (!hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) && !hasDept(DEPT_ARMAZEM)) {
+            http_response_code(403); exit('Sem permissão.');
+        }
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
@@ -1453,6 +1457,9 @@ class PainelController {
     // armazém marca como recebido — incrementa o stock do produto automaticamente
     public function receberRestock(int $id): void {
         $this->checkAccess();
+        if (!hasDept(DEPT_ARMAZEM) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissão.');
+        }
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 
@@ -1488,9 +1495,12 @@ class PainelController {
         redirect(BASE_URL . '/painel/restock');
     }
 
-    // cancela um pedido pendente
+    // cancela um pedido pendente — só armazém e gerente_geral/admin
     public function cancelarRestock(int $id): void {
         $this->checkAccess();
+        if (!hasDept(DEPT_ARMAZEM) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            http_response_code(403); exit('Sem permissão.');
+        }
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
 

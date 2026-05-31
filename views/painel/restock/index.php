@@ -101,19 +101,22 @@ if ($baixo > 0):
           </td>
           <td class="px-3 py-2">
             <div class="d-flex gap-1">
-              <!-- gerente pode aprovar pedidos pendentes -->
-              <?php if ($r['status'] === 'pendente' && hasRole(ROLE_GERENTE)): ?>
+              <?php
+              $podeAprovar  = $r['status'] === 'pendente'  && (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && hasDept(DEPT_ARMAZEM)));
+              $podeReceber  = $r['status'] === 'aprovado'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
+              $podeCancelar = $r['status'] === 'pendente'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
+              ?>
+              <!-- gerente do armazém / gerente_geral / admin aprovam -->
+              <?php if ($podeAprovar): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/aprovar">
                 <?= csrfInput() ?>
-                <button type="submit" class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;"
-                        title="Aprovar">
+                <button type="submit" class="btn-hex btn-hex-primary" style="padding:.2rem .5rem;font-size:.8rem;" title="Aprovar">
                   <i class="bi bi-check-lg"></i>
                 </button>
               </form>
               <?php endif; ?>
-
-              <!-- armazém marca como recebido depois de chegar a mercadoria -->
-              <?php if ($r['status'] === 'aprovado'): ?>
+              <!-- armazém / gerente_geral / admin marcam como recebido -->
+              <?php if ($podeReceber): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/receber">
                 <?= csrfInput() ?>
                 <button type="submit" class="btn-hex btn-hex-outline" style="padding:.2rem .5rem;font-size:.8rem;"
@@ -123,14 +126,12 @@ if ($baixo > 0):
                 </button>
               </form>
               <?php endif; ?>
-
-              <!-- cancelar se ainda estiver pendente -->
-              <?php if ($r['status'] === 'pendente'): ?>
+              <!-- armazém / gerente_geral / admin cancelam -->
+              <?php if ($podeCancelar): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/cancelar">
                 <?= csrfInput() ?>
                 <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--danger);"
-                        title="Cancelar"
-                        data-confirm="Cancelar este pedido?">
+                        title="Cancelar" data-confirm="Cancelar este pedido?">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </form>
