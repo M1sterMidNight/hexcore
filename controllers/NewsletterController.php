@@ -63,7 +63,7 @@ class NewsletterController {
         $sub  = $stmt->fetch();
 
         if ($sub) {
-            $db->prepare('UPDATE newsletter SET ativo = 0, token_cancelamento = NULL WHERE id = ?')
+            $db->prepare('DELETE FROM newsletter WHERE id = ?')
                ->execute([$sub['id']]);
         }
 
