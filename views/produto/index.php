@@ -1,5 +1,12 @@
 <?php require BASE_PATH . '/views/layouts/header.php'; ?>
 
+<?php if (!empty($isPreview)): ?>
+<div style="background:rgba(255,152,0,.12);border-bottom:2px solid var(--warning);padding:.6rem 1.5rem;font-size:.85rem;color:var(--warning);display:flex;align-items:center;gap:.6rem;">
+  <i class="bi bi-eye"></i> <strong>Preview</strong> — este produto está inativo e não é visível na loja.
+  <a href="<?= $previewEditUrl ?>" style="margin-left:auto;color:var(--warning);font-weight:600;">Voltar a editar</a>
+</div>
+<?php endif; ?>
+
 <div class="px-3 px-md-4 px-xl-5 py-4" style="max-width:1700px;margin:0 auto;">
 
   <!-- breadcrumb -->

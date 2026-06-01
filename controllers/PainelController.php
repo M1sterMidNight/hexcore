@@ -560,14 +560,9 @@ class PainelController {
         $isWishlisted = false;
         $produtosRelacionados = [];
         $isPreview = true;
+        $previewEditUrl = BASE_URL . '/painel/produto/' . $id . '/editar';
 
-        require BASE_PATH . '/views/layouts/header.php';
-        echo '<div style="background:rgba(255,152,0,.15);border-bottom:2px solid var(--warning);padding:.6rem 1.5rem;font-size:.85rem;color:var(--warning);display:flex;align-items:center;gap:.6rem;">
-            <i class="bi bi-eye"></i> <strong>Preview</strong> — este produto esta inativo e nao e visivel na loja.
-            <a href="' . BASE_URL . '/painel/produto/' . $id . '/editar" style="margin-left:auto;color:var(--warning);">Voltar a editar</a>
-        </div>';
         require BASE_PATH . '/views/produto/index.php';
-        require BASE_PATH . '/views/layouts/footer.php';
     }
 
     public function toggleAtivoProduto(int $id): void {
