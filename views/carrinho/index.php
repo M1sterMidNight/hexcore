@@ -87,7 +87,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <span class="text-success">Calculado no checkout</span>
         </div>
 
-        <div id="desconto-linha" class="d-flex justify-content-between mb-2 align-items-center" style="font-size:.9rem;<?= ($desconto > 0 && $codigo) ? '' : 'display:none!important;' ?>">
+        <div id="desconto-linha" style="display:<?= ($desconto > 0 && $codigo) ? 'flex' : 'none' ?>;justify-content:space-between;align-items:center;margin-bottom:.5rem;font-size:.9rem;">
           <span class="text-muted">Desconto
             <span id="desconto-badge" style="display:inline-flex;align-items:center;gap:.3rem;background:rgba(0,229,255,.1);border:1px solid var(--accent-dim);border-radius:20px;padding:.1rem .5rem;font-size:.75rem;color:var(--accent);font-weight:600;">
               <span id="desconto-codigo"><?= htmlspecialchars($codigo) ?></span>
@@ -231,7 +231,7 @@ async function aplicarDesconto() {
 
     document.getElementById('desconto-codigo').textContent = code.toUpperCase();
     document.getElementById('desconto-valor').textContent  = '−' + fmt(desconto);
-    document.getElementById('desconto-linha').style.display = '';
+    document.getElementById('desconto-linha').style.display = 'flex';
     document.getElementById('desconto-form').style.display  = 'none';
     document.getElementById('total-val').textContent = fmt(Math.max(0, subtotal - desconto));
     showToast(r.message || 'Desconto aplicado!', 'success');
