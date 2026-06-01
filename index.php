@@ -87,11 +87,12 @@ $routes = [
     'POST /reenviar-verificacao'     => ['AuthController',      'reenviarVerificacao'],
 
     // carrinho (funciona para guests e utilizadores logados)
-    'GET /carrinho'                  => ['CarrinhoController',  'index'],
-    'POST /carrinho/adicionar'       => ['CarrinhoController',  'adicionar'],
-    'POST /carrinho/atualizar'       => ['CarrinhoController',  'atualizar'],
-    'POST /carrinho/remover'         => ['CarrinhoController',  'remover'],
-    'GET /carrinho/count'            => ['CarrinhoController',  'count'],   // AJAX — devolve nº de itens
+    'GET /carrinho'                      => ['CarrinhoController', 'index'],
+    'POST /carrinho/adicionar'           => ['CarrinhoController', 'adicionar'],
+    'POST /carrinho/atualizar'           => ['CarrinhoController', 'atualizar'],
+    'POST /carrinho/remover'             => ['CarrinhoController', 'remover'],
+    'POST /carrinho/remover-desconto'    => ['CarrinhoController', 'removerDesconto'],
+    'GET /carrinho/count'                => ['CarrinhoController', 'count'],
 
     // checkout
     'GET /checkout'                     => ['CheckoutController', 'index'],

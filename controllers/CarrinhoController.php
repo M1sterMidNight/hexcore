@@ -49,11 +49,21 @@ class CarrinhoController {
 
     // página do carrinho — mostra os itens e o total
     public function index(): void {
-        $db    = getDB();
-        $items = $this->getCartItems($db);
-        $total = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $db       = getDB();
+        $items    = $this->getCartItems($db);
+        $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto = (float)($_SESSION['checkout_desconto'] ?? 0);
+        $codigo   = $_SESSION['checkout_codigo'] ?? '';
+        $total    = max(0, $subtotal - $desconto);
         $pageTitle = 'Carrinho';
         require BASE_PATH . '/views/carrinho/index.php';
+    }
+
+    // remove o código de desconto da sessão
+    public function removerDesconto(): void {
+        header('Content-Type: application/json');
+        unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+        echo json_encode(['success' => true]);
     }
 
     // AJAX — adicionar produto ao carrinho

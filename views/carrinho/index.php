@@ -80,15 +80,28 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
         <div class="d-flex justify-content-between mb-2" style="font-size:.9rem;">
           <span class="text-muted">Subtotal</span>
-          <span id="subtotal-val"><?= number_format($total, 2, ',', '.') ?>€</span>
+          <span id="subtotal-val"><?= number_format($subtotal, 2, ',', '.') ?>€</span>
         </div>
         <div class="d-flex justify-content-between mb-2" style="font-size:.9rem;">
           <span class="text-muted">Envio</span>
           <span class="text-success">Calculado no checkout</span>
         </div>
 
-        <!-- campo de código de desconto — chama a API /checkout/aplicar-desconto -->
+        <?php if ($desconto > 0 && $codigo): ?>
+        <div class="d-flex justify-content-between mb-2 align-items-center" style="font-size:.9rem;">
+          <span class="text-muted">Desconto
+            <span style="display:inline-flex;align-items:center;gap:.3rem;background:rgba(0,229,255,.1);border:1px solid var(--accent-dim);border-radius:20px;padding:.1rem .5rem;font-size:.75rem;color:var(--accent);font-weight:600;">
+              <?= htmlspecialchars($codigo) ?>
+              <button onclick="removerDesconto()" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;line-height:1;font-size:.85rem;" title="Remover">✕</button>
+            </span>
+          </span>
+          <span style="color:var(--success);">−<?= number_format($desconto, 2, ',', '.') ?>€</span>
+        </div>
+        <?php endif; ?>
+
+        <!-- campo de código de desconto -->
         <div class="hx-divider my-3"></div>
+        <?php if (!$codigo): ?>
         <div class="hx-form-group">
           <label class="hx-label">Código de desconto</label>
           <div class="d-flex gap-2">
@@ -97,8 +110,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           </div>
           <p id="desconto-msg" class="mt-1" style="font-size:.78rem;"></p>
         </div>
-
         <div class="hx-divider my-3"></div>
+        <?php endif; ?>
+
         <div class="d-flex justify-content-between" style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;font-weight:700;">
           <span>Total</span>
           <span id="total-val" style="color:var(--accent);"><?= number_format($total, 2, ',', '.') ?>€</span>
@@ -212,12 +226,20 @@ async function aplicarDesconto() {
   }).then(r => r.json()).catch(() => ({ success: false }));
   if (r.success) {
     showToast(r.message || 'Desconto aplicado!', 'success');
-    setTimeout(() => location.reload(), 900); // reload needed — desconto altera cálculo do checkout
+    setTimeout(() => location.reload(), 700);
   } else {
     const msg = document.getElementById('desconto-msg');
     msg.style.color = 'var(--danger)';
     msg.textContent = r.message || 'Código inválido.';
   }
+}
+
+async function removerDesconto() {
+  await fetch('<?= BASE_URL ?>/carrinho/remover-desconto', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() }
+  });
+  location.reload();
 }
 </script>
 
