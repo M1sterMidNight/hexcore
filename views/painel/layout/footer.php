@@ -27,10 +27,8 @@
   if (!sidebar) return;
   const saved = sessionStorage.getItem('sidebarScroll');
   if (saved) sidebar.scrollTop = parseInt(saved, 10);
-  sidebar.addEventListener('click', function(e){
-    if (e.target.closest('a[href]')) {
-      sessionStorage.setItem('sidebarScroll', sidebar.scrollTop);
-    }
+  window.addEventListener('beforeunload', function(){
+    sessionStorage.setItem('sidebarScroll', sidebar.scrollTop);
   });
 })();
 </script>
