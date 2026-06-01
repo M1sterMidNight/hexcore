@@ -12,7 +12,7 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
   <?php endif; ?>
 </div>
 
-<?php foreach (getFlashMessages() as $f): ?>
+<?php foreach (getFlash() as $f): ?>
   <div class="hx-alert hx-alert-<?= $f['type'] ?> mb-3"><?= $f['msg'] ?></div>
 <?php endforeach; ?>
 
