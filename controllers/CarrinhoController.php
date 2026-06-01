@@ -180,12 +180,8 @@ class CarrinhoController {
         $db->prepare("UPDATE carrinho SET qt = ? WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$qt, $itemId], $cond[1]));
 
-        $subtotal         = $this->cartSubtotal($db);
-        $descontoRemovido = false;
-        if ($subtotal <= 0 && isset($_SESSION['checkout_codigo'])) {
-            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
-            $descontoRemovido = true;
-        }
+        $subtotal = $this->cartSubtotal($db);
+        $desc     = $this->calcDesconto($db, $subtotal);
         echo json_encode([
             'success'          => true,
             'qt'               => $qt,
@@ -194,7 +190,8 @@ class CarrinhoController {
             'count'            => $this->cartCount($db),
             'item_total'       => round((float)$info['preco_final'] * $qt, 2),
             'subtotal'         => $subtotal,
-            'desconto_removido'=> $descontoRemovido,
+            'desconto'         => $desc['desconto'],
+            'desconto_removido'=> $desc['removido'],
             'csrf'             => generateCsrfToken(),
         ]);
     }
@@ -219,19 +216,38 @@ class CarrinhoController {
         $db->prepare("DELETE FROM carrinho WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$itemId], $cond[1]));
 
-        $subtotal         = $this->cartSubtotal($db);
-        $descontoRemovido = false;
-        if ($subtotal <= 0 && isset($_SESSION['checkout_codigo'])) {
-            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
-            $descontoRemovido = true;
-        }
+        $subtotal = $this->cartSubtotal($db);
+        $desc     = $this->calcDesconto($db, $subtotal);
         echo json_encode([
             'success'          => true,
             'count'            => $this->cartCount($db),
             'subtotal'         => $subtotal,
-            'desconto_removido'=> $descontoRemovido,
+            'desconto'         => $desc['desconto'],
+            'desconto_removido'=> $desc['removido'],
             'csrf'             => generateCsrfToken(),
         ]);
+    }
+
+    // recalcula o desconto activo com base no subtotal actual
+    // devolve ['desconto' => float, 'removido' => bool]
+    private function calcDesconto(PDO $db, float $subtotal): array {
+        $codigo = $_SESSION['checkout_codigo'] ?? '';
+        if (!$codigo || $subtotal <= 0) {
+            if ($codigo) { unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']); }
+            return ['desconto' => 0.0, 'removido' => (bool)$codigo];
+        }
+        $stmt = $db->prepare('SELECT * FROM codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
+        $stmt->execute([$codigo]);
+        $cod = $stmt->fetch();
+        if (!$cod) {
+            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+            return ['desconto' => 0.0, 'removido' => true];
+        }
+        $desconto = $cod['tipo'] === 'percentagem'
+            ? round($subtotal * $cod['desconto'] / 100, 2)
+            : min((float)$cod['desconto'], $subtotal);
+        $_SESSION['checkout_desconto'] = $desconto;
+        return ['desconto' => $desconto, 'removido' => false];
     }
 
     // AJAX — devolve apenas o número de itens (para o badge do header)

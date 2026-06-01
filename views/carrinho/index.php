@@ -140,19 +140,17 @@ function fmt(v) {
 }
 
 // actualiza os totais visíveis no resumo lateral
-function applyTotals(subtotal, count, descontoRemovido) {
+function applyTotals(subtotal, count, descontoRemovido, desconto) {
   document.getElementById('subtotal-val').textContent = fmt(subtotal);
-  // se há desconto activo e não foi removido, recalcula total com desconto
   const linhaDesc = document.getElementById('desconto-linha');
-  const temDesconto = linhaDesc && linhaDesc.style.display !== 'none';
+  const formDesc  = document.getElementById('desconto-form');
   if (descontoRemovido) {
     if (linhaDesc) linhaDesc.style.display = 'none';
-    const form = document.getElementById('desconto-form');
-    if (form) form.style.display = '';
+    if (formDesc)  formDesc.style.display  = '';
     document.getElementById('total-val').textContent = fmt(subtotal);
-  } else if (temDesconto) {
-    const valorDesc = parseFloat(document.getElementById('desconto-valor')?.textContent.replace('−','').replace(',','.').replace('€','')) || 0;
-    document.getElementById('total-val').textContent = fmt(Math.max(0, subtotal - valorDesc));
+  } else if (desconto > 0) {
+    document.getElementById('desconto-valor').textContent = '−' + fmt(desconto);
+    document.getElementById('total-val').textContent = fmt(Math.max(0, subtotal - desconto));
   } else {
     document.getElementById('total-val').textContent = fmt(subtotal);
   }
@@ -186,7 +184,7 @@ async function changeQty(itemId, delta) {
     qtyEl.textContent = r.qt;
     if (row) row.dataset.stock = r.stock;
     document.getElementById('itotal-' + itemId).textContent = fmt(r.item_total);
-    applyTotals(r.subtotal, r.count, r.desconto_removido);
+    applyTotals(r.subtotal, r.count, r.desconto_removido, r.desconto || 0);
     if (r.at_max) {
       showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
     } else {
@@ -207,7 +205,7 @@ async function removeItem(itemId) {
   if (r.success) {
     setCSRF(r.csrf);
     document.getElementById('item-' + itemId)?.remove();
-    applyTotals(r.subtotal, r.count, r.desconto_removido);
+    applyTotals(r.subtotal, r.count, r.desconto_removido, r.desconto || 0);
     showToast('Item removido do carrinho.', 'info');
 
     // se ficou sem itens, mostra estado vazio sem recarregar a página
