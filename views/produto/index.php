@@ -258,7 +258,13 @@
           <div style="flex:1;min-width:0;">
             <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
               <span class="hx-badge hx-badge-muted"><?= htmlspecialchars($produto['cat_titulo']) ?></span>
-              <?php if (!empty($produto['marca_nome'])): ?>
+              <?php if (!empty($produto['marca_logo'])): ?>
+              <a href="<?= htmlspecialchars($produto['marca_website'] ?? '#') ?>" target="_blank" rel="noopener"
+                 style="display:inline-flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.2rem .5rem;text-decoration:none;">
+                <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto['marca_logo']) ?>" alt="<?= htmlspecialchars($produto['marca_nome']) ?>"
+                     style="height:22px;width:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.85;">
+              </a>
+              <?php elseif (!empty($produto['marca_nome'])): ?>
               <span class="hx-badge" style="background:var(--surface2);color:var(--accent);border:1px solid var(--accent-dim);"><?= htmlspecialchars($produto['marca_nome']) ?></span>
               <?php endif; ?>
             </div>
