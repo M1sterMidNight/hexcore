@@ -84,15 +84,19 @@ function bufferCreatePost(
 
     $mutation = 'mutation CreatePost($input: CreatePostInput!) {
         createPost(input: $input) {
-            post { id status }
-            userErrors { message path }
+            ... on PostActionSuccess {
+                post { id status }
+            }
+            ... on PostActionError {
+                errors { message }
+            }
         }
     }';
 
     $result = bufferRequest($mutation, ['input' => $input], $apiKey);
 
-    if (!empty($result['errors']))                            return null;
-    if (!empty($result['data']['createPost']['userErrors'])) return null;
+    if (!empty($result['errors']))                                      return null;
+    if (!empty($result['data']['createPost']['errors']))                return null;
     return $result['data']['createPost']['post']['id'] ?? null;
 }
 
@@ -100,14 +104,18 @@ function bufferCreatePost(
 function bufferDeletePost(string $bufferId, string $apiKey): bool {
     $mutation = 'mutation DeletePost($input: DeletePostInput!) {
         deletePost(input: $input) {
-            deletedPostId
-            userErrors { message }
+            ... on PostActionSuccess {
+                post { id }
+            }
+            ... on PostActionError {
+                errors { message }
+            }
         }
     }';
     $result = bufferRequest($mutation, ['input' => ['postId' => $bufferId]], $apiKey);
-    if (!empty($result['errors']))                           return false;
-    if (!empty($result['data']['deletePost']['userErrors'])) return false;
-    return !empty($result['data']['deletePost']['deletedPostId']);
+    if (!empty($result['errors']))                              return false;
+    if (!empty($result['data']['deletePost']['errors']))        return false;
+    return !empty($result['data']['deletePost']['post']['id']);
 }
 
 // Devolve o status actual de um post no Buffer ou null em caso de erro
