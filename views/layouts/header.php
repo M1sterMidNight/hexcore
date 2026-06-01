@@ -115,8 +115,14 @@ $uri = str_replace('/hexcore', '', $uri);
 
     <script>
     // =============================================
-    //  HEXCORE INTRO — 15 seconds
+    //  HEXCORE INTRO — 15 seconds, 1x por dia
     // =============================================
+    (function() {
+    const introKey   = 'hx_intro_shown';
+    const today      = new Date().toISOString().slice(0, 10);
+    const introEl    = document.getElementById('hx-intro-overlay');
+    if (localStorage.getItem(introKey) === today) return; // já visto hoje — não mostrar
+    introEl.classList.add('active'); // mostrar overlay
 
     // Canvas setup
     const canvas = document.getElementById('circuitCanvas');
@@ -409,10 +415,15 @@ $uri = str_replace('/hexcore', '', $uri);
             overlay.style.transition = 'opacity 1.5s ease-in';
             overlay.style.opacity = '1';
             scanline.style.opacity = '0';
+            setTimeout(() => {
+                introEl.classList.remove('active');
+                localStorage.setItem(introKey, today);
+            }, 1600);
         }, 13500);
     }
 
     setTimeout(main, 400);
+    })();
     </script>
 </div>
 
