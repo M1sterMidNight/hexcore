@@ -325,9 +325,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <i class="bi bi-paypal" style="font-size:1.4rem;color:#003087;"></i>
             <span style="font-size:.85rem;color:var(--text-muted);">Pagamento seguro via PayPal</span>
           </div>
-          <button type="submit" class="btn-hex btn-hex-primary w-100 justify-content-center" style="font-size:1rem;" id="btn-pagar">
-            <i class="bi bi-lock"></i> Pagar <span id="total-btn"><?= number_format($total, 2, ',', '.') ?></span>€
-          </button>
+          <div id="paypal-button-container"></div>
+          <div id="paypal-erro" style="display:none;color:var(--danger);font-size:.83rem;margin-top:.5rem;"></div>
           <p style="font-size:.75rem;color:var(--text-dim);text-align:center;margin:.6rem 0 0;">
             <i class="bi bi-shield-lock"></i> Os teus dados são encriptados e processados em segurança.
           </p>
@@ -492,8 +491,8 @@ function updateTelConfig() {
 }
 if (prefixSel) { prefixSel.addEventListener('change', updateTelConfig); updateTelConfig(); }
 
-// combina prefixo + número no hidden field antes de submeter
-document.querySelector('form').addEventListener('submit', function() {
+// combina prefixo + número no hidden field
+function combinarContacto() {
   const prefix = document.getElementById('inp-contacto-prefix');
   const num    = document.getElementById('inp-contacto-num');
   const hidden = document.getElementById('inp-contacto');
@@ -501,7 +500,66 @@ document.querySelector('form').addEventListener('submit', function() {
     const digits = num.value.replace(/\s/g, '');
     hidden.value = digits ? prefix.value + digits : '';
   }
-});
+}
+
+// valida os campos obrigatórios do formulário
+function validarFormulario() {
+  const rgpd = document.getElementById('chk-rgpd');
+  if (!rgpd?.checked) { mostrarErroPaypal('Tens de aceitar os Termos e Condições.'); return false; }
+  const tipoEnvio = document.querySelector('input[name="tipo_entrega"]:checked')?.value;
+  if (tipoEnvio === 'envio') {
+    const morada = document.querySelector('[name="morada_selecionada"]')?.value || document.querySelector('[name="morada"]')?.value || '';
+    if (!morada.trim()) { mostrarErroPaypal('Preenche a morada de entrega.'); return false; }
+  }
+  return true;
+}
+
+function mostrarErroPaypal(msg) {
+  const el = document.getElementById('paypal-erro');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+  setTimeout(() => { if (el) el.style.display = 'none'; }, 5000);
+}
+</script>
+
+<script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
+<script>
+paypal.Buttons({
+  createOrder: async function() {
+    combinarContacto();
+    if (!validarFormulario()) throw new Error('Validação falhou');
+
+    const form = document.getElementById('checkout-form');
+    const data = new FormData(form);
+    data.append('ajax', '1');
+
+    const r = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', {
+      method: 'POST', body: data
+    }).then(r => r.json()).catch(() => ({ success: false, error: 'Erro de rede.' }));
+
+    if (!r.success) { mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
+
+    const ord = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enc_id: r.enc_id })
+    }).then(r => r.json()).catch(() => ({ error: 'Erro PayPal' }));
+
+    if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
+    return ord.id;
+  },
+  onApprove: async function(data) {
+    const r = await fetch('<?= BASE_URL ?>/checkout/paypal/capturar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: data.orderID })
+    }).then(r => r.json()).catch(() => ({ error: 'Erro ao capturar' }));
+    if (r.redirect) window.location.href = r.redirect;
+    else mostrarErroPaypal(r.error || 'Erro ao processar pagamento.');
+  },
+  onCancel: function() { mostrarErroPaypal('Pagamento cancelado.'); },
+  onError:  function(err) { console.error(err); mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.'); },
+  style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 48 }
+}).render('#paypal-button-container');
 </script>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

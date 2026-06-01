@@ -203,6 +203,84 @@ class CheckoutController {
         exit;
     }
 
+    // AJAX — mesmo que processar() mas devolve JSON em vez de redirecionar
+    public function processarAjax(): void {
+        requireLogin();
+        header('Content-Type: application/json');
+
+        $db    = getDB();
+        $items = $this->getCartItems($db);
+        if (empty($items)) { echo json_encode(['success' => false, 'error' => 'Carrinho vazio.']); exit; }
+
+        require_once BASE_PATH . '/includes/validation.php';
+        $lenErrors = validateMaxLength($_POST, ['morada'=>200,'cidade'=>100,'pais'=>100,'contacto'=>20,'notas'=>300,'fat_morada'=>200,'fat_cidade'=>100,'fat_pais'=>100]);
+        if ($lenErrors) { echo json_encode(['success' => false, 'error' => implode(' ', $lenErrors)]); exit; }
+
+        $tipoEntrega  = in_array($_POST['tipo_entrega'] ?? '', ['envio','levantamento']) ? $_POST['tipo_entrega'] : 'envio';
+        $morada       = trim($_POST['morada']       ?? '');
+        $cidade       = trim($_POST['cidade']       ?? '');
+        $pais         = trim($_POST['pais']         ?? 'Portugal');
+        $contacto     = trim($_POST['contacto']     ?? '');
+        $notas        = trim($_POST['notas']        ?? '');
+        $nif          = preg_replace('/\D/', '', $_POST['nif'] ?? '');
+        $codigoPostal = trim($_POST['codigo_postal'] ?? '');
+
+        if ($tipoEntrega === 'envio' && (empty($morada) || empty($cidade))) {
+            echo json_encode(['success' => false, 'error' => 'Preenche a morada e a cidade.']); exit;
+        }
+
+        if (!empty($_POST['guardar_dados_pessoais'])) {
+            $db->prepare('UPDATE utilizadores SET nif=?, contacto=? WHERE id=?')->execute([$nif ?: null, $contacto ?: null, currentUserId()]);
+        }
+        if (!empty($_POST['guardar_morada_envio']) && !empty($morada) && !empty($cidade)) {
+            $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')->execute([currentUserId(), $morada, $codigoPostal ?: null, $cidade, $pais]);
+        }
+
+        $fatIgual     = !empty($_POST['fat_igual_envio']);
+        $fatMorada    = $fatIgual ? $morada       : trim($_POST['fat_morada']        ?? $morada);
+        $fatCp        = $fatIgual ? $codigoPostal : trim($_POST['fat_codigo_postal'] ?? $codigoPostal);
+        $fatCidade    = $fatIgual ? $cidade       : trim($_POST['fat_cidade']        ?? $cidade);
+        $fatPais      = $fatIgual ? $pais         : trim($_POST['fat_pais']          ?? $pais);
+        $faturacaoJson = $fatIgual ? null : json_encode(['morada'=>$fatMorada,'codigo_postal'=>$fatCp,'cidade'=>$fatCidade,'pais'=>$fatPais]);
+
+        if (!empty($_POST['guardar_morada_fat']) && !$fatIgual && !empty($fatMorada)) {
+            $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')->execute([currentUserId(), $fatMorada, $fatCp ?: null, $fatCidade, $fatPais]);
+        }
+
+        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
+        $afterDiscount = max(0, $subtotal - $desconto);
+        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $total         = max(0.01, $afterDiscount + $portes);
+        $codigo        = $_SESSION['checkout_codigo'] ?? null;
+
+        $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,?,"pendente",?,?,?,?,?,?,?,?,?)')
+           ->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo, $tipoEntrega,
+                      $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                      $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
+                      $codigoPostal ?: null, $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
+        $encId = (int)$db->lastInsertId();
+
+        if (!empty($_POST['rgpd_marketing'])) {
+            $userEmail = currentUser()['email'] ?? '';
+            if (filter_var($userEmail, FILTER_VALIDATE_EMAIL))
+                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$userEmail]);
+        }
+        if ($codigo) $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')->execute([$codigo]);
+
+        foreach ($items as $item) {
+            $db->prepare('INSERT INTO encomendas_itens (encomenda_id, produto_id, variante_id, quantidade, preco_unit, titulo_snapshot, imagem_snapshot) VALUES (?,?,?,?,?,?,?)')
+               ->execute([$encId, $item['produto_id'], $item['variante_id'], $item['qt'], $item['preco_final'], $item['titulo'], $item['imagem_principal'] ?? null]);
+        }
+
+        $_SESSION['pending_encomenda_id']    = $encId;
+        $_SESSION['pending_encomenda_total'] = $total;
+        auditLog('checkout_iniciado', 'encomendas', $encId);
+
+        echo json_encode(['success' => true, 'enc_id' => $encId, 'total' => $total]);
+        exit;
+    }
+
     // página intermédia com o botão popup do PayPal JS SDK
     public function pagamento(): void {
         requireLogin();
@@ -242,7 +320,7 @@ class CheckoutController {
         header('Content-Type: application/json');
         $data    = json_decode(file_get_contents('php://input'), true) ?? [];
         $orderId = trim($data['order_id'] ?? '');
-        $encId   = (int)($data['enc_id']  ?? $_SESSION['pending_encomenda_id'] ?? 0);
+        $encId   = (int)($_SESSION['pending_encomenda_id'] ?? $data['enc_id'] ?? 0);
         if (!$orderId || !$encId) { echo json_encode(['error' => 'Dados inválidos']); exit; }
 
         require_once BASE_PATH . '/includes/paypal_orders.php';

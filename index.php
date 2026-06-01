@@ -98,6 +98,7 @@ $routes = [
     'GET /checkout'                     => ['CheckoutController', 'index'],
     'POST /checkout'                    => ['CheckoutController', 'processar'],
     'POST /checkout/aplicar-desconto'   => ['CheckoutController', 'aplicarDesconto'],
+    'POST /checkout/processar-ajax'     => ['CheckoutController', 'processarAjax'],
     'GET /checkout/pagamento'           => ['CheckoutController', 'pagamento'],
     'POST /checkout/paypal/criar-ordem' => ['CheckoutController', 'criarOrdemPaypal'],
     'POST /checkout/paypal/capturar'    => ['CheckoutController', 'capturarOrdemPaypal'],
