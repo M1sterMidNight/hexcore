@@ -503,6 +503,7 @@ class CheckoutController {
             'message'  => "Desconto de {$desconto}€ aplicado!",
             'desconto' => $desconto,
             'total'    => max(0, $subtotal - $desconto),
+            'codigo'   => $codigo,
         ]);
     }
 

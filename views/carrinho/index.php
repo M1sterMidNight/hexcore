@@ -87,31 +87,29 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <span class="text-success">Calculado no checkout</span>
         </div>
 
-        <?php if ($desconto > 0 && $codigo): ?>
-        <div class="d-flex justify-content-between mb-2 align-items-center" style="font-size:.9rem;">
+        <div id="desconto-linha" class="d-flex justify-content-between mb-2 align-items-center" style="font-size:.9rem;<?= ($desconto > 0 && $codigo) ? '' : 'display:none!important;' ?>">
           <span class="text-muted">Desconto
-            <span style="display:inline-flex;align-items:center;gap:.3rem;background:rgba(0,229,255,.1);border:1px solid var(--accent-dim);border-radius:20px;padding:.1rem .5rem;font-size:.75rem;color:var(--accent);font-weight:600;">
-              <?= htmlspecialchars($codigo) ?>
+            <span id="desconto-badge" style="display:inline-flex;align-items:center;gap:.3rem;background:rgba(0,229,255,.1);border:1px solid var(--accent-dim);border-radius:20px;padding:.1rem .5rem;font-size:.75rem;color:var(--accent);font-weight:600;">
+              <span id="desconto-codigo"><?= htmlspecialchars($codigo) ?></span>
               <button onclick="removerDesconto()" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;line-height:1;font-size:.85rem;" title="Remover">✕</button>
             </span>
           </span>
-          <span style="color:var(--success);">−<?= number_format($desconto, 2, ',', '.') ?>€</span>
+          <span id="desconto-valor" style="color:var(--success);">−<?= number_format($desconto, 2, ',', '.') ?>€</span>
         </div>
-        <?php endif; ?>
 
         <!-- campo de código de desconto -->
         <div class="hx-divider my-3"></div>
-        <?php if (!$codigo): ?>
-        <div class="hx-form-group">
-          <label class="hx-label">Código de desconto</label>
-          <div class="d-flex gap-2">
-            <input type="text" id="desconto-input" class="hx-input" placeholder="HEXCORE20" style="height:36px;">
-            <button class="btn-hex btn-hex-outline" style="height:36px;white-space:nowrap;" onclick="aplicarDesconto()">Aplicar</button>
+        <div id="desconto-form" <?= $codigo ? 'style="display:none;"' : '' ?>>
+          <div class="hx-form-group">
+            <label class="hx-label">Código de desconto</label>
+            <div class="d-flex gap-2">
+              <input type="text" id="desconto-input" class="hx-input" placeholder="HEXCORE20" style="height:36px;">
+              <button class="btn-hex btn-hex-outline" style="height:36px;white-space:nowrap;" onclick="aplicarDesconto()">Aplicar</button>
+            </div>
+            <p id="desconto-msg" class="mt-1" style="font-size:.78rem;"></p>
           </div>
-          <p id="desconto-msg" class="mt-1" style="font-size:.78rem;"></p>
+          <div class="hx-divider my-3"></div>
         </div>
-        <div class="hx-divider my-3"></div>
-        <?php endif; ?>
 
         <div class="d-flex justify-content-between" style="font-family:'Rajdhani',sans-serif;font-size:1.2rem;font-weight:700;">
           <span>Total</span>
@@ -217,16 +215,26 @@ async function removeItem(itemId) {
 }
 
 async function aplicarDesconto() {
-  const code = document.getElementById('desconto-input').value.trim();
+  const input = document.getElementById('desconto-input');
+  const code  = input.value.trim();
   if (!code) return;
   const r = await fetch('<?= BASE_URL ?>/checkout/aplicar-desconto', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
     body: JSON.stringify({ codigo: code })
   }).then(r => r.json()).catch(() => ({ success: false }));
+
   if (r.success) {
+    const subtotal = parseFloat('<?= $subtotal ?>');
+    const desconto = parseFloat(r.desconto);
+    const fmt = v => v.toFixed(2).replace('.', ',') + '€';
+
+    document.getElementById('desconto-codigo').textContent = code.toUpperCase();
+    document.getElementById('desconto-valor').textContent  = '−' + fmt(desconto);
+    document.getElementById('desconto-linha').style.display = '';
+    document.getElementById('desconto-form').style.display  = 'none';
+    document.getElementById('total-val').textContent = fmt(Math.max(0, subtotal - desconto));
     showToast(r.message || 'Desconto aplicado!', 'success');
-    setTimeout(() => location.reload(), 700);
   } else {
     const msg = document.getElementById('desconto-msg');
     msg.style.color = 'var(--danger)';
@@ -239,7 +247,12 @@ async function removerDesconto() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() }
   });
-  location.reload();
+  const subtotal = parseFloat('<?= $subtotal ?>');
+  document.getElementById('desconto-linha').style.display = 'none';
+  document.getElementById('desconto-form').style.display  = '';
+  document.getElementById('desconto-input').value         = '';
+  document.getElementById('total-val').textContent        = subtotal.toFixed(2).replace('.', ',') + '€';
+  showToast('Código removido.', 'info');
 }
 </script>
 
