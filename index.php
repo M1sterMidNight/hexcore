@@ -16,7 +16,7 @@ header("X-Frame-Options: SAMEORIGIN");
 header("Referrer-Policy: strict-origin-when-cross-origin");
 header("Permissions-Policy: camera=(), microphone=(), geolocation=()");
 // CSP: permite scripts/estilos próprios + CDN jsdelivr (Bootstrap Icons); bloqueia tudo o resto
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://www.gstatic.com; connect-src 'self' https://www.google.com https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src https://www.google.com https://www.youtube.com https://player.vimeo.com; frame-ancestors 'self'");
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com https://www.paypal.com https://www.paypalobjects.com https://www.sandbox.paypal.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://www.paypalobjects.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://www.gstatic.com https://www.paypalobjects.com https://*.paypal.com; connect-src 'self' https://www.google.com https://cdn.jsdelivr.net https://api-m.sandbox.paypal.com https://api-m.paypal.com https://*.paypal.com; worker-src 'self' blob:; frame-src https://www.google.com https://www.youtube.com https://player.vimeo.com https://*.paypal.com https://www.sandbox.paypal.com; frame-ancestors 'self'");
 
 startSession();
 
