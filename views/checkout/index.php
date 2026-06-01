@@ -600,6 +600,7 @@ paypal.Buttons({
     esconderOverlay();
     mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.');
   },
+  fundingSource: paypal.FUNDING.PAYPAL,
   style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 48 }
 }).render('#paypal-button-container');
 </script>
