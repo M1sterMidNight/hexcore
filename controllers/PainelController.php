@@ -2304,7 +2304,7 @@ class PainelController {
           '</div>
           <hr style="border:none;border-top:1px solid #eee;margin:1.5rem 0;">
           <p style="color:#aaa;font-size:.78rem;margin:0;">Em resposta à tua mensagem de ' . date('d/m/Y', strtotime($msg['created_at'])) . ' — assunto: <em>' . htmlspecialchars($msg['assunto']) . '</em></p>
-          <p style="color:#aaa;font-size:.78rem;margin:.5rem 0 0;">HEXCORE · ' . _configVal('morada', LOJA_MORADA) . '</p>
+          <p style="color:#aaa;font-size:.78rem;margin:.5rem 0 0;">HEXCORE · ' . LOJA_MORADA . '</p>
         </div>';
 
         sendMail($msg['email'], 'Re: ' . $msg['assunto'] . ' — HEXCORE', $corpo);
