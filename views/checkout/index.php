@@ -87,7 +87,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                     <option value="+1"   <?= $prefSaved==='+1'  ?'selected':'' ?>>🇺🇸 +1</option>
                   </select>
                   <input type="tel" id="inp-contacto-num" class="hx-input" inputmode="numeric"
-                         pattern="[0-9 ]*" maxlength="15" autocomplete="tel-national"
+                         pattern="[0-9 ]*" maxlength="9" autocomplete="tel-national"
                          placeholder="912 345 678"
                          value="<?= htmlspecialchars($numSaved) ?>"
                          oninput="this.value=this.value.replace(/[^0-9 ]/g,'')">
@@ -471,6 +471,26 @@ document.getElementById('checkout-form').addEventListener('submit', function(e) 
     alert('Tens de aceitar os Termos e Condições para continuar.');
   }
 });
+
+// maxlength e placeholder por prefixo
+const telConfig = {
+  '+351': { max: 9,  ph: '912 345 678' },
+  '+34':  { max: 9,  ph: '612 345 678' },
+  '+44':  { max: 10, ph: '7911 123456' },
+  '+33':  { max: 9,  ph: '612 345 678' },
+  '+49':  { max: 11, ph: '1512 3456789' },
+  '+39':  { max: 10, ph: '312 345 6789' },
+  '+31':  { max: 9,  ph: '612 345 678' },
+  '+55':  { max: 11, ph: '11 91234 5678' },
+  '+1':   { max: 10, ph: '202 555 0123' },
+};
+const prefixSel = document.getElementById('inp-contacto-prefix');
+const numInput  = document.getElementById('inp-contacto-num');
+function updateTelConfig() {
+  const cfg = telConfig[prefixSel?.value] || { max: 12, ph: '' };
+  if (numInput) { numInput.maxLength = cfg.max; numInput.placeholder = cfg.ph; }
+}
+if (prefixSel) { prefixSel.addEventListener('change', updateTelConfig); updateTelConfig(); }
 
 // combina prefixo + número no hidden field antes de submeter
 document.querySelector('form').addEventListener('submit', function() {
