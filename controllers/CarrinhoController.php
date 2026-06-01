@@ -180,16 +180,22 @@ class CarrinhoController {
         $db->prepare("UPDATE carrinho SET qt = ? WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$qt, $itemId], $cond[1]));
 
-        $subtotal = $this->cartSubtotal($db);
+        $subtotal         = $this->cartSubtotal($db);
+        $descontoRemovido = false;
+        if ($subtotal <= 0 && isset($_SESSION['checkout_codigo'])) {
+            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+            $descontoRemovido = true;
+        }
         echo json_encode([
-            'success'    => true,
-            'qt'         => $qt,
-            'stock'      => $stock,
-            'at_max'     => $qt >= $stock,
-            'count'      => $this->cartCount($db),
-            'item_total' => round((float)$info['preco_final'] * $qt, 2),
-            'subtotal'   => $subtotal,
-            'csrf'       => generateCsrfToken(),
+            'success'          => true,
+            'qt'               => $qt,
+            'stock'            => $stock,
+            'at_max'           => $qt >= $stock,
+            'count'            => $this->cartCount($db),
+            'item_total'       => round((float)$info['preco_final'] * $qt, 2),
+            'subtotal'         => $subtotal,
+            'desconto_removido'=> $descontoRemovido,
+            'csrf'             => generateCsrfToken(),
         ]);
     }
 
@@ -213,12 +219,18 @@ class CarrinhoController {
         $db->prepare("DELETE FROM carrinho WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$itemId], $cond[1]));
 
-        $subtotal = $this->cartSubtotal($db);
+        $subtotal         = $this->cartSubtotal($db);
+        $descontoRemovido = false;
+        if ($subtotal <= 0 && isset($_SESSION['checkout_codigo'])) {
+            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+            $descontoRemovido = true;
+        }
         echo json_encode([
-            'success'  => true,
-            'count'    => $this->cartCount($db),
-            'subtotal' => $subtotal,
-            'csrf'     => generateCsrfToken(),
+            'success'          => true,
+            'count'            => $this->cartCount($db),
+            'subtotal'         => $subtotal,
+            'desconto_removido'=> $descontoRemovido,
+            'csrf'             => generateCsrfToken(),
         ]);
     }
 
