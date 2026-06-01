@@ -100,7 +100,12 @@ function bufferCreatePost(
     $result = bufferRequest($mutation, ['input' => $input], $apiKey);
 
     if (!empty($result['errors'])) return null;
-    return $result['data']['createPost']['post']['id'] ?? null;
+    $payload = $result['data']['createPost'] ?? [];
+    if (($payload['__typename'] ?? '') !== 'PostActionSuccess') {
+        error_log('Buffer createPost error: ' . ($payload['message'] ?? 'unknown') . ' (' . ($payload['__typename'] ?? '') . ')');
+        return null;
+    }
+    return $payload['post']['id'] ?? null;
 }
 
 // Elimina um post no Buffer — devolve true em caso de sucesso

@@ -169,6 +169,7 @@ function fv(string $field, ?array $post, mixed $default = ''): mixed {
                    accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
                    style="padding:.4rem;">
             <p class="text-muted mt-1" style="font-size:.75rem;" id="mediaHint">Imagens: JPG, PNG, WebP, GIF — máx. 5 MB &nbsp;|&nbsp; Vídeos: MP4, MOV — máx. 500 MB</p>
+            <p id="mediaRequired" style="display:none;font-size:.78rem;color:var(--danger);margin-top:.3rem;"><i class="bi bi-exclamation-circle"></i> Instagram e TikTok requerem sempre uma imagem ou vídeo.</p>
           </div>
         </div>
 
@@ -276,14 +277,25 @@ function updateCommentCount() {
     renderCount(primeiroComEl, commentCountEl, primeiroComEl.value.length, 2200);
 }
 
-plataformaEl?.addEventListener('change', () => { atualizarTipos(); updateCount(); });
+function checkMediaRequired() {
+  const plt = plataformaEl?.value;
+  const needsMedia = plt === 'instagram' || plt === 'tiktok';
+  const hasMedia = document.getElementById('mediaInput')?.files?.length > 0
+    || document.querySelector('#wrap_imagem img, #wrap_imagem video') !== null;
+  const warn = document.getElementById('mediaRequired');
+  if (warn) warn.style.display = (needsMedia && !hasMedia) ? 'block' : 'none';
+}
+
+plataformaEl?.addEventListener('change', () => { atualizarTipos(); updateCount(); checkMediaRequired(); });
 tipoEl?.addEventListener('change', atualizarMedia);
 statusEl?.addEventListener('change', atualizarData);
 legendaEl?.addEventListener('input', updateCount);
 primeiroComEl?.addEventListener('input', updateCommentCount);
+document.getElementById('mediaInput')?.addEventListener('change', checkMediaRequired);
 
 atualizarTipos();
 atualizarData();
+checkMediaRequired();
 updateCount();
 updateCommentCount();
 
