@@ -571,7 +571,11 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
+.hx-pagination li { list-style: none; }
 .hx-page-btn {
   min-width: 36px; height: 36px;
   display: flex; align-items: center; justify-content: center;
