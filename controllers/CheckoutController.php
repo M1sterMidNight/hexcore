@@ -131,13 +131,8 @@ class CheckoutController {
 
         $encId = (int)$db->lastInsertId();
 
-        // subscrever newsletter se o utilizador marcou a checkbox
-        if (!empty($_POST['rgpd_marketing'])) {
-            $userEmail = currentUser()['email'] ?? '';
-            if (filter_var($userEmail, FILTER_VALIDATE_EMAIL)) {
-                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$userEmail]);
-            }
-        }
+        // guardar consentimento na sessão — subscrição só após pagamento confirmado
+        $_SESSION['checkout_marketing'] = !empty($_POST['rgpd_marketing']);
 
         // se usou código de desconto, incrementa o contador de usos
         if ($codigo) {
@@ -261,11 +256,9 @@ class CheckoutController {
                       $codigoPostal ?: null, $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
         $encId = (int)$db->lastInsertId();
 
-        if (!empty($_POST['rgpd_marketing'])) {
-            $userEmail = currentUser()['email'] ?? '';
-            if (filter_var($userEmail, FILTER_VALIDATE_EMAIL))
-                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$userEmail]);
-        }
+        // guardar consentimento na sessão — subscrição só após pagamento confirmado
+        $_SESSION['checkout_marketing'] = !empty($_POST['rgpd_marketing']);
+
         if ($codigo) $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')->execute([$codigo]);
 
         foreach ($items as $item) {
@@ -494,6 +487,16 @@ class CheckoutController {
             }
 
             sendAlertaNovaEncomenda($encId, (float)$row['total']);
+        }
+
+        // subscrever newsletter se o utilizador consentiu durante o checkout
+        if (!empty($_SESSION['checkout_marketing'])) {
+            $owner2 = $db->prepare('SELECT email FROM utilizadores WHERE id=(SELECT user_id FROM encomendas WHERE id=? LIMIT 1) LIMIT 1');
+            $owner2->execute([$encId]);
+            $email2 = $owner2->fetchColumn();
+            if ($email2 && filter_var($email2, FILTER_VALIDATE_EMAIL)) {
+                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$email2]);
+            }
         }
 
         auditLog('pagamento_confirmado', 'encomendas', $encId);
