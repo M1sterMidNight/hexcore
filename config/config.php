@@ -39,13 +39,14 @@ define('UPLOAD_ALLOWED_TYPES', ['image/jpeg', 'image/png', 'image/webp', 'image/
 
 // PayPal Sandbox — para testar pagamentos sem dinheiro real
 // quando for para produção trocar PAYPAL_URL e PAYPAL_EMAIL para os reais
-define('PAYPAL_EMAIL',      _env('SECRET_PAYPAL_EMAIL', 'PAYPAL_EMAIL',  ''));
-define('PAYPAL_URL',        _env('SECRET_PAYPAL_URL',   'PAYPAL_URL',    'https://www.sandbox.paypal.com/cgi-bin/webscr'));
-define('PAYPAL_IPN_URL',    'https://ipnpb.sandbox.paypal.com/ipn'); // só para referência, não é chamado directamente
-define('PAYPAL_RETURN_URL', BASE_URL . '/checkout/sucesso');
-define('PAYPAL_CANCEL_URL', BASE_URL . '/checkout/cancelado');
-define('PAYPAL_NOTIFY_URL', BASE_URL . '/checkout/ipn'); // PayPal chama este URL a confirmar o pagamento
-define('PAYPAL_CURRENCY',   'EUR');
+define('PAYPAL_EMAIL',         _env('SECRET_PAYPAL_EMAIL',         'PAYPAL_EMAIL',         ''));
+define('PAYPAL_CLIENT_ID',     _env('SECRET_PAYPAL_CLIENT_ID',     'PAYPAL_CLIENT_ID',     ''));
+define('PAYPAL_CLIENT_SECRET', _env('SECRET_PAYPAL_CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET', ''));
+define('PAYPAL_API_BASE',      'https://api-m.sandbox.paypal.com'); // trocar para https://api-m.paypal.com em produção
+define('PAYPAL_URL',           _env('SECRET_PAYPAL_URL', 'PAYPAL_URL', 'https://www.sandbox.paypal.com/cgi-bin/webscr'));
+define('PAYPAL_RETURN_URL',    BASE_URL . '/checkout/sucesso');
+define('PAYPAL_CANCEL_URL',    BASE_URL . '/checkout/cancelado');
+define('PAYPAL_CURRENCY',      'EUR');
 
 // emails — Gmail SMTP via PHPMailer
 // App Password: Google Account → Segurança → Verificação 2 passos → Passwords de aplicações

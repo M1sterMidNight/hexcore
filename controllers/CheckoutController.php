@@ -150,8 +150,8 @@ class CheckoutController {
 
         auditLog('checkout_iniciado', 'encomendas', $encId);
 
-        // gero e submeto automaticamente um form HTML para o PayPal
-        $this->redirectToPayPal($encId, $items, $total, $desconto, $portes);
+        $_SESSION['pending_encomenda_total'] = $total;
+        redirect('/checkout/pagamento');
     }
 
     // gera um form HTML que auto-submete para o PayPal
@@ -192,6 +192,77 @@ class CheckoutController {
         }
         $form .= '</form><script>document.getElementById("paypal-form").submit();</script>';
         echo $form;
+        exit;
+    }
+
+    // página intermédia com o botão popup do PayPal JS SDK
+    public function pagamento(): void {
+        requireLogin();
+        $encId = (int)($_SESSION['pending_encomenda_id'] ?? 0);
+        $total = (float)($_SESSION['pending_encomenda_total'] ?? 0);
+        if (!$encId || $total <= 0) redirect('/checkout');
+        $db  = getDB();
+        $enc = $db->prepare('SELECT status FROM encomendas WHERE id=? AND user_id=? LIMIT 1');
+        $enc->execute([$encId, currentUserId()]);
+        $row = $enc->fetch();
+        if (!$row || $row['status'] !== 'pendente') redirect('/');
+        $pageTitle = 'Pagamento';
+        require BASE_PATH . '/views/checkout/pagamento.php';
+    }
+
+    // AJAX — cria ordem no PayPal e devolve o ID
+    public function criarOrdemPaypal(): void {
+        requireLogin();
+        header('Content-Type: application/json');
+        $data  = json_decode(file_get_contents('php://input'), true) ?? [];
+        $encId = (int)($data['enc_id'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
+        $total = (float)($_SESSION['pending_encomenda_total'] ?? 0);
+        if (!$encId || $total <= 0) { echo json_encode(['error' => 'Sessão inválida']); exit; }
+
+        require_once BASE_PATH . '/includes/paypal_orders.php';
+        $token   = paypalGetAccessToken();
+        $orderId = $token ? paypalCreateOrder($total, $encId, $token) : '';
+
+        if (!$orderId) { echo json_encode(['error' => 'Erro ao contactar PayPal']); exit; }
+        echo json_encode(['id' => $orderId]);
+        exit;
+    }
+
+    // AJAX — captura a ordem aprovada e processa o pagamento
+    public function capturarOrdemPaypal(): void {
+        requireLogin();
+        header('Content-Type: application/json');
+        $data    = json_decode(file_get_contents('php://input'), true) ?? [];
+        $orderId = trim($data['order_id'] ?? '');
+        $encId   = (int)($data['enc_id']  ?? $_SESSION['pending_encomenda_id'] ?? 0);
+        if (!$orderId || !$encId) { echo json_encode(['error' => 'Dados inválidos']); exit; }
+
+        require_once BASE_PATH . '/includes/paypal_orders.php';
+        $token  = paypalGetAccessToken();
+        $result = $token ? paypalCaptureOrder($orderId, $token) : [];
+        $status = $result['status'] ?? '';
+
+        if ($status !== 'COMPLETED') {
+            echo json_encode(['error' => 'Pagamento não completado: ' . $status]);
+            exit;
+        }
+
+        $db  = getDB();
+        $enc = $db->prepare('SELECT * FROM encomendas WHERE id=? AND user_id=? AND status="pendente" LIMIT 1');
+        $enc->execute([$encId, currentUserId()]);
+        if (!$enc->fetch()) { echo json_encode(['error' => 'Encomenda inválida']); exit; }
+
+        $txId = $result['purchase_units'][0]['payments']['captures'][0]['id'] ?? $orderId;
+        $db->prepare('UPDATE encomendas SET status="pago" WHERE id=?')->execute([$encId]);
+        $db->prepare('INSERT INTO pagamentos (encomenda_id, valor, metodo, paypal_tx_id, status) VALUES (?,?,"paypal",?,"pago")')
+           ->execute([$encId, $_SESSION['pending_encomenda_total'] ?? 0, $txId]);
+
+        $this->processarPagamento($encId, $db);
+
+        unset($_SESSION['pending_encomenda_id'], $_SESSION['pending_encomenda_total'],
+              $_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+
+        echo json_encode(['redirect' => BASE_URL . '/checkout/sucesso?enc=' . $encId]);
         exit;
     }
 

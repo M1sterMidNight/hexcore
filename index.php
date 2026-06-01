@@ -94,12 +94,15 @@ $routes = [
     'GET /carrinho/count'            => ['CarrinhoController',  'count'],   // AJAX — devolve nº de itens
 
     // checkout
-    'GET /checkout'                  => ['CheckoutController',  'index'],
-    'POST /checkout'                 => ['CheckoutController',  'processar'],
-    'POST /checkout/aplicar-desconto'=> ['CheckoutController',  'aplicarDesconto'],
-    'GET /checkout/sucesso'          => ['CheckoutController',  'sucesso'],   // PayPal redireciona para aqui
-    'GET /checkout/cancelado'        => ['CheckoutController',  'cancelado'], // PayPal redireciona para aqui
-    'POST /checkout/ipn'             => ['CheckoutController',  'ipn'],       // notificação PayPal (webhook)
+    'GET /checkout'                     => ['CheckoutController', 'index'],
+    'POST /checkout'                    => ['CheckoutController', 'processar'],
+    'POST /checkout/aplicar-desconto'   => ['CheckoutController', 'aplicarDesconto'],
+    'GET /checkout/pagamento'           => ['CheckoutController', 'pagamento'],
+    'POST /checkout/paypal/criar-ordem' => ['CheckoutController', 'criarOrdemPaypal'],
+    'POST /checkout/paypal/capturar'    => ['CheckoutController', 'capturarOrdemPaypal'],
+    'GET /checkout/sucesso'             => ['CheckoutController', 'sucesso'],
+    'GET /checkout/cancelado'           => ['CheckoutController', 'cancelado'],
+    'POST /checkout/ipn'                => ['CheckoutController', 'ipn'],
 
     // área do cliente (precisa de login)
     'GET /conta'                     => ['ContaController',     'index'],
