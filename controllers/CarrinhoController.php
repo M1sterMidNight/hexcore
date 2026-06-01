@@ -52,9 +52,28 @@ class CarrinhoController {
         $db       = getDB();
         $items    = $this->getCartItems($db);
         $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto = (float)($_SESSION['checkout_desconto'] ?? 0);
         $codigo   = $_SESSION['checkout_codigo'] ?? '';
-        $total    = max(0, $subtotal - $desconto);
+        $desconto = 0.0;
+
+        // recalcula desconto sempre que há código activo — garante que percentuais ficam correctos
+        if ($codigo && $subtotal > 0) {
+            $db2  = getDB();
+            $stmt = $db2->prepare('SELECT * FROM codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
+            $stmt->execute([$codigo]);
+            $cod = $stmt->fetch();
+            if ($cod) {
+                $desconto = $cod['tipo'] === 'percentagem'
+                    ? round($subtotal * $cod['desconto'] / 100, 2)
+                    : min((float)$cod['desconto'], $subtotal);
+                $_SESSION['checkout_desconto'] = $desconto;
+            } else {
+                // código expirou entretanto — limpar
+                unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+                $codigo = '';
+            }
+        }
+
+        $total = max(0, $subtotal - $desconto);
         $pageTitle = 'Carrinho';
         require BASE_PATH . '/views/carrinho/index.php';
     }
