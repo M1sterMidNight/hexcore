@@ -1396,8 +1396,18 @@ class PainelController {
         if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try { $stock = $db->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            try { $tickets = $db->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' ORDER BY t.created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        $verTickets = hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) || hasDept(DEPT_TECNICO) || hasDept(DEPT_VENDAS);
+        if ($verTickets) {
+            try {
+                if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && !hasDept(DEPT_TECNICO) && !hasDept(DEPT_VENDAS))) {
+                    $tipoWhere = '';
+                } elseif (hasDept(DEPT_VENDAS)) {
+                    $tipoWhere = "AND t.tipo IN ('reclamacao','devolucao')";
+                } else {
+                    $tipoWhere = "AND t.tipo = 'suporte'";
+                }
+                $tickets = $db->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' $tipoWhere ORDER BY t.created_at DESC LIMIT 10")->fetchAll();
+            } catch (Throwable $e) {}
         }
         if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try { $restock = $db->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
