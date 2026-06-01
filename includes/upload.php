@@ -36,7 +36,7 @@ function handleUpload(string $fileKey, string $destSubDir, ?string &$error = nul
 
     // extensão derivada do MIME validado, nunca do nome fornecido pelo utilizador
     // evita que alguém envie "shell.php" com magic bytes de imagem e obtenha um .php executável
-    $mimeExt = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+    $mimeExt = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/avif' => 'avif'];
     $ext  = $mimeExt[$mime] ?? 'jpg';
     $nome = bin2hex(random_bytes(12)) . '.' . $ext;
     $dir  = UPLOADS_PATH . '/' . $destSubDir;
@@ -67,7 +67,7 @@ function handleUploadMedia(string $fileKey, string $destSubDir, ?string &$error 
 
     $mime = mime_content_type($file['tmp_name']);
 
-    $imageTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+    $imageTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/avif' => 'avif'];
     $videoTypes = ['video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/x-msvideo' => 'avi', 'video/webm' => 'webm'];
     $allTypes   = $imageTypes + $videoTypes;
 
