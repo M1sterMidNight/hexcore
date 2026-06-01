@@ -508,8 +508,11 @@ function validarFormulario() {
   if (!rgpd?.checked) { mostrarErroPaypal('Tens de aceitar os Termos e Condições.'); return false; }
   const tipoEnvio = document.querySelector('input[name="tipo_entrega"]:checked')?.value;
   if (tipoEnvio === 'envio') {
-    const morada = document.querySelector('[name="morada_selecionada"]')?.value || document.querySelector('[name="morada"]')?.value || '';
-    if (!morada.trim()) { mostrarErroPaypal('Preenche a morada de entrega.'); return false; }
+    const moradaId  = document.querySelector('input[name="morada_envio_id"]:checked')?.value;
+    const moradaTxt = document.querySelector('[name="morada"]')?.value?.trim() || '';
+    // válido se: morada guardada selecionada (id numérico) OU campo de texto preenchido
+    const valido = (moradaId && moradaId !== 'nova') || moradaTxt;
+    if (!valido) { mostrarErroPaypal('Preenche a morada de entrega.'); return false; }
   }
   return true;
 }
