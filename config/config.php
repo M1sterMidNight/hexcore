@@ -70,7 +70,7 @@ define('PORTES_GRATIS_ACIMA', 150.00); // envio grátis acima deste valor
 define('LOJA_MORADA',         'Rua da Tecnologia, 42, 3810-000 Aveiro');
 define('EMPRESA_NOME',        'HEXCORE, Lda.');
 define('EMPRESA_NIF',         '999 999 990');
-define('EMPRESA_CAPITAL',     '50.000,00 €');
+define('EMPRESA_CAPITAL',     '50.000,00 EUR');
 define('EMPRESA_MATRICULA',   '0000/0000');          // nº matrícula Conservatória do Registo Comercial
 define('EMPRESA_CAE',         '47410');               // CAE: comércio a retalho de computadores
 define('EMPRESA_TELEFONE',    '+351 234 000 042');
