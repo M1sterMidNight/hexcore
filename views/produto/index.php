@@ -265,16 +265,16 @@
                 if ($temLogo || $mostrarNome):
                   if ($clicavel): ?>
               <a href="<?= htmlspecialchars($produto['marca_website']) ?>" target="_blank" rel="noopener"
-                 style="display:inline-flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.2rem .5rem;text-decoration:none;">
+                 style="display:inline-flex;align-items:center;gap:.5rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;text-decoration:none;">
               <?php else: ?>
-              <span style="display:inline-flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.2rem .5rem;">
+              <span style="display:inline-flex;align-items:center;gap:.5rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;">
               <?php endif;
                 if ($temLogo): ?>
                 <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto['marca_logo']) ?>" alt="<?= htmlspecialchars($produto['marca_nome'] ?? '') ?>"
-                     style="height:22px;width:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.85;">
+                     style="height:28px;width:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.85;">
               <?php endif;
                 if ($mostrarNome): ?>
-                <span style="font-size:.8rem;font-weight:600;color:var(--accent);line-height:1;"><?= htmlspecialchars($produto['marca_nome']) ?></span>
+                <span style="font-size:.9rem;font-weight:600;color:var(--accent);line-height:1;"><?= htmlspecialchars($produto['marca_nome']) ?></span>
               <?php endif;
                 echo $clicavel ? '</a>' : '</span>';
                 endif; ?>
