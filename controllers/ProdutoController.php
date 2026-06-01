@@ -5,7 +5,7 @@ class ProdutoController {
         $db = getDB();
 
         $stmt = $db->prepare(
-            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome, m.logo AS marca_logo, m.website AS marca_website
+            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome, m.logo AS marca_logo, m.website AS marca_website, m.mostrar_nome AS marca_mostrar_nome, m.clicavel AS marca_clicavel
              FROM produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN marcas m ON m.id = p.marca_id

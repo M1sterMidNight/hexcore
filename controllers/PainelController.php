@@ -532,7 +532,7 @@ class PainelController {
         $this->checkAccess();
         $db   = $this->db();
         $stmt = $db->prepare(
-            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome, m.logo AS marca_logo, m.website AS marca_website
+            'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome, m.logo AS marca_logo, m.website AS marca_website, m.mostrar_nome AS marca_mostrar_nome, m.clicavel AS marca_clicavel
              FROM produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN marcas m ON m.id = p.marca_id
@@ -2054,10 +2054,12 @@ class PainelController {
         $db     = $this->db();
         $errors = [];
 
-        $nome    = trim($_POST['nome']    ?? '');
-        $website = trim($_POST['website'] ?? '');
-        $ordem   = (int)($_POST['ordem']  ?? 0);
-        $ativo   = isset($_POST['ativo']) ? 1 : 0;
+        $nome         = trim($_POST['nome']    ?? '');
+        $website      = trim($_POST['website'] ?? '');
+        $ordem        = (int)($_POST['ordem']  ?? 0);
+        $ativo        = isset($_POST['ativo'])        ? 1 : 0;
+        $mostrar_nome = isset($_POST['mostrar_nome']) ? 1 : 0;
+        $clicavel     = isset($_POST['clicavel'])     ? 1 : 0;
 
         if (!$nome) $errors[] = 'Nome obrigatório.';
         $errors = array_merge($errors, validateMaxLength($_POST, ['nome' => 100, 'website' => 255]));
@@ -2091,15 +2093,15 @@ class PainelController {
         }
 
         if ($id) {
-            $sql    = "UPDATE marcas SET nome=?,website=?,ordem=?,ativo=?";
-            $params = [$nome, $website ?: null, $ordem, $ativo];
+            $sql    = "UPDATE marcas SET nome=?,website=?,ordem=?,ativo=?,mostrar_nome=?,clicavel=?";
+            $params = [$nome, $website ?: null, $ordem, $ativo, $mostrar_nome, $clicavel];
             if ($logo) { $sql .= ",logo=?"; $params[] = $logo; }
             $sql .= " WHERE id=?"; $params[] = $id;
             $db->prepare($sql)->execute($params);
             auditLog('marca_edit', 'marcas', $id);
         } else {
-            $db->prepare("INSERT INTO marcas (nome,website,logo,ordem,ativo) VALUES (?,?,?,?,?)")
-               ->execute([$nome, $website ?: null, $logo, $ordem, $ativo]);
+            $db->prepare("INSERT INTO marcas (nome,website,logo,ordem,ativo,mostrar_nome,clicavel) VALUES (?,?,?,?,?,?,?)")
+               ->execute([$nome, $website ?: null, $logo, $ordem, $ativo, $mostrar_nome, $clicavel]);
             $id = (int)$db->lastInsertId();
             auditLog('marca_create', 'marcas', $id);
         }

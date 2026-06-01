@@ -34,6 +34,20 @@
             </label>
           </div>
           <div class="col-12">
+            <label class="d-flex align-items-center gap-2">
+              <input type="checkbox" name="mostrar_nome" <?= ($marca['mostrar_nome'] ?? 1) ? 'checked' : '' ?> style="width:18px;height:18px;">
+              <span>Mostrar nome da marca na página do produto</span>
+            </label>
+            <small class="text-muted d-block mt-1" style="padding-left:26px;">Aparece como badge ao lado do logo</small>
+          </div>
+          <div class="col-12">
+            <label class="d-flex align-items-center gap-2">
+              <input type="checkbox" name="clicavel" <?= ($marca['clicavel'] ?? 0) ? 'checked' : '' ?> style="width:18px;height:18px;">
+              <span>Marca clicável (abre o website)</span>
+            </label>
+            <small class="text-muted d-block mt-1" style="padding-left:26px;">Só funciona se o campo Website estiver preenchido</small>
+          </div>
+          <div class="col-12">
             <label class="hx-label">Logo</label>
             <?php if (!empty($marca['logo'])): ?>
             <div class="d-flex align-items-center gap-3 mb-2">

@@ -104,12 +104,14 @@ CREATE TABLE `subcategorias` (
 -- preco_promo só activo quando hoje está entre promo_inicio e promo_fim
 -- marcas de produtos — geridas no painel em /painel/marcas
 CREATE TABLE IF NOT EXISTS `marcas` (
-  `id`      int(11)      NOT NULL AUTO_INCREMENT,
-  `nome`    varchar(100) NOT NULL,
-  `logo`    varchar(255) DEFAULT NULL,
-  `website` varchar(255) DEFAULT NULL,
-  `ativo`   tinyint(1)   NOT NULL DEFAULT 1,
-  `ordem`   int(11)      NOT NULL DEFAULT 0,
+  `id`           int(11)      NOT NULL AUTO_INCREMENT,
+  `nome`         varchar(100) NOT NULL,
+  `logo`         varchar(255) DEFAULT NULL,
+  `website`      varchar(255) DEFAULT NULL,
+  `ativo`        tinyint(1)   NOT NULL DEFAULT 1,
+  `ordem`        int(11)      NOT NULL DEFAULT 0,
+  `mostrar_nome` tinyint(1)   NOT NULL DEFAULT 1,
+  `clicavel`     tinyint(1)   NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `nome` (`nome`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
