@@ -64,10 +64,34 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                        placeholder="000000000" maxlength="9">
               </div>
               <div class="col-6">
-                <label class="hx-label" for="inp-contacto">Contacto</label>
-                <input type="tel" name="contacto" id="inp-contacto" class="hx-input" autocomplete="tel" maxlength="20"
-                       value="<?= htmlspecialchars($userData['contacto'] ?? '') ?>"
-                       placeholder="+351 900 000 000">
+                <label class="hx-label" for="inp-contacto-num">Contacto</label>
+                <?php
+                  $contactoRaw = $userData['contacto'] ?? '';
+                  $prefixos = ['+351','+34','+44','+33','+49','+39','+31','+55','+1'];
+                  $prefSaved = '+351'; $numSaved = $contactoRaw;
+                  foreach ($prefixos as $p) {
+                    if (str_starts_with($contactoRaw, $p)) { $prefSaved = $p; $numSaved = trim(substr($contactoRaw, strlen($p))); break; }
+                  }
+                ?>
+                <input type="hidden" name="contacto" id="inp-contacto">
+                <div class="d-flex gap-1">
+                  <select id="inp-contacto-prefix" class="hx-input" style="width:95px;flex-shrink:0;padding:.45rem .3rem;">
+                    <option value="+351" <?= $prefSaved==='+351'?'selected':'' ?>>🇵🇹 +351</option>
+                    <option value="+34"  <?= $prefSaved==='+34' ?'selected':'' ?>>🇪🇸 +34</option>
+                    <option value="+44"  <?= $prefSaved==='+44' ?'selected':'' ?>>🇬🇧 +44</option>
+                    <option value="+33"  <?= $prefSaved==='+33' ?'selected':'' ?>>🇫🇷 +33</option>
+                    <option value="+49"  <?= $prefSaved==='+49' ?'selected':'' ?>>🇩🇪 +49</option>
+                    <option value="+39"  <?= $prefSaved==='+39' ?'selected':'' ?>>🇮🇹 +39</option>
+                    <option value="+31"  <?= $prefSaved==='+31' ?'selected':'' ?>>🇳🇱 +31</option>
+                    <option value="+55"  <?= $prefSaved==='+55' ?'selected':'' ?>>🇧🇷 +55</option>
+                    <option value="+1"   <?= $prefSaved==='+1'  ?'selected':'' ?>>🇺🇸 +1</option>
+                  </select>
+                  <input type="tel" id="inp-contacto-num" class="hx-input" inputmode="numeric"
+                         pattern="[0-9 ]*" maxlength="15" autocomplete="tel-national"
+                         placeholder="912 345 678"
+                         value="<?= htmlspecialchars($numSaved) ?>"
+                         oninput="this.value=this.value.replace(/[^0-9 ]/g,'')">
+                </div>
               </div>
             </div>
             <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer;font-size:.85rem;">
@@ -445,6 +469,17 @@ document.getElementById('checkout-form').addEventListener('submit', function(e) 
   if (!document.getElementById('chk-rgpd').checked) {
     e.preventDefault();
     alert('Tens de aceitar os Termos e Condições para continuar.');
+  }
+});
+
+// combina prefixo + número no hidden field antes de submeter
+document.querySelector('form').addEventListener('submit', function() {
+  const prefix = document.getElementById('inp-contacto-prefix');
+  const num    = document.getElementById('inp-contacto-num');
+  const hidden = document.getElementById('inp-contacto');
+  if (prefix && num && hidden) {
+    const digits = num.value.replace(/\s/g, '');
+    hidden.value = digits ? prefix.value + digits : '';
   }
 });
 </script>
