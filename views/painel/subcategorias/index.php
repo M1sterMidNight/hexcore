@@ -83,7 +83,7 @@ $pageTitle = 'Subcategorias'; ?>
             </a>
           </td>
           <td><span class="hx-badge <?= $s['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $s['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
-          <td class="d-flex gap-1">
+          <td><div class="d-flex gap-1">
             <button type="button" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"
               onclick="editarSub(<?= $s['id'] ?>, <?= htmlspecialchars(json_encode($s['titulo'])) ?>, <?= $s['categoria_id'] ?>, <?= $s['ordem'] ?>, <?= $s['ativo'] ?>)">
               <i class="bi bi-pencil"></i>
@@ -97,7 +97,7 @@ $pageTitle = 'Subcategorias'; ?>
               </button>
             </form>
             <?php endif; ?>
-          </td>
+          </div></td>
         </tr>
         <?php endforeach; ?>
       </tbody>

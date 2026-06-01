@@ -27,7 +27,7 @@
           </td>
           <td><span class="hx-badge hx-badge-muted"><?= (int)$m['total_produtos'] ?></span></td>
           <td><span class="hx-badge <?= $m['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $m['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
-          <td class="d-flex gap-2">
+          <td><div class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/marca/<?= $m['id'] ?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
             <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/marca/<?= $m['id'] ?>/eliminar"
@@ -36,7 +36,7 @@
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
             <?php endif; ?>
-          </td>
+          </div></td>
         </tr>
         <?php endforeach; ?>
         <?php if (empty($marcas)): ?>

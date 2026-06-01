@@ -75,7 +75,7 @@ $pageTitle = 'Categorias'; ?>
             </a>
           </td>
           <td><span class="hx-badge <?= $c['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $c['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
-          <td class="d-flex gap-1">
+          <td><div class="d-flex gap-1">
             <button type="button" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"
               onclick="editarCategoria(<?= $c['id'] ?>, <?= htmlspecialchars(json_encode($c['titulo'])) ?>, <?= $c['ativo'] ?>)">
               <i class="bi bi-pencil"></i>
@@ -89,7 +89,7 @@ $pageTitle = 'Categorias'; ?>
               </button>
             </form>
             <?php endif; ?>
-          </td>
+          </div></td>
         </tr>
         <?php endforeach; ?>
       </tbody>

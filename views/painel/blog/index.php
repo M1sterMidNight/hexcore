@@ -25,7 +25,7 @@ $pageTitle = 'Blog'; ?>
           <!-- só dois estados: publicado (visível no blog) ou rascunho (invisível) -->
           <td><span class="hx-badge <?= $p['status']==='publicado' ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $p['status']==='publicado' ? 'Publicado' : 'Rascunho' ?></span></td>
           <td class="text-muted" style="font-size:.8rem;"><?= date('d/m/Y',strtotime($p['created_at'])) ?></td>
-          <td class="d-flex gap-2">
+          <td><div class="d-flex gap-2">
             <a href="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
             <a href="<?= BASE_URL . ($p['status'] === 'publicado' ? '/blog/'.htmlspecialchars($p['slug']) : '/painel/blog/'.$p['id'].'/preview') ?>" target="_blank" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="<?= $p['status'] === 'rascunho' ? 'Pré-visualizar' : 'Ver no blog' ?>"><i class="bi bi-eye"></i></a>
             <form method="POST" action="<?= BASE_URL ?>/painel/blog/<?=$p['id']?>/eliminar"
@@ -33,7 +33,7 @@ $pageTitle = 'Blog'; ?>
               <?= csrfInput() ?>
               <button type="submit" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;color:var(--danger);" title="Eliminar"><i class="bi bi-trash"></i></button>
             </form>
-          </td>
+          </div></td>
         </tr>
         <?php endforeach; ?>
       </tbody>
