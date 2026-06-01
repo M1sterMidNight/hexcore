@@ -108,5 +108,26 @@ function confirmarEliminarProduto(nome) {
 }
 </script>
 
-<!-- paginação compacta — array_merge mantém filtros activos ao mudar de página -->
-<?php if ($totalPaginas>1): ?><nav class="mt-3"><ul class="hx-pagination"><?php for($i=1;$i<=$totalPaginas;$i++): ?><li class="<?=$i===$p?'active':''?>"><a href="?<?=http_build_query(array_merge($_GET,['p'=>$i]))?>"><?=$i?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
+<?php
+$_qs = array_diff_key($_GET, ['p' => '']);
+$_pg = fn(int $pg) => '?' . http_build_query(array_merge($_qs, ['p' => $pg]));
+$_ini = ($p - 1) * 20 + 1; $_fim = min($p * 20, $total);
+?>
+<div class="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <span style="font-size:.82rem;color:var(--text-muted);">
+    <?= $total > 0 ? "A mostrar {$_ini}–{$_fim} de {$total} produto" . ($total !== 1 ? 's' : '') : '0 produtos encontrados' ?>
+  </span>
+  <?php if ($totalPaginas > 1): ?>
+  <ul class="hx-pagination">
+    <li><?php if ($p > 1): ?><a href="<?= $_pg($p - 1) ?>" class="hx-page-btn" title="Anterior"><i class="bi bi-chevron-left" style="font-size:.8rem;"></i></a><?php else: ?><span class="hx-page-btn" style="opacity:.3;cursor:not-allowed;pointer-events:none;"><i class="bi bi-chevron-left" style="font-size:.8rem;"></i></span><?php endif; ?></li>
+    <?php
+    $pages2 = []; for ($i=1;$i<=$totalPaginas;$i++) { if ($i===1||$i===$totalPaginas||($i>=$p-2&&$i<=$p+2)) $pages2[]=$i; }
+    $prevP = null;
+    foreach ($pages2 as $pg):
+        if ($prevP !== null && $pg - $prevP > 1): ?><li><span class="hx-page-btn" style="cursor:default;border:none;pointer-events:none;color:var(--text-muted);">…</span></li><?php endif; ?>
+    <li><a href="<?= $_pg($pg) ?>" class="hx-page-btn <?= $pg===$p?'active':'' ?>"><?= $pg ?></a></li>
+    <?php $prevP=$pg; endforeach; ?>
+    <li><?php if ($p < $totalPaginas): ?><a href="<?= $_pg($p + 1) ?>" class="hx-page-btn" title="Próxima"><i class="bi bi-chevron-right" style="font-size:.8rem;"></i></a><?php else: ?><span class="hx-page-btn" style="opacity:.3;cursor:not-allowed;pointer-events:none;"><i class="bi bi-chevron-right" style="font-size:.8rem;"></i></span><?php endif; ?></li>
+  </ul>
+  <?php endif; ?>
+</div>

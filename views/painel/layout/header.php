@@ -225,7 +225,9 @@
       <div class="pnl-topbar-right">
         <?php
         $db2 = getDB();
-        $bellStock = $bellTickets = $bellRestock = [];
+        $bellStock = $bellTickets = $bellRestock = $bellMensagens = $bellReparacoes = [];
+        $bellTicketsLabel = 'Tickets Abertos';
+
         if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try { $bellStock = $db2->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
@@ -233,11 +235,11 @@
         if ($verTickets) {
             try {
                 if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && !hasDept(DEPT_TECNICO) && !hasDept(DEPT_VENDAS))) {
-                    $tipoWhere2 = '';
+                    $tipoWhere2 = ''; $bellTicketsLabel = 'Tickets Abertos';
                 } elseif (hasDept(DEPT_VENDAS)) {
-                    $tipoWhere2 = "AND t.tipo IN ('reclamacao','devolucao')";
+                    $tipoWhere2 = "AND t.tipo IN ('reclamacao','devolucao')"; $bellTicketsLabel = 'Tickets Vendas';
                 } else {
-                    $tipoWhere2 = "AND t.tipo = 'suporte'";
+                    $tipoWhere2 = "AND t.tipo = 'suporte'"; $bellTicketsLabel = 'Tickets Suporte';
                 }
                 $bellTickets = $db2->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' $tipoWhere2 ORDER BY t.created_at DESC LIMIT 10")->fetchAll();
             } catch (Throwable $e) {}
@@ -245,14 +247,18 @@
         if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
             try { $bellRestock = $db2->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        $totalAlertas = count($bellStock) + count($bellTickets) + count($bellRestock);
+        if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $bellMensagens = $db2->query("SELECT id, nome, assunto FROM contactos WHERE status='nova' ORDER BY created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $bellReparacoes = $db2->query("SELECT r.id, r.tipo_dispositivo, r.marca, r.modelo, r.status FROM reparacoes r WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+        }
+        $totalAlertas = count($bellStock) + count($bellTickets) + count($bellRestock) + count($bellMensagens) + count($bellReparacoes);
         ?>
         <div class="pnl-bell-wrap" style="position:relative;">
           <button id="pnlBellBtn" class="btn-hex btn-hex-ghost pnl-topbar-badge" style="padding:.3rem .55rem;border:none;background:none;cursor:pointer;" title="Notificações">
             <i class="bi bi-bell<?= $totalAlertas ? '-fill' : '' ?>" style="color:<?= $totalAlertas ? 'var(--warning)' : 'var(--text-muted)' ?>;font-size:1.1rem;"></i>
-            <?php if ($totalAlertas): ?>
-            <span style="position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;"><?= $totalAlertas ?></span>
-            <?php endif; ?>
+            <span id="pnlBellBadge" style="position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;font-size:.65rem;width:16px;height:16px;display:<?= $totalAlertas ? 'flex' : 'none' ?>;align-items:center;justify-content:center;font-weight:700;"><?= $totalAlertas ?: 0 ?></span>
           </button>
           <div id="pnlBellDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:320px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;max-height:420px;overflow-y:auto;">
             <?php if (!$totalAlertas): ?>
@@ -286,7 +292,7 @@
               <div class="bell-acc" style="border-bottom:1px solid var(--border);">
                 <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(0,229,255,.06);user-select:none;">
                   <i class="bi bi-headset" style="color:var(--accent);font-size:.88rem;flex-shrink:0;"></i>
-                  <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;flex:1;">Tickets Abertos</span>
+                  <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;flex:1;"><?= htmlspecialchars($bellTicketsLabel) ?></span>
                   <span style="font-size:.68rem;font-weight:700;color:#0a0a0f;background:var(--accent);border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellTickets) ?></span>
                   <i class="bi bi-chevron-down b-arrow" style="color:var(--accent);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
                 </div>
@@ -306,7 +312,7 @@
               <?php endif; ?>
 
               <?php if ($bellRestock): ?>
-              <div class="bell-acc">
+              <div class="bell-acc" style="border-bottom:1px solid var(--border);">
                 <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(167,139,250,.08);user-select:none;">
                   <i class="bi bi-arrow-repeat" style="color:#a78bfa;font-size:.88rem;flex-shrink:0;"></i>
                   <span style="font-size:.72rem;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.07em;flex:1;">Restock Pendente</span>
@@ -320,6 +326,53 @@
                     <div style="flex:1;min-width:0;">
                       <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($r['titulo']) ?></div>
                       <div style="font-size:.75rem;color:var(--text-muted);">Pedido: <?= $r['qt_pedida'] ?> unid. — aguarda aprovação</div>
+                    </div>
+                    <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+                  </a>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <?php endif; ?>
+
+              <?php if ($bellMensagens): ?>
+              <div class="bell-acc" style="border-bottom:1px solid var(--border);">
+                <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(34,197,94,.07);user-select:none;">
+                  <i class="bi bi-envelope-fill" style="color:#22c55e;font-size:.88rem;flex-shrink:0;"></i>
+                  <span style="font-size:.72rem;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:.07em;flex:1;">Mensagens Novas</span>
+                  <span style="font-size:.68rem;font-weight:700;color:#fff;background:#22c55e;border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellMensagens) ?></span>
+                  <i class="bi bi-chevron-down b-arrow" style="color:#22c55e;font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
+                </div>
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">
+                  <?php foreach ($bellMensagens as $m): ?>
+                  <a href="<?= BASE_URL ?>/painel/mensagens/<?= $m['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(34,197,94,.07)'" onmouseout="this.style.background=''">
+                    <i class="bi bi-envelope" style="color:#22c55e;flex-shrink:0;"></i>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($m['assunto']) ?></div>
+                      <div style="font-size:.75rem;color:var(--text-muted);"><?= htmlspecialchars($m['nome']) ?></div>
+                    </div>
+                    <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+                  </a>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <?php endif; ?>
+
+              <?php if ($bellReparacoes): ?>
+              <?php $repStatusLabel = ['recebido'=>'Recebido','aguarda_aprovacao'=>'Aguarda Aprovação','aguarda_pecas'=>'Aguarda Peças']; ?>
+              <div class="bell-acc">
+                <div data-bell-toggle style="display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem;cursor:pointer;background:rgba(251,191,36,.07);user-select:none;">
+                  <i class="bi bi-tools" style="color:#fbbf24;font-size:.88rem;flex-shrink:0;"></i>
+                  <span style="font-size:.72rem;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:.07em;flex:1;">Reparações</span>
+                  <span style="font-size:.68rem;font-weight:700;color:#000;background:#fbbf24;border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellReparacoes) ?></span>
+                  <i class="bi bi-chevron-down b-arrow" style="color:#fbbf24;font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
+                </div>
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">
+                  <?php foreach ($bellReparacoes as $r): ?>
+                  <a href="<?= BASE_URL ?>/painel/reparacao/<?= $r['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(251,191,36,.07)'" onmouseout="this.style.background=''">
+                    <i class="bi bi-tools" style="color:#fbbf24;flex-shrink:0;"></i>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($r['marca'].' '.$r['modelo']) ?></div>
+                      <div style="font-size:.75rem;color:var(--text-muted);"><?= htmlspecialchars($r['tipo_dispositivo']) ?> — <span style="color:#fbbf24;"><?= $repStatusLabel[$r['status']] ?? $r['status'] ?></span></div>
                     </div>
                     <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
                   </a>

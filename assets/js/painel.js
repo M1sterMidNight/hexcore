@@ -88,6 +88,8 @@ window.confirmarEliminar = function (nome, aviso) {
         <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">${itemsHtml}</div>
       </div>`;
 
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
     // reconstrói o HTML do dropdown a partir do JSON (chamado ao abrir e no timer)
     const buildBellHtml = d => {
       const base = window.BASE_URL;
@@ -99,36 +101,62 @@ window.confirmarEliminar = function (nome, aviso) {
           <a href="${base}/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.08)'" onmouseout="this.style.background=''">
             <i class="bi bi-box-seam" style="color:var(--warning);flex-shrink:0;"></i>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.titulo}</div>
-              <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);">${s.stock}</strong> / mín. ${s.stock_minimo}</div>
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.titulo)}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">Stock: <strong style="color:var(--danger);">${esc(s.stock)}</strong> / mín. ${esc(s.stock_minimo)}</div>
             </div>
             <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
           </a>`).join('');
         h += bellSection('bi-exclamation-triangle-fill', 'var(--warning)', '#fff', 'rgba(255,152,0,.08)', 'Stock Baixo', d.stock.length, items);
       }
       if (d.tickets && d.tickets.length) {
+        const label = d.ticketsLabel || 'Tickets Abertos';
         const items = d.tickets.map(t => `
           <a href="${base}/painel/ticket/${t.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
             <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.assunto}</div>
-              <div style="font-size:.75rem;color:var(--text-muted);">#${t.id} — ${t.nome}</div>
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.assunto)}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">#${esc(t.id)} — ${esc(t.nome)}</div>
             </div>
             <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
           </a>`).join('');
-        h += bellSection('bi-headset', 'var(--accent)', '#0a0a0f', 'rgba(0,229,255,.06)', 'Tickets Abertos', d.tickets.length, items);
+        h += bellSection('bi-headset', 'var(--accent)', '#0a0a0f', 'rgba(0,229,255,.06)', label, d.tickets.length, items);
       }
       if (d.restock && d.restock.length) {
         const items = d.restock.map(r => `
           <a href="${base}/painel/restock/${r.id}/rever" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(167,139,250,.07)'" onmouseout="this.style.background=''">
             <i class="bi bi-arrow-repeat" style="color:#a78bfa;flex-shrink:0;"></i>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.titulo}</div>
-              <div style="font-size:.75rem;color:var(--text-muted);">Pedido: ${r.qt_pedida} unid. — aguarda aprovação</div>
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.titulo)}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">Pedido: ${esc(r.qt_pedida)} unid. — aguarda aprovação</div>
             </div>
             <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
           </a>`).join('');
         h += bellSection('bi-arrow-repeat', '#a78bfa', '#fff', 'rgba(167,139,250,.08)', 'Restock Pendente', d.restock.length, items);
+      }
+      if (d.mensagens && d.mensagens.length) {
+        const items = d.mensagens.map(m => `
+          <a href="${base}/painel/mensagens/${m.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(34,197,94,.07)'" onmouseout="this.style.background=''">
+            <i class="bi bi-envelope" style="color:#22c55e;flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.assunto)}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">${esc(m.nome)}</div>
+            </div>
+            <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+          </a>`).join('');
+        h += bellSection('bi-envelope-fill', '#22c55e', '#fff', 'rgba(34,197,94,.07)', 'Mensagens Novas', d.mensagens.length, items);
+      }
+      if (d.reparacoes && d.reparacoes.length) {
+        const sLabel = {recebido:'Recebido',aguarda_aprovacao:'Aguarda Aprovação',aguarda_pecas:'Aguarda Peças'};
+        const items = d.reparacoes.map(r => `
+          <a href="${base}/painel/reparacao/${r.id}" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(251,191,36,.07)'" onmouseout="this.style.background=''">
+            <i class="bi bi-tools" style="color:#fbbf24;flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.marca)} ${esc(r.modelo)}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">${esc(r.tipo_dispositivo)} — <span style="color:#fbbf24;">${esc(sLabel[r.status] || r.status)}</span></div>
+            </div>
+            <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:.75rem;flex-shrink:0;"></i>
+          </a>`).join('');
+        h += bellSection('bi-tools', '#fbbf24', '#000', 'rgba(251,191,36,.07)', 'Reparações', d.reparacoes.length, items);
       }
       return h;
     };
@@ -139,7 +167,7 @@ window.confirmarEliminar = function (nome, aviso) {
         const r = await fetch(window.BASE_URL + '/painel/alertas', { credentials: 'same-origin' });
         if (!r.ok) return;
         const d = await r.json();
-        const badge = bellBtn.querySelector('span');
+        const badge = document.getElementById('pnlBellBadge');
         const icon  = bellBtn.querySelector('i');
         if (d.total > 0) {
           if (badge) { badge.textContent = d.total; badge.style.display = 'flex'; }

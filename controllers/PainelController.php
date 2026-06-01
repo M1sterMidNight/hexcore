@@ -1397,29 +1397,44 @@ class PainelController {
     public function alertasJson(): void {
         $this->checkAccess();
         $db = $this->db();
-        $stock = $tickets = $restock = [];
+        $stock = $tickets = $restock = $mensagens = $reparacoes = [];
+        $ticketsLabel = 'Tickets Abertos';
 
         if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            try { $stock = $db->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+            try { $stock = $db->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
         }
         $verTickets = hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) || hasDept(DEPT_TECNICO) || hasDept(DEPT_VENDAS);
         if ($verTickets) {
             try {
                 if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && !hasDept(DEPT_TECNICO) && !hasDept(DEPT_VENDAS))) {
-                    $tipoWhere = '';
+                    $tipoWhere = ''; $ticketsLabel = 'Tickets Abertos';
                 } elseif (hasDept(DEPT_VENDAS)) {
-                    $tipoWhere = "AND t.tipo IN ('reclamacao','devolucao')";
+                    $tipoWhere = "AND t.tipo IN ('reclamacao','devolucao')"; $ticketsLabel = 'Tickets Vendas';
                 } else {
-                    $tipoWhere = "AND t.tipo = 'suporte'";
+                    $tipoWhere = "AND t.tipo = 'suporte'"; $ticketsLabel = 'Tickets Suporte';
                 }
-                $tickets = $db->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' $tipoWhere ORDER BY t.created_at DESC LIMIT 10")->fetchAll();
+                $tickets = $db->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' $tipoWhere ORDER BY t.created_at DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
             } catch (Throwable $e) {}
         }
         if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            try { $restock = $db->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+            try { $restock = $db->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+        }
+        if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $mensagens = $db->query("SELECT id, nome, assunto FROM contactos WHERE status='nova' ORDER BY created_at DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+        }
+        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+            try { $reparacoes = $db->query("SELECT r.id, r.tipo_dispositivo, r.marca, r.modelo, r.status FROM reparacoes r WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
         }
 
-        $this->json(['stock' => $stock, 'tickets' => $tickets, 'restock' => $restock, 'total' => count($stock) + count($tickets) + count($restock)]);
+        $this->json([
+            'stock'        => $stock,
+            'tickets'      => $tickets,
+            'ticketsLabel' => $ticketsLabel,
+            'restock'      => $restock,
+            'mensagens'    => $mensagens,
+            'reparacoes'   => $reparacoes,
+            'total'        => count($stock) + count($tickets) + count($restock) + count($mensagens) + count($reparacoes),
+        ]);
     }
 
     // newsletter
