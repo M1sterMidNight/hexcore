@@ -559,7 +559,18 @@ class PainelController {
         $hasPurchased = false;
         $isWishlisted = false;
         $produtosRelacionados = [];
-        $isPreview = true;
+
+        $hasPromo   = !empty($produto['preco_promo'])
+                      && (empty($produto['promo_inicio']) || $produto['promo_inicio'] <= date('Y-m-d'))
+                      && (empty($produto['promo_fim'])    || $produto['promo_fim']    >= date('Y-m-d'));
+        $precoFinal = $hasPromo ? $produto['preco_promo'] : $produto['preco'];
+        $inWishlist  = false;
+        $wishlistIds = [];
+        $jaAvaliou   = false;
+        $podeAvaliar = false;
+        $pageTitle   = $produto['titulo'];
+
+        $isPreview      = true;
         $previewEditUrl = BASE_URL . '/painel/produto/' . $id . '/editar';
 
         require BASE_PATH . '/views/produto/index.php';
