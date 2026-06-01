@@ -47,10 +47,10 @@
           <?php endif; ?>
         </div>
         <?php endif; ?>
-        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="aspect-ratio:1;max-height:520px;min-height:220px;">
+        <div class="hx-card overflow-hidden position-relative flex-grow-1" style="display:flex;align-items:center;justify-content:center;min-height:200px;">
           <?php if (!empty($galleryImgs)): ?>
           <img id="main-img" src="<?= $galleryImgs[0] ?>" alt="<?= htmlspecialchars($produto['titulo']) ?>"
-               style="width:100%;height:100%;object-fit:contain;padding:.75rem;transition:opacity .2s;">
+               style="max-width:100%;max-height:520px;width:auto;height:auto;object-fit:contain;padding:.75rem;display:block;transition:opacity .2s;">
           <?php if (count($galleryImgs) > 1): ?>
           <button class="hx-gallery-arrow hx-gallery-prev" id="gallery-prev"><i class="bi bi-chevron-left"></i></button>
           <button class="hx-gallery-arrow hx-gallery-next" id="gallery-next"><i class="bi bi-chevron-right"></i></button>
