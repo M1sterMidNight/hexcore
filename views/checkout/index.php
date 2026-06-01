@@ -526,25 +526,38 @@ function mostrarErroPaypal(msg) {
 paypal.Buttons({
   createOrder: async function() {
     combinarContacto();
-    if (!validarFormulario()) throw new Error('Validação falhou');
+    console.log('[PayPal] createOrder iniciado');
+    if (!validarFormulario()) { console.log('[PayPal] validação falhou'); throw new Error('Validação falhou'); }
 
     const form = document.getElementById('checkout-form');
     const data = new FormData(form);
     data.append('ajax', '1');
 
-    const r = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', {
-      method: 'POST', body: data
-    }).then(r => r.json()).catch(() => ({ success: false, error: 'Erro de rede.' }));
+    console.log('[PayPal] a chamar processar-ajax...');
+    let r;
+    try {
+      const resp = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', { method: 'POST', body: data });
+      const text = await resp.text();
+      console.log('[PayPal] processar-ajax resposta:', text);
+      r = JSON.parse(text);
+    } catch(e) { console.error('[PayPal] processar-ajax erro:', e); throw e; }
 
     if (!r.success) { mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
 
-    const ord = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enc_id: r.enc_id })
-    }).then(r => r.json()).catch(() => ({ error: 'Erro PayPal' }));
+    console.log('[PayPal] enc_id:', r.enc_id, '— a criar ordem PayPal...');
+    let ord;
+    try {
+      const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enc_id: r.enc_id })
+      });
+      const text2 = await resp2.text();
+      console.log('[PayPal] criar-ordem resposta:', text2);
+      ord = JSON.parse(text2);
+    } catch(e) { console.error('[PayPal] criar-ordem erro:', e); throw e; }
 
     if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
+    console.log('[PayPal] order ID:', ord.id);
     return ord.id;
   },
   onApprove: async function(data) {
