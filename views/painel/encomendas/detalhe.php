@@ -93,6 +93,14 @@ $pageTitle = 'Encomenda #'.$encomenda['id']; ?>
         <p class="text-muted mt-2 mb-0" style="font-size:.8rem;">Registada: <?= date('d/m/Y H:i',strtotime($encomenda['created_at'])) ?></p>
         <!-- link para a fatura — abre numa tab nova, é uma página de impressão standalone (conta/fatura.php) -->
         <a href="<?= BASE_URL ?>/conta/fatura/<?= $encomenda['id'] ?>" target="_blank" class="btn-hex btn-hex-ghost mt-3 w-100" style="text-align:center;"><i class="bi bi-printer"></i> Imprimir fatura</a>
+        <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) && $encomenda['status'] === 'pago'): ?>
+        <form method="POST" action="<?= BASE_URL ?>/painel/encomenda/<?= $encomenda['id'] ?>/reenviar-fatura" class="mt-2">
+          <?= csrfInput() ?>
+          <button type="submit" class="btn-hex btn-hex-ghost w-100" style="text-align:center;font-size:.85rem;">
+            <i class="bi bi-envelope-arrow-up"></i> Reenviar fatura por email
+          </button>
+        </form>
+        <?php endif; ?>
       </div>
     </div>
   </div>

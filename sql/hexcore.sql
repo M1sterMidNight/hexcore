@@ -243,6 +243,7 @@ CREATE TABLE `codigos_desconto` (
   `desconto` decimal(10,2) NOT NULL,
   `usos_max` int(11) DEFAULT NULL,
   `usos_atuais` int(11) NOT NULL DEFAULT 0,
+  `usos_max_por_conta` int(11) DEFAULT NULL,
   `validade` date DEFAULT NULL,
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),

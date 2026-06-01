@@ -141,11 +141,20 @@ $routes = [
     // encomendas
     'GET /painel/encomendas'                   => ['PainelController', 'encomendas'],
     'GET /painel/encomenda/{id}'               => ['PainelController', 'encomenda'],
-    'POST /painel/encomenda/{id}/atualizar'    => ['PainelController', 'atualizarEncomenda'],
+    'POST /painel/encomenda/{id}/atualizar'       => ['PainelController', 'atualizarEncomenda'],
+    'POST /painel/encomenda/{id}/reenviar-fatura' => ['PainelController', 'reenviarFatura'],
 
     // stock
     'GET /painel/stock'                        => ['PainelController', 'stock'],
     'POST /painel/stock/atualizar'             => ['PainelController', 'atualizarStock'],
+
+    // códigos de desconto
+    'GET /painel/descontos'                    => ['PainelController', 'descontos'],
+    'GET /painel/descontos/criar'              => ['PainelController', 'criarDescontoForm'],
+    'POST /painel/desconto/guardar'            => ['PainelController', 'guardarDesconto'],
+    'GET /painel/desconto/{id}/editar'         => ['PainelController', 'editarDescontoForm'],
+    'POST /painel/desconto/{id}/guardar'       => ['PainelController', 'guardarDesconto'],
+    'POST /painel/desconto/{id}/eliminar'      => ['PainelController', 'eliminarDesconto'],
 
     // marcas (CRUD)
     'GET /painel/marcas'                       => ['PainelController', 'marcas'],

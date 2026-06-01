@@ -210,6 +210,28 @@ class PainelController {
         $this->render('encomendas/detalhe', compact('encomenda', 'itens'));
     }
 
+    public function reenviarFatura(int $id): void {
+        $this->checkAccess(ROLE_GERENTE);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db = $this->db();
+        require_once BASE_PATH . '/includes/email.php';
+        require_once BASE_PATH . '/includes/fatura.php';
+        $faturaRow = $db->prepare("SELECT * FROM faturas WHERE encomenda_id=? LIMIT 1");
+        $faturaRow->execute([$id]);
+        $fatura = $faturaRow->fetch();
+        $owner  = $db->prepare("SELECT u.email, u.nome FROM encomendas e JOIN utilizadores u ON u.id=e.user_id WHERE e.id=? LIMIT 1");
+        $owner->execute([$id]);
+        $row = $owner->fetch();
+        if ($fatura && $row) {
+            enviarFaturaEmail($fatura, $row['email'], $row['nome']);
+            auditLog('fatura_reenviada', 'encomendas', $id);
+            setFlash('success', 'Fatura reenviada para ' . $row['email'] . '.');
+        } else {
+            setFlash('danger', 'Fatura não encontrada para esta encomenda.');
+        }
+        redirect(BASE_URL . '/painel/encomenda/' . $id);
+    }
+
     // mudar o status de uma encomenda (pendente → pago → processando → enviado → entregue)
     public function atualizarEncomenda(int $id): void {
         $this->checkAccess();
@@ -2126,6 +2148,76 @@ class PainelController {
         auditLog('marca_eliminar', 'marcas', $id);
         setFlash('success', 'Marca eliminada.');
         redirect(BASE_URL . '/painel/marcas');
+    }
+
+    // ============================================================
+    // CÓDIGOS DE DESCONTO
+    // ============================================================
+
+    public function descontos(): void {
+        $this->checkAccess(ROLE_GERENTE_GERAL);
+        $codigos = $this->db()->query("SELECT * FROM codigos_desconto ORDER BY id DESC")->fetchAll();
+        $this->render('descontos/index', ['codigos' => $codigos]);
+    }
+
+    public function criarDescontoForm(): void {
+        $this->checkAccess(ROLE_GERENTE_GERAL);
+        $this->render('descontos/form', ['codigo' => null, 'errors' => []]);
+    }
+
+    public function editarDescontoForm(int $id): void {
+        $this->checkAccess(ROLE_GERENTE_GERAL);
+        $st = $this->db()->prepare("SELECT * FROM codigos_desconto WHERE id=?");
+        $st->execute([$id]);
+        $codigo = $st->fetch();
+        if (!$codigo) { http_response_code(404); exit('Não encontrado.'); }
+        $this->render('descontos/form', ['codigo' => $codigo, 'errors' => []]);
+    }
+
+    public function guardarDesconto(?int $id = null): void {
+        $this->checkAccess(ROLE_GERENTE_GERAL);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $db     = $this->db();
+        $errors = [];
+
+        $codigo            = strtoupper(trim($_POST['codigo'] ?? ''));
+        $tipo              = in_array($_POST['tipo'] ?? '', ['percentagem','valor']) ? $_POST['tipo'] : 'percentagem';
+        $desconto          = (float)($_POST['desconto'] ?? 0);
+        $usos_max          = $_POST['usos_max'] !== '' ? (int)$_POST['usos_max'] : null;
+        $usos_max_conta    = $_POST['usos_max_por_conta'] !== '' ? (int)$_POST['usos_max_por_conta'] : null;
+        $validade          = $_POST['validade'] ?: null;
+        $ativo             = isset($_POST['ativo']) ? 1 : 0;
+
+        if (!$codigo)          $errors[] = 'Código obrigatório.';
+        if (!preg_match('/^[A-Z0-9_-]+$/', $codigo)) $errors[] = 'Código só pode ter letras maiúsculas, números, _ e -.';
+        if ($desconto <= 0)    $errors[] = 'Desconto tem de ser maior que zero.';
+        if ($tipo === 'percentagem' && $desconto > 100) $errors[] = 'Percentagem não pode ser superior a 100.';
+
+        if (!$errors) {
+            if ($id) {
+                $db->prepare("UPDATE codigos_desconto SET codigo=?,tipo=?,desconto=?,usos_max=?,usos_max_por_conta=?,validade=?,ativo=? WHERE id=?")
+                   ->execute([$codigo, $tipo, $desconto, $usos_max, $usos_max_conta, $validade, $ativo, $id]);
+                auditLog('desconto_edit', 'codigos_desconto', $id);
+            } else {
+                $db->prepare("INSERT INTO codigos_desconto (codigo,tipo,desconto,usos_max,usos_max_por_conta,validade,ativo) VALUES (?,?,?,?,?,?,?)")
+                   ->execute([$codigo, $tipo, $desconto, $usos_max, $usos_max_conta, $validade, $ativo]);
+                auditLog('desconto_create', 'codigos_desconto', (int)$db->lastInsertId());
+            }
+            setFlash('success', 'Código guardado.');
+            redirect(BASE_URL . '/painel/descontos');
+        }
+
+        $codigoData = $id ? array_merge(['id' => $id], $_POST) : null;
+        $this->render('descontos/form', ['codigo' => $codigoData, 'errors' => $errors]);
+    }
+
+    public function eliminarDesconto(int $id): void {
+        $this->checkAccess(ROLE_GERENTE_GERAL);
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $this->db()->prepare("DELETE FROM codigos_desconto WHERE id=?")->execute([$id]);
+        auditLog('desconto_eliminar', 'codigos_desconto', $id);
+        setFlash('success', 'Código eliminado.');
+        redirect(BASE_URL . '/painel/descontos');
     }
 
     // slides da homepage

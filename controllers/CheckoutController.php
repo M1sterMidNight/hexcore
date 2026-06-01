@@ -578,6 +578,15 @@ class CheckoutController {
             echo json_encode(['success' => false, 'message' => 'Código inválido ou expirado.']); return;
         }
 
+        // verificar limite por conta
+        if ($cod['usos_max_por_conta'] && isLoggedIn()) {
+            $usosContaStmt = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=? AND codigo_desconto=? AND status NOT IN ('cancelado','pendente')");
+            $usosContaStmt->execute([currentUserId(), $codigo]);
+            if ((int)$usosContaStmt->fetchColumn() >= $cod['usos_max_por_conta']) {
+                echo json_encode(['success' => false, 'message' => 'Já atingiste o limite de usos deste código.']); return;
+            }
+        }
+
         $items    = $this->getCartItems($db);
         $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
 

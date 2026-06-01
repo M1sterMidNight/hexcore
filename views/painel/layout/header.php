@@ -95,9 +95,14 @@
       <a href="<?= BASE_URL ?>/painel/subcategorias" class="pnl-nav-item <?= str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
         <i class="bi bi-tags"></i> Subcategorias
       </a>
-      <a href="<?= BASE_URL ?>/painel/marcas" class="pnl-nav-item <?= str_contains($cur,'/painel/marca') ? 'active' : '' ?>">
+      <a href="<?= BASE_URL ?>/painel/marcas" class="pnl-nav-item <?= str_contains($cur,'/painel/marca') && !str_contains($cur,'/painel/desconto') ? 'active' : '' ?>">
         <i class="bi bi-award"></i> Marcas
       </a>
+      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <a href="<?= BASE_URL ?>/painel/descontos" class="pnl-nav-item <?= str_contains($cur,'/painel/desconto') ? 'active' : '' ?>">
+        <i class="bi bi-percent"></i> Descontos
+      </a>
+      <?php endif; ?>
       <?php endif; ?>
 
       <!-- Suporte — reparações e tickets -->
