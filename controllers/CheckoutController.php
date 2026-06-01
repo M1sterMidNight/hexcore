@@ -131,6 +131,14 @@ class CheckoutController {
 
         $encId = (int)$db->lastInsertId();
 
+        // subscrever newsletter se o utilizador marcou a checkbox
+        if (!empty($_POST['rgpd_marketing'])) {
+            $userEmail = currentUser()['email'] ?? '';
+            if (filter_var($userEmail, FILTER_VALIDATE_EMAIL)) {
+                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$userEmail]);
+            }
+        }
+
         // se usou código de desconto, incrementa o contador de usos
         if ($codigo) {
             $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')
