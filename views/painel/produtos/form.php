@@ -302,15 +302,22 @@ $isEdit    = !empty($produto['id']);
         <div class="mb-3">
           <label class="hx-label" style="font-size:.8rem;"><?= $imgF['label'] ?></label>
           <?php if (!empty($produto[$imgF['key']])): ?>
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto[$imgF['key']]) ?>" alt=""
-                 style="width:56px;height:56px;object-fit:contain;border-radius:6px;background:var(--surface2);flex-shrink:0;">
-            <label class="d-flex align-items-center gap-1" style="font-size:.78rem;color:var(--danger);cursor:pointer;">
-              <input type="checkbox" name="<?= $imgF['del'] ?>" value="1"> Remover
-            </label>
+          <div class="mb-1" id="wrap_<?= $imgF['name'] ?>">
+            <div style="position:relative;display:inline-block;">
+              <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto[$imgF['key']]) ?>" alt=""
+                   id="thumb_<?= $imgF['name'] ?>"
+                   style="width:72px;height:72px;object-fit:contain;border-radius:8px;background:var(--surface2);display:block;border:1px solid var(--border);">
+              <button type="button"
+                      onclick="removeImg('<?= $imgF['name'] ?>')"
+                      style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--danger);border:none;color:#fff;font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;"
+                      title="Remover imagem">
+                <i class="bi bi-x"></i>
+              </button>
+            </div>
+            <input type="checkbox" name="<?= $imgF['del'] ?>" id="del_<?= $imgF['name'] ?>" value="1" style="display:none;">
           </div>
           <?php endif; ?>
-          <input type="file" name="<?= $imgF['name'] ?>" class="hx-input" accept="image/*" style="padding:.3rem;font-size:.82rem;">
+          <input type="file" name="<?= $imgF['name'] ?>" class="hx-input" accept="image/*" style="padding:.3rem;font-size:.82rem;" id="file_<?= $imgF['name'] ?>">
         </div>
         <?php endforeach; ?>
       </div>
@@ -334,6 +341,18 @@ $isEdit    = !empty($produto['id']);
 </style>
 
 <script>
+// remove imagem existente: marca checkbox, risca thumbnail
+function removeImg(name) {
+  const cb   = document.getElementById('del_' + name);
+  const wrap = document.getElementById('wrap_' + name);
+  const thumb = document.getElementById('thumb_' + name);
+  if (!cb) return;
+  cb.checked = true;
+  if (thumb) { thumb.style.opacity = '.25'; thumb.style.filter = 'grayscale(1)'; }
+  const btn = wrap.querySelector('button');
+  if (btn) { btn.style.background = 'var(--text-muted)'; btn.setAttribute('disabled',''); }
+}
+
 // ── Mapa de grupos → características predefinidas ─────────────────────────
 const SPEC_MAP = {
   'Cor':           ['Cor Principal','Cor Especial','Acabamento'],
