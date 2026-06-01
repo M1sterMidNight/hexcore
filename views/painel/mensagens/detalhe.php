@@ -70,6 +70,10 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
   <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Responder</h6>
   <form method="POST" action="<?= BASE_URL ?>/painel/mensagens/<?= $mensagem['id'] ?>/responder">
     <?= csrfInput() ?>
+    <div class="hx-alert mb-3" style="background:rgba(0,229,255,.07);border:1px solid var(--accent-dim);border-radius:8px;padding:.7rem 1rem;font-size:.82rem;color:var(--text-dim);">
+      <i class="bi bi-info-circle" style="color:var(--accent);"></i>
+      O email começa automaticamente com <strong style="color:var(--text);">"Olá <?= htmlspecialchars($mensagem['nome']) ?>,"</strong> — começa a tua mensagem a seguir a isso, sem repetires a saudação.
+    </div>
     <div class="hx-form-group mb-3">
       <label class="hx-label" for="resposta">Resposta para <strong><?= htmlspecialchars($mensagem['nome']) ?></strong> (<?= htmlspecialchars($mensagem['email']) ?>)</label>
       <textarea id="resposta" name="resposta" class="hx-input" rows="7" required
