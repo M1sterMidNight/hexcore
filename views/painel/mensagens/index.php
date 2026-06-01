@@ -16,7 +16,7 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
   <div class="hx-alert hx-alert-<?= $f['type'] ?> mb-3"><?= $f['msg'] ?></div>
 <?php endforeach; ?>
 
-<div class="hx-card overflow-hidden">
+<div class="pnl-card overflow-hidden">
   <?php if (empty($mensagens)): ?>
     <div class="p-4 text-center text-muted" style="font-size:.9rem;">Nenhuma mensagem recebida.</div>
   <?php else: ?>
