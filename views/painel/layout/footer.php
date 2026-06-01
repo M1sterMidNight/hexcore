@@ -21,6 +21,21 @@
 <?php endforeach; endif; ?>
 
 <script>
+// guarda e restaura a posição de scroll da sidebar entre navegações
+(function(){
+  const sidebar = document.querySelector('.pnl-sidebar');
+  if (!sidebar) return;
+  const saved = sessionStorage.getItem('sidebarScroll');
+  if (saved) sidebar.scrollTop = parseInt(saved, 10);
+  sidebar.addEventListener('click', function(e){
+    if (e.target.closest('a[href]')) {
+      sessionStorage.setItem('sidebarScroll', sidebar.scrollTop);
+    }
+  });
+})();
+</script>
+
+<script>
 // polling do badge de chat — actualiza a cada 12s em todas as páginas do painel
 (function(){
   const badge = document.getElementById('chatNavBadge');
