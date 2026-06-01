@@ -327,6 +327,15 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           </div>
           <div id="paypal-button-container"></div>
           <div id="paypal-erro" style="display:none;color:var(--danger);font-size:.83rem;margin-top:.5rem;"></div>
+
+          <!-- overlay de pagamento em curso -->
+          <div id="paypal-overlay" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;">
+            <div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;color:var(--accent);">HEXCORE</div>
+            <div id="overlay-msg" style="font-size:1rem;color:var(--text-muted);">A aguardar confirmação do pagamento...</div>
+            <div style="width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;"></div>
+            <p style="font-size:.78rem;color:var(--text-dim);text-align:center;max-width:300px;">Completa o pagamento na janela do PayPal.<br>Não feches esta página.</p>
+          </div>
+          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
           <p style="font-size:.75rem;color:var(--text-dim);text-align:center;margin:.6rem 0 0;">
             <i class="bi bi-shield-lock"></i> Os teus dados são encriptados e processados em segurança.
           </p>
@@ -526,6 +535,13 @@ function mostrarErroPaypal(msg) {
 
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
+const overlay    = document.getElementById('paypal-overlay');
+const overlayMsg = document.getElementById('overlay-msg');
+let encIdAtual   = null;
+
+function mostrarOverlay() { overlay.style.display = 'flex'; }
+function esconderOverlay() { overlay.style.display = 'none'; }
+
 paypal.Buttons({
   onClick: function(data, actions) {
     combinarContacto();
@@ -540,6 +556,7 @@ paypal.Buttons({
     const resp = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', { method: 'POST', body: data });
     const r    = await resp.json().catch(() => ({ success: false, error: 'Erro de rede.' }));
     if (!r.success) { mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
+    encIdAtual = r.enc_id;
 
     const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -547,19 +564,42 @@ paypal.Buttons({
     });
     const ord = await resp2.json().catch(() => ({ error: 'Erro PayPal' }));
     if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
+
+    mostrarOverlay();
     return ord.id;
   },
   onApprove: async function(data) {
+    overlayMsg.textContent = 'A confirmar pagamento...';
     const r = await fetch('<?= BASE_URL ?>/checkout/paypal/capturar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order_id: data.orderID })
     }).then(r => r.json()).catch(() => ({ error: 'Erro ao capturar' }));
-    if (r.redirect) window.location.href = r.redirect;
-    else mostrarErroPaypal(r.error || 'Erro ao processar pagamento.');
+    if (r.redirect) {
+      overlayMsg.textContent = 'Pagamento confirmado! A redirecionar...';
+      setTimeout(() => { window.location.href = r.redirect; }, 1000);
+    } else {
+      esconderOverlay();
+      mostrarErroPaypal(r.error || 'Erro ao processar pagamento.');
+    }
   },
-  onCancel: function() { mostrarErroPaypal('Pagamento cancelado.'); },
-  onError:  function(err) { console.error(err); mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.'); },
+  onCancel: function() {
+    esconderOverlay();
+    const enc = encIdAtual;
+    if (enc) {
+      fetch('<?= BASE_URL ?>/checkout/cancelar-enc', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enc_id: enc })
+      }).finally(() => { window.location.href = '<?= BASE_URL ?>/checkout/cancelado?enc=' + enc; });
+    } else {
+      window.location.href = '<?= BASE_URL ?>/checkout/cancelado';
+    }
+  },
+  onError: function(err) {
+    console.error(err);
+    esconderOverlay();
+    mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.');
+  },
   style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 48 }
 }).render('#paypal-button-container');
 </script>

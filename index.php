@@ -102,6 +102,7 @@ $routes = [
     'GET /checkout/pagamento'           => ['CheckoutController', 'pagamento'],
     'POST /checkout/paypal/criar-ordem' => ['CheckoutController', 'criarOrdemPaypal'],
     'POST /checkout/paypal/capturar'    => ['CheckoutController', 'capturarOrdemPaypal'],
+    'POST /checkout/cancelar-enc'       => ['CheckoutController', 'cancelarEnc'],
     'GET /checkout/sucesso'             => ['CheckoutController', 'sucesso'],
     'GET /checkout/cancelado'           => ['CheckoutController', 'cancelado'],
     'POST /checkout/ipn'                => ['CheckoutController', 'ipn'],

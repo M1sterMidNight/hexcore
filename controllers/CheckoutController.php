@@ -379,6 +379,20 @@ class CheckoutController {
         require BASE_PATH . '/views/checkout/sucesso.php';
     }
 
+    // AJAX — cancela a encomenda pendente quando o popup é fechado
+    public function cancelarEnc(): void {
+        header('Content-Type: application/json');
+        $data  = json_decode(file_get_contents('php://input'), true) ?? [];
+        $encId = (int)($data['enc_id'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
+        if ($encId && isLoggedIn()) {
+            getDB()->prepare('UPDATE encomendas SET status="cancelado" WHERE id=? AND user_id=? AND status="pendente"')
+                   ->execute([$encId, currentUserId()]);
+        }
+        unset($_SESSION['pending_encomenda_id'], $_SESSION['pending_encomenda_total']);
+        echo json_encode(['success' => true]);
+        exit;
+    }
+
     // página de cancelamento — o utilizador voltou atrás no PayPal
     public function cancelado(): void {
         requireLogin();
