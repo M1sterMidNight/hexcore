@@ -131,7 +131,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <div class="hx-divider my-3"></div>
         <p style="font-size:.85rem;color:var(--text-dim);margin:0;">
           <i class="bi bi-chat-dots" style="color:var(--accent);"></i>
-          Tempo médio de resposta por email: <strong style="color:var(--text);">2–4 horas</strong> em dias úteis.
+          Tempo de resposta por email: até <strong style="color:var(--text);">24 horas</strong> em dias úteis.
         </p>
       </div>
     </div>
