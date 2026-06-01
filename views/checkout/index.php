@@ -545,8 +545,6 @@ paypal.Buttons({
     }).then(r => r.json()).catch(() => ({ error: 'Erro PayPal' }));
 
     if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
-    // redireciona o fundo para a página de pagamento enquanto o popup está aberto
-    setTimeout(() => { window.location.href = '<?= BASE_URL ?>/checkout/pagamento'; }, 100);
     return ord.id;
   },
   onApprove: async function(data) {
