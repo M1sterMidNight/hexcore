@@ -1872,7 +1872,7 @@ class PainelController {
                 }
                 $mediaUrl = $mediaExistente ? BASE_URL . '/uploads/' . $mediaExistente : null;
 
-                $bufferPostId = bufferCreatePost($channelId, $plataforma, $legenda, $dataPublicacao, $tipoConteudo, $apiKey, $mediaUrl, $titulo, $publishNow);
+                $bufferPostId = bufferCreatePost($channelId, $plataforma, $legenda, $dataPublicacao, $tipoConteudo, $apiKey, $mediaUrl, $titulo, $publishNow, $primeiroComentario ?: null);
             }
         }
 

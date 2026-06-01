@@ -42,9 +42,10 @@ function bufferCreatePost(
     string  $scheduledAt,
     string  $tipoConteudo,
     string  $apiKey,
-    ?string $imageUrl    = null,
-    ?string $titulo      = null,
-    bool    $publishNow  = false
+    ?string $imageUrl         = null,
+    ?string $titulo           = null,
+    bool    $publishNow       = false,
+    ?string $primeiroComentario = null
 ): ?string {
     if ($publishNow) {
         $dueAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+2 minutes')->format(DateTimeInterface::ATOM);
@@ -70,6 +71,9 @@ function bufferCreatePost(
                 'type'              => $tipo,
                 'shouldShareToFeed' => $tipo !== 'story',
             ];
+            if ($primeiroComentario) {
+                $metadata['instagram']['firstComment'] = $primeiroComentario;
+            }
             break;
         case 'facebook':
             $tipo = in_array($tipoConteudo, BUFFER_TIPOS['facebook']) ? $tipoConteudo : 'post';
