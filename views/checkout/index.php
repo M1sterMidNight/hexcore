@@ -524,40 +524,26 @@ function mostrarErroPaypal(msg) {
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 paypal.Buttons({
-  createOrder: async function() {
+  onClick: function(data, actions) {
     combinarContacto();
-    console.log('[PayPal] createOrder iniciado');
-    if (!validarFormulario()) { console.log('[PayPal] validação falhou'); throw new Error('Validação falhou'); }
-
+    if (!validarFormulario()) return actions.reject();
+    return actions.resolve();
+  },
+  createOrder: async function() {
     const form = document.getElementById('checkout-form');
     const data = new FormData(form);
     data.append('ajax', '1');
 
-    console.log('[PayPal] a chamar processar-ajax...');
-    let r;
-    try {
-      const resp = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', { method: 'POST', body: data });
-      const text = await resp.text();
-      console.log('[PayPal] processar-ajax resposta:', text);
-      r = JSON.parse(text);
-    } catch(e) { console.error('[PayPal] processar-ajax erro:', e); throw e; }
-
+    const resp = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', { method: 'POST', body: data });
+    const r    = await resp.json().catch(() => ({ success: false, error: 'Erro de rede.' }));
     if (!r.success) { mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
 
-    console.log('[PayPal] enc_id:', r.enc_id, '— a criar ordem PayPal...');
-    let ord;
-    try {
-      const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enc_id: r.enc_id })
-      });
-      const text2 = await resp2.text();
-      console.log('[PayPal] criar-ordem resposta:', text2);
-      ord = JSON.parse(text2);
-    } catch(e) { console.error('[PayPal] criar-ordem erro:', e); throw e; }
-
+    const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enc_id: r.enc_id })
+    });
+    const ord = await resp2.json().catch(() => ({ error: 'Erro PayPal' }));
     if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
-    console.log('[PayPal] order ID:', ord.id);
     return ord.id;
   },
   onApprove: async function(data) {
