@@ -2338,7 +2338,7 @@ class PainelController {
         require_once BASE_PATH . '/includes/cleanup.php';
         $result = runCleanup();
 
-        setFlash('success', "Limpeza concluída: {$result['reparacoes']} pedido(s) e {$result['contas']} conta(s) removidos.");
+        setFlash('success', "Limpeza concluída: {$result['encomendas']} encomenda(s) cancelada(s), {$result['reparacoes']} pedido(s) e {$result['contas']} conta(s) removidos.");
         redirect(BASE_URL . '/painel/configuracoes');
     }
 

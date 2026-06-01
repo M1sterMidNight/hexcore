@@ -14,16 +14,21 @@ function shouldRunCleanup(): bool {
 }
 
 function runCleanup(): array {
-    $db     = getDB();
-    $cutoff = date('Y-m-d H:i:s', strtotime('-7 days'));
+    $db       = getDB();
+    $cutoff7d = date('Y-m-d H:i:s', strtotime('-7 days'));
+    $cutoff3h = date('Y-m-d H:i:s', strtotime('-3 hours'));
 
-    // apaga pedidos pendentes de verificação com mais de 7 dias
+    // cancela encomendas pendentes há mais de 3 horas (PayPal Orders expiram ao fim de 3h)
+    $s0 = $db->prepare("UPDATE encomendas SET status='cancelado' WHERE status='pendente' AND created_at < ?");
+    $s0->execute([$cutoff3h]);
+    $encomendas = $s0->rowCount();
+
+    // apaga pedidos de reparação pendentes de verificação com mais de 7 dias
     $s1 = $db->prepare("DELETE FROM reparacoes WHERE status = 'pendente_verificacao' AND data_entrada < ?");
-    $s1->execute([$cutoff]);
+    $s1->execute([$cutoff7d]);
     $reparacoes = $s1->rowCount();
 
     // apaga contas não verificadas, vazias e com mais de 7 dias
-    // "vazia" = sem encomendas, sem tickets, sem reparações activas (não pendente_verificacao)
     $s2 = $db->prepare("
         DELETE FROM utilizadores
         WHERE role = 'cliente'
@@ -36,12 +41,12 @@ function runCleanup(): array {
               WHERE cliente_id IS NOT NULL AND status != 'pendente_verificacao'
           )
     ");
-    $s2->execute([$cutoff]);
+    $s2->execute([$cutoff7d]);
     $contas = $s2->rowCount();
 
     $db->prepare("INSERT INTO configuracoes (chave, valor) VALUES ('ultimo_cleanup', NOW())
                   ON DUPLICATE KEY UPDATE valor = NOW()")
        ->execute();
 
-    return ['reparacoes' => $reparacoes, 'contas' => $contas];
+    return ['reparacoes' => $reparacoes, 'contas' => $contas, 'encomendas' => $encomendas];
 }
