@@ -495,7 +495,7 @@ class CheckoutController {
             $owner2->execute([$encId]);
             $email2 = $owner2->fetchColumn();
             if ($email2 && filter_var($email2, FILTER_VALIDATE_EMAIL)) {
-                $db->prepare('INSERT IGNORE INTO newsletter (email) VALUES (?)')->execute([$email2]);
+                $db->prepare('INSERT INTO newsletter (email, ativo) VALUES (?, 1) ON DUPLICATE KEY UPDATE ativo=1')->execute([$email2]);
             }
         }
 
