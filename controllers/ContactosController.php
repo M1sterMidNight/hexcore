@@ -108,7 +108,23 @@ class ContactosController {
 
         sendMail(MAIL_FROM, "Contacto: $assunto — $nome", $corpo);
 
-        setFlash('success', 'Mensagem enviada com sucesso! Respondemos em 2–4 horas em dias úteis.');
+        // email de confirmação ao remetente
+        $corpoConfirmacao = '
+        <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:2rem;">
+          <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 .5rem;">Recebemos a tua mensagem!</h2>
+          <p style="color:#555;margin:0 0 1.5rem;">Olá ' . htmlspecialchars($nome) . ',</p>
+          <p style="color:#555;line-height:1.7;margin:0 0 1rem;">Obrigado por entrares em contacto com a HEXCORE. Recebemos a tua mensagem e iremos responder o mais brevemente possível.</p>
+          <p style="color:#555;line-height:1.7;margin:0 0 1.5rem;">Em dias úteis, o tempo de resposta habitual é de <strong>até 24 horas</strong>.</p>
+          <div style="padding:1rem 1.2rem;background:#f5f5f5;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;font-size:.9rem;color:#444;line-height:1.7;">
+            <strong>Assunto:</strong> ' . htmlspecialchars($assunto) . '<br>
+            <strong>Mensagem:</strong><br>' . nl2br(htmlspecialchars($mensagem)) . '
+          </div>
+          <p style="color:#aaa;font-size:.78rem;margin:1.5rem 0 0;">Se não foste tu a enviar esta mensagem, ignora este email.<br>— Equipa HEXCORE</p>
+        </div>';
+
+        sendMail($email, 'Recebemos a tua mensagem — HEXCORE', $corpoConfirmacao);
+
+        setFlash('success', 'Mensagem enviada! Receberás uma confirmação por email. Respondemos em até 24h em dias úteis.');
         redirect('/contactos');
     }
 
