@@ -58,7 +58,7 @@ function bufferCreatePost(
         'schedulingType' => 'automatic',
         'mode'           => 'customScheduled',
         'dueAt'          => $dueAt,
-        'assets'         => $imageUrl ? [['type' => 'image', 'url' => $imageUrl]] : [],
+        'assets'         => $imageUrl ? [['image' => ['url' => $imageUrl]]] : [],
     ];
 
     // metadata específico por plataforma
