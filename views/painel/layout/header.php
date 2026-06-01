@@ -265,9 +265,9 @@
                   <i class="bi bi-exclamation-triangle-fill" style="color:var(--warning);font-size:.88rem;flex-shrink:0;"></i>
                   <span style="font-size:.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.07em;flex:1;">Stock Baixo</span>
                   <span style="font-size:.68rem;font-weight:700;color:#fff;background:var(--warning);border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellStock) ?></span>
-                  <i class="bi bi-chevron-down b-arrow" style="color:var(--warning);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+                  <i class="bi bi-chevron-down b-arrow" style="color:var(--warning);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
                 </div>
-                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">
                   <?php foreach ($bellStock as $s): ?>
                   <a href="<?= BASE_URL ?>/painel/stock?filtro=baixo" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(255,152,0,.08)'" onmouseout="this.style.background=''">
                     <i class="bi bi-box-seam" style="color:var(--warning);flex-shrink:0;"></i>
@@ -288,9 +288,9 @@
                   <i class="bi bi-headset" style="color:var(--accent);font-size:.88rem;flex-shrink:0;"></i>
                   <span style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;flex:1;">Tickets Abertos</span>
                   <span style="font-size:.68rem;font-weight:700;color:#0a0a0f;background:var(--accent);border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellTickets) ?></span>
-                  <i class="bi bi-chevron-down b-arrow" style="color:var(--accent);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+                  <i class="bi bi-chevron-down b-arrow" style="color:var(--accent);font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
                 </div>
-                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">
                   <?php foreach ($bellTickets as $t): ?>
                   <a href="<?= BASE_URL ?>/painel/ticket/<?= $t['id'] ?>" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(0,229,255,.06)'" onmouseout="this.style.background=''">
                     <i class="bi bi-headset" style="color:var(--accent);flex-shrink:0;"></i>
@@ -311,9 +311,9 @@
                   <i class="bi bi-arrow-repeat" style="color:#a78bfa;font-size:.88rem;flex-shrink:0;"></i>
                   <span style="font-size:.72rem;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.07em;flex:1;">Restock Pendente</span>
                   <span style="font-size:.68rem;font-weight:700;color:#fff;background:#a78bfa;border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;"><?= count($bellRestock) ?></span>
-                  <i class="bi bi-chevron-down b-arrow" style="color:#a78bfa;font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+                  <i class="bi bi-chevron-down b-arrow" style="color:#a78bfa;font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
                 </div>
-                <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">
+                <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">
                   <?php foreach ($bellRestock as $r): ?>
                   <a href="<?= BASE_URL ?>/painel/restock/<?= $r['id'] ?>/rever" style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='rgba(167,139,250,.07)'" onmouseout="this.style.background=''">
                     <i class="bi bi-arrow-repeat" style="color:#a78bfa;flex-shrink:0;"></i>

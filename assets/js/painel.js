@@ -83,9 +83,9 @@ window.confirmarEliminar = function (nome, aviso) {
           <i class="bi ${icon}" style="color:${color};font-size:.88rem;flex-shrink:0;"></i>
           <span style="font-size:.72rem;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:.07em;flex:1;">${title}</span>
           <span style="font-size:.68rem;font-weight:700;color:${textOnColor};background:${color};border-radius:10px;padding:.1rem .5rem;min-width:20px;text-align:center;line-height:1.6;">${count}</span>
-          <i class="bi bi-chevron-down b-arrow" style="color:${color};font-size:.75rem;flex-shrink:0;transition:transform .25s ease;"></i>
+          <i class="bi bi-chevron-down b-arrow" style="color:${color};font-size:.75rem;flex-shrink:0;transition:transform .25s ease;transform:rotate(-90deg);"></i>
         </div>
-        <div class="bell-acc-bd" style="overflow:hidden;max-height:600px;opacity:1;transition:max-height .3s ease,opacity .2s ease;">${itemsHtml}</div>
+        <div class="bell-acc-bd" style="overflow:hidden;max-height:0px;opacity:0;transition:max-height .3s ease,opacity .2s ease;">${itemsHtml}</div>
       </div>`;
 
     // reconstrói o HTML do dropdown a partir do JSON (chamado ao abrir e no timer)
