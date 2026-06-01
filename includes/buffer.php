@@ -84,19 +84,22 @@ function bufferCreatePost(
 
     $mutation = 'mutation CreatePost($input: CreatePostInput!) {
         createPost(input: $input) {
+            __typename
             ... on PostActionSuccess {
                 post { id status }
             }
-            ... on PostActionError {
-                errors { message }
-            }
+            ... on InvalidInputError { message }
+            ... on UnauthorizedError { message }
+            ... on LimitReachedError { message }
+            ... on NotFoundError     { message }
+            ... on UnexpectedError   { message }
+            ... on RestProxyError    { message }
         }
     }';
 
     $result = bufferRequest($mutation, ['input' => $input], $apiKey);
 
-    if (!empty($result['errors']))                                      return null;
-    if (!empty($result['data']['createPost']['errors']))                return null;
+    if (!empty($result['errors'])) return null;
     return $result['data']['createPost']['post']['id'] ?? null;
 }
 
@@ -104,18 +107,17 @@ function bufferCreatePost(
 function bufferDeletePost(string $bufferId, string $apiKey): bool {
     $mutation = 'mutation DeletePost($input: DeletePostInput!) {
         deletePost(input: $input) {
-            ... on PostActionSuccess {
-                post { id }
-            }
-            ... on PostActionError {
-                errors { message }
-            }
+            __typename
+            ... on PostActionSuccess { post { id } }
+            ... on InvalidInputError { message }
+            ... on NotFoundError     { message }
+            ... on UnauthorizedError { message }
+            ... on UnexpectedError   { message }
         }
     }';
     $result = bufferRequest($mutation, ['input' => ['postId' => $bufferId]], $apiKey);
-    if (!empty($result['errors']))                              return false;
-    if (!empty($result['data']['deletePost']['errors']))        return false;
-    return !empty($result['data']['deletePost']['post']['id']);
+    if (!empty($result['errors'])) return false;
+    return ($result['data']['deletePost']['__typename'] ?? '') === 'PostActionSuccess';
 }
 
 // Devolve o status actual de um post no Buffer ou null em caso de erro
