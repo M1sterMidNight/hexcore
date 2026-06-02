@@ -93,7 +93,7 @@
         </h3>
         <?php if ($produto['descricao']): ?>
           <div style="font-size:.92rem;line-height:1.9;color:var(--text-muted);">
-            <?= nl2br(htmlspecialchars($produto['descricao'])) ?>
+            <?= $produto['descricao'] ?>
           </div>
         <?php else: ?>
           <div style="min-height:80px;display:flex;align-items:center;">
