@@ -6,7 +6,7 @@
 // ============================================================
 $pageTitle = $post ? 'Editar Post' : 'Novo Post'; ?>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
 .ql-toolbar.ql-snow   { border-color:var(--border); border-radius:6px 6px 0 0; background:var(--surface); }
 .ql-container.ql-snow { border-color:var(--border); border-radius:0 0 6px 6px; background:var(--surface2); }
@@ -106,7 +106,7 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
   </div>
 </form>
 
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>
 (function () {
   var quill = new Quill('#quill-editor', {

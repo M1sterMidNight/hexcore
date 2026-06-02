@@ -60,7 +60,7 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
   <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:.5rem;color:var(--success);">
     <i class="bi bi-check-circle-fill"></i> Resposta enviada em <?= date('d/m/Y \à\s H:i', strtotime($mensagem['respondido_em'])) ?>
   </h6>
-  <p style="white-space:pre-wrap;font-size:.9rem;line-height:1.7;margin:0;"><?= htmlspecialchars($mensagem['resposta']) ?></p>
+  <div style="font-size:.9rem;line-height:1.7;"><?= $mensagem['resposta'] ?></div>
 </div>
 <?php endif; ?>
 
@@ -75,10 +75,9 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
       O email começa automaticamente com <strong style="color:var(--text);">"Olá <?= htmlspecialchars($mensagem['nome']) ?>,"</strong> — começa a tua mensagem a seguir a isso, sem repetires a saudação.
     </div>
     <div class="hx-form-group mb-3">
-      <label class="hx-label" for="resposta">Resposta para <strong><?= htmlspecialchars($mensagem['nome']) ?></strong> (<?= htmlspecialchars($mensagem['email']) ?>)</label>
-      <textarea id="resposta" name="resposta" class="hx-input" rows="7" required
-                style="resize:vertical;"
-                placeholder="Escreve a tua resposta aqui..."></textarea>
+      <label class="hx-label">Resposta para <strong><?= htmlspecialchars($mensagem['nome']) ?></strong> (<?= htmlspecialchars($mensagem['email']) ?>)</label>
+      <div id="msg-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:140px;"></div>
+      <input type="hidden" id="resposta" name="resposta" required>
     </div>
     <div class="d-flex gap-2 align-items-center">
       <button type="submit" class="btn-hex btn-hex-primary">
@@ -88,6 +87,32 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
     </div>
   </form>
 </div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
+<style>
+#msg-quill-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
+#msg-quill-editor .ql-container{border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
+#msg-quill-editor .ql-editor{color:var(--text);min-height:120px;}
+#msg-quill-editor .ql-editor.ql-blank::before{color:var(--text-dim);}
+#msg-quill-editor .ql-stroke{stroke:var(--text-muted)!important;}
+#msg-quill-editor .ql-fill{fill:var(--text-muted)!important;}
+#msg-quill-editor .ql-picker-label{color:var(--text-muted)!important;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
+<script>
+(function(){
+  var q = new Quill('#msg-quill-editor',{
+    theme:'snow',
+    placeholder:'Escreve a tua resposta aqui...',
+    modules:{toolbar:[['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['clean']]}
+  });
+  document.getElementById('resposta').closest('form').addEventListener('submit',function(e){
+    var html = q.root.innerHTML;
+    if(q.getText().trim()===''){e.preventDefault();return;}
+    document.getElementById('resposta').value = html;
+  });
+})();
+</script>
 <?php endif; ?>
 
 <?php require BASE_PATH . '/views/painel/layout/footer.php'; ?>

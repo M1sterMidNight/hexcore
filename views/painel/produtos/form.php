@@ -327,7 +327,7 @@ $isEdit    = !empty($produto['id']);
   </div>
 </form>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
 /* integrar Quill no tema dark do painel */
 #produto-quill-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
@@ -338,7 +338,7 @@ $isEdit    = !empty($produto['id']);
 #produto-quill-editor .ql-fill { fill: var(--text-muted) !important; }
 #produto-quill-editor .ql-picker-label { color: var(--text-muted) !important; }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>
 (function () {
   var quill = new Quill('#produto-quill-editor', {

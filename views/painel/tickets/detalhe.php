@@ -45,9 +45,9 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
             </select>
           </div>
           <div class="col-12">
-            <label class="hx-label" for="resposta">Resposta</label>
-            <!-- pré-preenchida com a resposta anterior se já existir — permite editar sem perder o texto -->
-            <textarea id="resposta" name="resposta" class="hx-input" rows="5" style="resize:vertical;"><?= htmlspecialchars($ticket['resposta'] ?? '') ?></textarea>
+            <label class="hx-label">Resposta</label>
+            <div id="ticket-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:120px;"></div>
+            <input type="hidden" id="resposta" name="resposta" value="<?= htmlspecialchars($ticket['resposta'] ?? '') ?>">
           </div>
           <div class="col-12">
             <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Enviar resposta</button>
@@ -55,6 +55,27 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
         </div>
       </form>
     </div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
+<style>
+#ticket-quill-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
+#ticket-quill-editor .ql-container{border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
+#ticket-quill-editor .ql-editor{color:var(--text);min-height:100px;}
+#ticket-quill-editor .ql-stroke{stroke:var(--text-muted)!important;}
+#ticket-quill-editor .ql-fill{fill:var(--text-muted)!important;}
+#ticket-quill-editor .ql-picker-label{color:var(--text-muted)!important;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
+<script>
+(function(){
+  var q = new Quill('#ticket-quill-editor',{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['clean']]}});
+  var v = document.getElementById('resposta').value;
+  if(v) q.clipboard.dangerouslyPasteHTML(v);
+  document.getElementById('resposta').closest('form').addEventListener('submit',function(){
+    document.getElementById('resposta').value = q.root.innerHTML;
+  });
+})();
+</script>
   </div>
 
   <!-- coluna lateral — info do cliente -->
