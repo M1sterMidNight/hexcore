@@ -25,7 +25,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php if ($post['cat_nome']): ?>
         <span class="hx-badge hx-badge-accent"><?= htmlspecialchars($post['cat_nome']) ?></span>
         <?php endif; ?>
-        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-calendar3"></i> <?= date('d \d\e F \d\e Y', strtotime($post['published_at'])) ?></span>
+        <?php $__meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']; $__ts = strtotime($post['published_at']); ?>
+        <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-calendar3"></i> <?= date('d', $__ts) . ' de ' . $__meses[date('n', $__ts) - 1] . ' de ' . date('Y', $__ts) ?></span>
         <?php if ($post['autor_nome']): ?>
         <span class="text-muted" style="font-size:.85rem;"><i class="bi bi-person-circle"></i> <?= htmlspecialchars($post['autor_nome']) ?></span>
         <?php endif; ?>
