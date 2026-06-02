@@ -362,8 +362,8 @@
         <div class="d-flex gap-2 align-items-center flex-wrap mt-3">
           <div class="d-flex align-items-center" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;">
             <button class="btn-hex btn-hex-ghost" style="border-radius:0;border:none;" data-qty="#qty-input" data-dir="-">−</button>
-            <input type="number" id="qty-input" value="1" min="1" max="<?= $produto['stock'] ?>"
-                   style="width:50px;text-align:center;background:transparent;border:none;color:var(--text);outline:none;">
+            <input type="number" id="qty-input" value="1" min="1" max="<?= $produto['stock'] ?>" readonly
+                   style="width:50px;text-align:center;background:transparent;border:none;color:var(--text);outline:none;cursor:default;">
             <button class="btn-hex btn-hex-ghost" style="border-radius:0;border:none;" data-qty="#qty-input" data-dir="+">+</button>
           </div>
           <button class="btn-hex btn-hex-primary flex-grow-1" id="add-cart-btn"
