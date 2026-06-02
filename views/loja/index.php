@@ -303,6 +303,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     row.addEventListener('mousedown', () => { wasChecked = radio.checked; });
     row.addEventListener('click', e => {
       if (e.target.closest('.hx-cat-chev')) return;
+      if (e.target.tagName === 'INPUT') return; // ignora o click sintético do label→radio
       hxCatExpand(radio.dataset.catId, wasChecked ? undefined : true);
       syncSelected();
     });
