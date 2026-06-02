@@ -31,7 +31,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <?php if ($ticket['resposta']): ?>
       <div class="hx-card p-4" style="border-left:3px solid var(--accent);">
         <p class="hx-label"><i class="bi bi-headset"></i> Resposta da equipa HEXCORE</p>
-        <p style="font-size:.9rem;"><?= nl2br(htmlspecialchars($ticket['resposta'])) ?></p>
+        <div style="font-size:.9rem;line-height:1.7;"><?= $ticket['resposta'] ?></div>
       </div>
       <?php else: ?>
         <div class="hx-alert hx-alert-info"><i class="bi bi-clock"></i> A aguardar resposta da nossa equipa.</div>
