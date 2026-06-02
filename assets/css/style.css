@@ -324,6 +324,11 @@ img { max-width: 100%; display: block; }
   padding: 0 1rem 1rem;
 }
 
+/* Esconde setas nativas do browser em inputs type=number */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
 /* Botão de wishlist — coração que fica vermelho quando está active */
 .btn-wishlist {
   background: var(--surface2);
@@ -619,7 +624,7 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
 /* Product gallery drag */
 #gallery-col .hx-card { cursor: grab; }
 #gallery-col .hx-card.dragging { cursor: grabbing; }
-#gallery-col .hx-card.dragging * { pointer-events: none; }
+#gallery-col .hx-card.dragging img { pointer-events: none; }
 
 /* Product gallery arrows */
 .hx-gallery-arrow {

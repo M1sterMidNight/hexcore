@@ -522,16 +522,6 @@ document.getElementById('add-cart-btn')?.addEventListener('click', async functio
   finally { this.disabled=false; this.innerHTML=orig; }
 });
 
-// ── qty +/- ───────────────────────────────────────────────────────
-document.querySelectorAll('[data-qty]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const inp = document.querySelector(btn.dataset.qty);
-    if (!inp) return;
-    const v = parseInt(inp.value) || 1;
-    inp.value = btn.dataset.dir === '+' ? Math.min(v + 1, +inp.max || 999) : Math.max(v - 1, 1);
-  });
-});
-
 // ── avaliação ─────────────────────────────────────────────────────
 document.getElementById('aval-form')?.addEventListener('submit', async e => {
   e.preventDefault();
