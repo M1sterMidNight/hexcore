@@ -494,7 +494,7 @@ $uri = str_replace('/hexcore', '', $uri);
             <a href="<?= BASE_URL ?>/conta/wishlist" class="hx-dropdown-item">
               <i class="bi bi-heart"></i> Wishlist
             </a>
-            <?php if (hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN)): ?>
+            <?php if (hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
               <!-- só aparece o link do painel se for funcionário/gerente/admin -->
               <div class="hx-dropdown-divider"></div>
               <a href="<?= BASE_URL ?>/painel" class="hx-dropdown-item">
