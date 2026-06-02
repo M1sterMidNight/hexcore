@@ -18,8 +18,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <?php if ($q): ?><input type="hidden" name="q" value="<?= htmlspecialchars($q) ?>"><?php endif; ?>
 
           <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
-            <div class="d-flex flex-column gap-1" style="max-height:220px;overflow-y:auto;">
-              <label class="hx-check-label d-flex align-items-center gap-2">
+            <div style="display:flex;flex-direction:column;gap:.25rem;">
+              <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
                 <input type="radio" name="_cat" value="" class="hx-cat-radio" <?= !$catId ? 'checked' : '' ?>>
                 <span style="font-size:.84rem;">Todas as categorias</span>
               </label>
@@ -28,34 +28,34 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 $catSubs  = $subcategorias[(int)$cat['id']] ?? [];
               ?>
               <div>
-                <div class="d-flex align-items-center">
-                  <label class="hx-check-label d-flex align-items-center gap-2 flex-grow-1 mb-0" style="cursor:pointer;">
+                <div style="display:flex;align-items:center;">
+                  <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;flex:1;cursor:pointer;margin-bottom:0;">
                     <input type="radio" name="_cat" value="cat:<?= $cat['slug'] ?>"
                            class="hx-cat-radio" data-cat-id="<?= $cat['id'] ?>"
                            <?= ($isActive && !($subcatId??0)) ? 'checked' : '' ?>>
                     <span style="font-size:.84rem;flex:1;"><?= htmlspecialchars($cat['titulo']) ?></span>
-                    <span class="text-muted" style="font-size:.72rem;"><?= $cat['total'] ?></span>
+                    <span style="font-size:.72rem;color:var(--text-muted);"><?= $cat['total'] ?></span>
                   </label>
                   <?php if (!empty($catSubs)): ?>
                   <button type="button" onclick="hxCatExpand(<?= $cat['id'] ?>)"
-                          style="background:none;border:none;padding:2px 6px;cursor:pointer;color:var(--text-muted);flex-shrink:0;">
+                          style="background:none;border:none;padding:2px 5px;cursor:pointer;color:var(--text-muted);flex-shrink:0;">
                     <i class="bi bi-chevron-<?= $isActive ? 'up' : 'down' ?>" id="chev-<?= $cat['id'] ?>" style="font-size:.68rem;"></i>
                   </button>
                   <?php endif; ?>
                 </div>
                 <?php if (!empty($catSubs)): ?>
-                <div id="cat-sub-<?= $cat['id'] ?>" class="d-flex flex-column gap-1 mt-1"
-                     style="padding-left:.9rem;<?= $isActive ? '' : 'display:none;' ?>">
+                <div id="cat-sub-<?= $cat['id'] ?>"
+                     style="padding-left:.85rem;margin-top:.2rem;<?= $isActive ? 'display:flex;' : 'display:none;' ?>flex-direction:column;gap:.2rem;">
                   <?php foreach ($catSubs as $sub):
                     $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
-                  <label class="hx-check-label d-flex align-items-center gap-2" style="cursor:pointer;">
+                  <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
                     <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
                            class="hx-cat-radio" <?= $subActive ? 'checked' : '' ?>>
-                    <span style="font-size:.82rem;flex:1;">
-                      <i class="bi bi-chevron-right" style="font-size:.6rem;opacity:.4;"></i>
+                    <span style="font-size:.81rem;flex:1;color:var(--text-muted);">
+                      <i class="bi bi-chevron-right" style="font-size:.58rem;opacity:.4;"></i>
                       <?= htmlspecialchars($sub['titulo']) ?>
                     </span>
-                    <span class="text-muted" style="font-size:.72rem;"><?= $sub['total'] ?></span>
+                    <span style="font-size:.7rem;color:var(--text-muted);"><?= $sub['total'] ?></span>
                   </label>
                   <?php endforeach; ?>
                 </div>
