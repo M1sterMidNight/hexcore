@@ -15,13 +15,13 @@ function initCharCounters() {
       const len = field.value.length;
       counter.textContent   = `${len} / ${max}`;
       counter.style.display = len > 0 ? 'block' : 'none';
-      counter.className = 'hx-char-counter' +
+      counter.className     = 'hx-char-counter' +
         (len >= max ? ' hx-counter-danger' : len >= max * 0.8 ? ' hx-counter-warn' : '');
       field.classList.toggle('hx-input-danger', len > max);
     };
 
     field.addEventListener('input', update);
-    field.addEventListener('focus', () => { counter.style.display = 'block'; update(); });
+    field.addEventListener('focus', update);
     field.addEventListener('blur',  () => { counter.style.display = 'none'; });
   });
 }
