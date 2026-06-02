@@ -45,7 +45,7 @@ $pageTitle = 'Editar Utilizador'; ?>
               </select>
             </div>
           </div>
-          <div class="col-12" id="row-departamento" style="<?= $user['role'] === ROLE_TRABALHADOR ? '' : 'display:none;' ?>">
+          <div class="col-12" id="row-departamento" style="<?= in_array($user['role'], [ROLE_TRABALHADOR, ROLE_GERENTE]) ? '' : 'display:none;' ?>">
             <div class="hx-form-group">
               <label class="hx-label" for="departamento_id">Departamento</label>
               <select id="departamento_id" name="departamento_id" class="hx-input">
@@ -58,8 +58,9 @@ $pageTitle = 'Editar Utilizador'; ?>
           </div>
           <script>
             document.getElementById('role').addEventListener('change', function() {
-              document.getElementById('row-departamento').style.display = this.value === 'trabalhador' ? '' : 'none';
-              if (this.value !== 'trabalhador') document.getElementById('departamento_id').value = '';
+              var showDept = ['trabalhador','gerente'].includes(this.value);
+              document.getElementById('row-departamento').style.display = showDept ? '' : 'none';
+              if (!showDept) document.getElementById('departamento_id').value = '';
             });
           </script>
           <div class="col-12">
