@@ -13,63 +13,59 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     <div class="col-12 col-lg-3" id="mobile-filters">
       <div class="hx-card p-3 sticky-top" style="top:calc(var(--nav-h) + 1rem);max-height:calc(100vh - var(--nav-h) - 2rem);overflow-y:auto;">
 
-        <!-- Categorias — accordion, fora do form -->
-        <p class="hx-label mb-2">Categoria</p>
-        <nav class="d-flex flex-column gap-1 mb-3">
-          <a href="<?= BASE_URL ?>/loja<?= $q ? '?q='.urlencode($q) : '' ?>"
-             class="hx-dropdown-item <?= !$catId ? 'text-accent fw-bold' : '' ?>">
-            <i class="bi bi-grid-3x3-gap"></i> Todos
-          </a>
-          <?php foreach ($categorias as $cat):
-            $isActive  = $catId === (int)$cat['id'];
-            $catSubs   = $subcategorias[(int)$cat['id']] ?? [];
-          ?>
-          <div>
-            <button type="button"
-                    class="hx-dropdown-item w-100 text-start <?= $isActive ? 'text-accent fw-bold' : '' ?>"
-                    onclick="hxCatToggle(<?= $cat['id'] ?>)"
-                    style="background:none;border:none;cursor:pointer;">
-              <span style="flex:1;text-align:left;"><?= htmlspecialchars($cat['titulo']) ?></span>
-              <span class="text-muted" style="font-size:.75rem;"><?= $cat['total'] ?></span>
-              <i class="bi bi-chevron-down" id="chev-<?= $cat['id'] ?>"
-                 style="font-size:.68rem;margin-left:.4rem;transition:transform .2s;<?= $isActive ? 'transform:rotate(180deg);' : '' ?>"></i>
-            </button>
-            <div id="cat-sub-<?= $cat['id'] ?>" style="<?= $isActive ? '' : 'display:none;' ?>padding-left:.75rem;">
-              <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?><?= $q ? '?q='.urlencode($q) : '' ?>"
-                 class="hx-dropdown-item py-1 <?= $isActive && !($subcatId ?? 0) ? 'text-accent fw-bold' : '' ?>"
-                 style="font-size:.83rem;">
-                <i class="bi bi-grid-3x3-gap" style="font-size:.62rem;opacity:.55;"></i> Ver toda a categoria
-              </a>
-              <?php foreach ($catSubs as $sub):
-                $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
-              <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?>/<?= $sub['slug'] ?>"
-                 class="hx-dropdown-item py-1 <?= $subActive ? 'text-accent fw-bold' : '' ?>"
-                 style="font-size:.83rem;">
-                <i class="bi bi-chevron-right" style="font-size:.62rem;opacity:.5;"></i>
-                <?= htmlspecialchars($sub['titulo']) ?>
-                <span class="ms-auto text-muted" style="font-size:.72rem;"><?= $sub['total'] ?></span>
-              </a>
+        <!-- Form de filtros (categorias integradas como filtro) -->
+        <form id="filter-form" method="GET" action="<?= BASE_URL ?>/loja">
+          <?php if ($q): ?><input type="hidden" name="q" value="<?= htmlspecialchars($q) ?>"><?php endif; ?>
+
+          <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
+            <div class="d-flex flex-column gap-1" style="max-height:220px;overflow-y:auto;">
+              <label class="hx-check-label d-flex align-items-center gap-2">
+                <input type="radio" name="_cat" value="" class="hx-cat-radio" <?= !$catId ? 'checked' : '' ?>>
+                <span style="font-size:.84rem;">Todas as categorias</span>
+              </label>
+              <?php foreach ($categorias as $cat):
+                $isActive = $catId === (int)$cat['id'];
+                $catSubs  = $subcategorias[(int)$cat['id']] ?? [];
+              ?>
+              <div>
+                <div class="d-flex align-items-center">
+                  <label class="hx-check-label d-flex align-items-center gap-2 flex-grow-1 mb-0" style="cursor:pointer;">
+                    <input type="radio" name="_cat" value="cat:<?= $cat['slug'] ?>"
+                           class="hx-cat-radio" data-cat-id="<?= $cat['id'] ?>"
+                           <?= ($isActive && !($subcatId??0)) ? 'checked' : '' ?>>
+                    <span style="font-size:.84rem;flex:1;"><?= htmlspecialchars($cat['titulo']) ?></span>
+                    <span class="text-muted" style="font-size:.72rem;"><?= $cat['total'] ?></span>
+                  </label>
+                  <?php if (!empty($catSubs)): ?>
+                  <button type="button" onclick="hxCatExpand(<?= $cat['id'] ?>)"
+                          style="background:none;border:none;padding:2px 6px;cursor:pointer;color:var(--text-muted);flex-shrink:0;">
+                    <i class="bi bi-chevron-<?= $isActive ? 'up' : 'down' ?>" id="chev-<?= $cat['id'] ?>" style="font-size:.68rem;"></i>
+                  </button>
+                  <?php endif; ?>
+                </div>
+                <?php if (!empty($catSubs)): ?>
+                <div id="cat-sub-<?= $cat['id'] ?>" class="d-flex flex-column gap-1 mt-1"
+                     style="padding-left:.9rem;<?= $isActive ? '' : 'display:none;' ?>">
+                  <?php foreach ($catSubs as $sub):
+                    $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
+                  <label class="hx-check-label d-flex align-items-center gap-2" style="cursor:pointer;">
+                    <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
+                           class="hx-cat-radio" <?= $subActive ? 'checked' : '' ?>>
+                    <span style="font-size:.82rem;flex:1;">
+                      <i class="bi bi-chevron-right" style="font-size:.6rem;opacity:.4;"></i>
+                      <?= htmlspecialchars($sub['titulo']) ?>
+                    </span>
+                    <span class="text-muted" style="font-size:.72rem;"><?= $sub['total'] ?></span>
+                  </label>
+                  <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+              </div>
               <?php endforeach; ?>
             </div>
-          </div>
-          <?php endforeach; ?>
-        </nav>
-        <script>
-        function hxCatToggle(id) {
-          const panel = document.getElementById('cat-sub-' + id);
-          const chev  = document.getElementById('chev-' + id);
-          if (!panel) return;
-          const open = panel.style.display !== 'none';
-          panel.style.display = open ? 'none' : '';
-          if (chev) chev.style.transform = open ? '' : 'rotate(180deg)';
-        }
-        </script>
+          </div></div>
 
-        <div class="hx-divider mb-3"></div>
-
-        <!-- Form de filtros -->
-        <form id="filter-form" method="GET" action="<?= $formAction ?>">
-          <?php if ($q): ?><input type="hidden" name="q" value="<?= htmlspecialchars($q) ?>"><?php endif; ?>
+          <div class="hx-divider mb-3"></div>
 
           <!-- Ordenar -->
           <div class="mb-3">
@@ -242,5 +238,47 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     </div>
   </div>
 </div>
+
+<script>
+// Categoria filter — accordion + atualiza action do form no submit
+(function () {
+  const form = document.getElementById('filter-form');
+  if (!form) return;
+  const BASE = window.BASE_URL || '';
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const sel = form.querySelector('.hx-cat-radio:checked');
+    const val = sel ? sel.value : '';
+    if (!val) {
+      form.action = BASE + '/loja';
+    } else if (val.startsWith('cat:')) {
+      form.action = BASE + '/loja/categoria/' + val.slice(4);
+    } else {
+      const parts = val.slice(4).split(':');
+      form.action = BASE + '/loja/categoria/' + parts[0] + '/' + parts[1];
+    }
+    // desativar os radios antes do submit para não poluir os GET params
+    form.querySelectorAll('.hx-cat-radio').forEach(r => r.disabled = true);
+    form.submit();
+  });
+
+  // ao selecionar a categoria, expande automaticamente as subcategorias
+  form.querySelectorAll('.hx-cat-radio[data-cat-id]').forEach(r => {
+    r.addEventListener('change', function () {
+      hxCatExpand(this.dataset.catId, true);
+    });
+  });
+})();
+
+function hxCatExpand(id, forceOpen) {
+  const panel = document.getElementById('cat-sub-' + id);
+  const chev  = document.getElementById('chev-' + id);
+  if (!panel) return;
+  const open = forceOpen !== undefined ? !forceOpen : panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : '';
+  if (chev) chev.className = 'bi bi-chevron-' + (open ? 'down' : 'up');
+}
+</script>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>
