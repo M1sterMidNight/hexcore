@@ -18,45 +18,65 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
           <?php if ($q): ?><input type="hidden" name="q" value="<?= htmlspecialchars($q) ?>"><?php endif; ?>
 
           <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
-            <div style="display:flex;flex-direction:column;gap:.25rem;">
-              <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
-                <input type="radio" name="_cat" value="" class="hx-cat-radio" <?= !$catId ? 'checked' : '' ?>>
-                <span style="font-size:.84rem;">Todas as categorias</span>
-              </label>
+            <style>
+            .hx-cat-row{display:flex;align-items:center;border-radius:6px;transition:background .15s;}
+            .hx-cat-row:hover{background:var(--surface2);}
+            .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.08);}
+            .hx-cat-label{display:flex;align-items:center;gap:.45rem;flex:1;padding:.28rem .4rem;cursor:pointer;font-size:.84rem;color:var(--text-muted);transition:color .15s;}
+            .hx-cat-label input[type=radio]{display:none;}
+            .hx-cat-row.hx-cat-selected .hx-cat-label{color:var(--accent);font-weight:600;}
+            .hx-cat-chev{background:none;border:none;padding:0 .4rem;cursor:pointer;color:var(--text-dim);font-size:.65rem;flex-shrink:0;line-height:1;height:100%;display:flex;align-items:center;}
+            .hx-cat-chev:hover{color:var(--text-muted);}
+            .hx-sub-panel{padding:.15rem 0 .15rem .9rem;display:flex;flex-direction:column;gap:.05rem;}
+            .hx-sub-row{display:flex;align-items:center;border-radius:5px;transition:background .15s;}
+            .hx-sub-row:hover{background:var(--surface2);}
+            .hx-sub-row.hx-cat-selected{background:rgba(0,212,255,.06);}
+            .hx-sub-label{display:flex;align-items:center;gap:.35rem;flex:1;padding:.22rem .4rem;cursor:pointer;font-size:.8rem;color:var(--text-dim);transition:color .15s;}
+            .hx-sub-label input[type=radio]{display:none;}
+            .hx-sub-row.hx-cat-selected .hx-sub-label{color:var(--accent);font-weight:600;}
+            </style>
+            <div style="display:flex;flex-direction:column;gap:.1rem;">
+              <div class="hx-cat-row <?= !$catId ? 'hx-cat-selected' : '' ?>">
+                <label class="hx-cat-label">
+                  <input type="radio" name="_cat" value="" class="hx-cat-radio" <?= !$catId ? 'checked' : '' ?>>
+                  <i class="bi bi-grid-3x3-gap" style="font-size:.75rem;opacity:.6;"></i>
+                  <span style="flex:1;">Todas as categorias</span>
+                </label>
+              </div>
               <?php foreach ($categorias as $cat):
                 $isActive = $catId === (int)$cat['id'];
                 $catSubs  = $subcategorias[(int)$cat['id']] ?? [];
+                $catSel   = $isActive && !($subcatId ?? 0);
               ?>
               <div>
-                <div style="display:flex;align-items:center;">
-                  <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;flex:1;cursor:pointer;margin-bottom:0;">
+                <div class="hx-cat-row <?= $catSel ? 'hx-cat-selected' : '' ?>">
+                  <label class="hx-cat-label">
                     <input type="radio" name="_cat" value="cat:<?= $cat['slug'] ?>"
                            class="hx-cat-radio" data-cat-id="<?= $cat['id'] ?>"
-                           <?= ($isActive && !($subcatId??0)) ? 'checked' : '' ?>>
-                    <span style="font-size:.84rem;flex:1;"><?= htmlspecialchars($cat['titulo']) ?></span>
-                    <span style="font-size:.72rem;color:var(--text-muted);"><?= $cat['total'] ?></span>
+                           <?= $catSel ? 'checked' : '' ?>>
+                    <span style="flex:1;"><?= htmlspecialchars($cat['titulo']) ?></span>
+                    <span style="font-size:.72rem;color:var(--text-dim);"><?= $cat['total'] ?></span>
                   </label>
                   <?php if (!empty($catSubs)): ?>
-                  <button type="button" onclick="hxCatExpand(<?= $cat['id'] ?>)"
-                          style="background:none;border:none;padding:2px 5px;cursor:pointer;color:var(--text-muted);flex-shrink:0;">
-                    <i class="bi bi-chevron-<?= $isActive ? 'up' : 'down' ?>" id="chev-<?= $cat['id'] ?>" style="font-size:.68rem;"></i>
+                  <button type="button" class="hx-cat-chev" onclick="hxCatExpand(<?= $cat['id'] ?>)">
+                    <i class="bi bi-chevron-<?= $isActive ? 'up' : 'down' ?>" id="chev-<?= $cat['id'] ?>"></i>
                   </button>
                   <?php endif; ?>
                 </div>
                 <?php if (!empty($catSubs)): ?>
-                <div id="cat-sub-<?= $cat['id'] ?>"
-                     style="padding-left:.85rem;margin-top:.2rem;<?= $isActive ? 'display:flex;' : 'display:none;' ?>flex-direction:column;gap:.2rem;">
+                <div id="cat-sub-<?= $cat['id'] ?>" class="hx-sub-panel"
+                     style="<?= $isActive ? '' : 'display:none;' ?>">
                   <?php foreach ($catSubs as $sub):
-                    $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
-                  <label class="hx-check-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
-                    <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
-                           class="hx-cat-radio" <?= $subActive ? 'checked' : '' ?>>
-                    <span style="font-size:.81rem;flex:1;color:var(--text-muted);">
-                      <i class="bi bi-chevron-right" style="font-size:.58rem;opacity:.4;"></i>
-                      <?= htmlspecialchars($sub['titulo']) ?>
-                    </span>
-                    <span style="font-size:.7rem;color:var(--text-muted);"><?= $sub['total'] ?></span>
-                  </label>
+                    $subSel = ($subcatId ?? 0) === (int)$sub['id']; ?>
+                  <div class="hx-sub-row <?= $subSel ? 'hx-cat-selected' : '' ?>">
+                    <label class="hx-sub-label">
+                      <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
+                             class="hx-cat-radio" <?= $subSel ? 'checked' : '' ?>>
+                      <i class="bi bi-chevron-right" style="font-size:.58rem;opacity:.35;"></i>
+                      <span style="flex:1;"><?= htmlspecialchars($sub['titulo']) ?></span>
+                      <span style="font-size:.7rem;color:var(--text-dim);"><?= $sub['total'] ?></span>
+                    </label>
+                  </div>
                   <?php endforeach; ?>
                 </div>
                 <?php endif; ?>
@@ -240,12 +260,12 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 </div>
 
 <script>
-// Categoria filter — accordion + atualiza action do form no submit
 (function () {
   const form = document.getElementById('filter-form');
   if (!form) return;
   const BASE = window.BASE_URL || '';
 
+  // submit — define o action certo conforme a categoria/subcategoria selecionada
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     const sel = form.querySelector('.hx-cat-radio:checked');
@@ -258,26 +278,52 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       const parts = val.slice(4).split(':');
       form.action = BASE + '/loja/categoria/' + parts[0] + '/' + parts[1];
     }
-    // desativar os radios antes do submit para não poluir os GET params
     form.querySelectorAll('.hx-cat-radio').forEach(r => r.disabled = true);
     form.submit();
   });
 
-  // ao selecionar a categoria, expande automaticamente as subcategorias
+  // ao selecionar categoria: expande as subcategorias e fecha as outras
   form.querySelectorAll('.hx-cat-radio[data-cat-id]').forEach(r => {
     r.addEventListener('change', function () {
       hxCatExpand(this.dataset.catId, true);
+      syncSelected();
     });
   });
+
+  // ao selecionar subcategoria: atualizar visual
+  form.querySelectorAll('.hx-cat-radio:not([data-cat-id])').forEach(r => {
+    r.addEventListener('change', syncSelected);
+  });
+
+  // sincroniza a classe hx-cat-selected com o radio checked
+  function syncSelected() {
+    form.querySelectorAll('.hx-cat-radio').forEach(r => {
+      const row = r.closest('.hx-cat-row, .hx-sub-row');
+      if (row) row.classList.toggle('hx-cat-selected', r.checked);
+    });
+  }
 })();
 
+// accordion exclusivo — fecha todos os outros ao abrir um
 function hxCatExpand(id, forceOpen) {
-  const panel = document.getElementById('cat-sub-' + id);
-  const chev  = document.getElementById('chev-' + id);
-  if (!panel) return;
-  const open = forceOpen !== undefined ? !forceOpen : panel.style.display !== 'none';
-  panel.style.display = open ? 'none' : '';
-  if (chev) chev.className = 'bi bi-chevron-' + (open ? 'down' : 'up');
+  const target = document.getElementById('cat-sub-' + id);
+  if (!target) return;
+  const willOpen = forceOpen === true ? true : (target.style.display === 'none');
+
+  // fechar todos os painéis
+  document.querySelectorAll('[id^="cat-sub-"]').forEach(panel => {
+    panel.style.display = 'none';
+    const pid = panel.id.replace('cat-sub-', '');
+    const c = document.getElementById('chev-' + pid);
+    if (c) c.className = 'bi bi-chevron-down';
+  });
+
+  // abrir apenas o selecionado (se não estava já aberto)
+  if (willOpen) {
+    target.style.display = '';
+    const chev = document.getElementById('chev-' + id);
+    if (chev) chev.className = 'bi bi-chevron-up';
+  }
 }
 </script>
 
