@@ -131,6 +131,9 @@ document.addEventListener('click', e => {
       if (data.success) {
         // classe 'active' no CSS faz o coração ficar vermelho
         btn.classList.toggle('active', data.in_wishlist);
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = data.in_wishlist ? 'bi bi-heart-fill' : 'bi bi-heart';
+        btn.title = data.in_wishlist ? 'Remover da wishlist' : 'Adicionar à wishlist';
         showToast(data.in_wishlist ? 'Adicionado à wishlist!' : 'Removido da wishlist.', 'info');
       } else if (data.redirect) {
         window.location.href = data.redirect;

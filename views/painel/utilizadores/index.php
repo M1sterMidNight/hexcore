@@ -17,7 +17,7 @@ $pageTitle = 'Utilizadores'; ?>
     <input type="text" name="q" class="hx-input" placeholder="Nome ou email..." value="<?= htmlspecialchars($q) ?>" style="max-width:220px;">
     <select name="role" class="hx-input" style="max-width:160px;">
       <option value="">Todos os roles</option>
-      <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_ADMIN] as $r): ?>
+      <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_GERENTE_GERAL,ROLE_ADMIN] as $r): ?>
       <option value="<?=$r?>" <?=$role===$r?'selected':''?>><?= ucfirst($r) ?></option>
       <?php endforeach; ?>
     </select>
@@ -32,7 +32,7 @@ $pageTitle = 'Utilizadores'; ?>
       <tbody>
         <?php
         // cores dos badges conforme o nível de acesso — admin fica vermelho para ser óbvio
-        $rc=[ROLE_ADMIN=>'hx-badge-danger',ROLE_GERENTE=>'hx-badge-accent',ROLE_TRABALHADOR=>'hx-badge-info',ROLE_CLIENTE=>'hx-badge-muted'];
+        $rc=[ROLE_ADMIN=>'hx-badge-danger',ROLE_GERENTE_GERAL=>'hx-badge-warning',ROLE_GERENTE=>'hx-badge-accent',ROLE_TRABALHADOR=>'hx-badge-info',ROLE_CLIENTE=>'hx-badge-muted'];
         ?>
         <?php foreach ($utilizadores as $u): ?>
         <tr>

@@ -257,7 +257,7 @@ img { max-width: 100%; display: block; }
 }
 
 /* Product Card */
-.product-card { cursor: pointer; }
+.product-card { cursor: pointer; display: flex; flex-direction: column; }
 
 .product-card .product-img-wrap {
   position: relative;
