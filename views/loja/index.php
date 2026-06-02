@@ -282,10 +282,12 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     form.submit();
   });
 
-  // ao selecionar categoria: expande as subcategorias e fecha as outras
+  // ao clicar numa categoria: abre/fecha (toggle se já estava selecionada)
   form.querySelectorAll('.hx-cat-radio[data-cat-id]').forEach(r => {
-    r.addEventListener('change', function () {
-      hxCatExpand(this.dataset.catId, true);
+    let wasChecked = false;
+    r.addEventListener('mousedown', function () { wasChecked = this.checked; });
+    r.addEventListener('click', function () {
+      wasChecked ? hxCatExpand(this.dataset.catId) : hxCatExpand(this.dataset.catId, true);
       syncSelected();
     });
   });
