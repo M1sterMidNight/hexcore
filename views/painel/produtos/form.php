@@ -73,8 +73,9 @@ $isEdit    = !empty($produto['id']);
             </select>
           </div>
           <div class="col-12">
-            <label class="hx-label" for="descricao">Descrição</label>
-            <textarea id="descricao" name="descricao" class="hx-input" rows="5" maxlength="5000" data-counter style="resize:vertical;"><?= htmlspecialchars($produto['descricao'] ?? '') ?></textarea>
+            <label class="hx-label">Descrição</label>
+            <div id="produto-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:140px;"></div>
+            <input type="hidden" id="descricao" name="descricao" value="<?= htmlspecialchars($produto['descricao'] ?? '') ?>">
           </div>
           <div class="col-12">
             <label class="hx-label">Mini-specs <small class="text-muted" style="font-weight:400;">clica + para adicionar; aparece como bullets na loja</small></label>
@@ -325,6 +326,40 @@ $isEdit    = !empty($produto['id']);
     </div><!-- /col-lg-4 -->
   </div>
 </form>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
+<style>
+/* integrar Quill no tema dark do painel */
+#produto-quill-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
+#produto-quill-editor .ql-container { border-color: var(--border) !important; border-radius: 0 0 var(--radius) var(--radius); font-size: .9rem; }
+#produto-quill-editor .ql-editor { color: var(--text); min-height: 120px; }
+#produto-quill-editor .ql-editor.ql-blank::before { color: var(--text-dim); }
+#produto-quill-editor .ql-stroke { stroke: var(--text-muted) !important; }
+#produto-quill-editor .ql-fill { fill: var(--text-muted) !important; }
+#produto-quill-editor .ql-picker-label { color: var(--text-muted) !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script>
+(function () {
+  var quill = new Quill('#produto-quill-editor', {
+    theme: 'snow',
+    modules: {
+      toolbar: [
+        [{ header: [2, 3, false] }],
+        ['bold', 'italic', 'underline'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        ['blockquote', 'link'],
+        ['clean']
+      ]
+    }
+  });
+  var initial = document.getElementById('descricao').value;
+  if (initial) quill.clipboard.dangerouslyPasteHTML(initial);
+  document.getElementById('descricao').closest('form').addEventListener('submit', function () {
+    document.getElementById('descricao').value = quill.root.innerHTML;
+  });
+})();
+</script>
 
 <style>
 .minispecs-tag {
