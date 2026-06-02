@@ -303,8 +303,16 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     row.addEventListener('mousedown', () => { wasChecked = radio.checked; });
     row.addEventListener('click', e => {
       if (e.target.closest('.hx-cat-chev')) return;
-      if (e.target.tagName === 'INPUT') return; // ignora o click sintético do label→radio
-      hxCatExpand(radio.dataset.catId, wasChecked ? undefined : true);
+      if (e.target.tagName === 'INPUT') return;
+      if (wasChecked) {
+        // fechar: desmarcar radio e voltar a "Todas as categorias"
+        radio.checked = false;
+        const allRadio = form.querySelector('.hx-cat-radio[value=""]');
+        if (allRadio) allRadio.checked = true;
+        hxCatExpand(radio.dataset.catId, false);
+      } else {
+        hxCatExpand(radio.dataset.catId, true);
+      }
       syncSelected();
     });
   });
