@@ -168,18 +168,17 @@ class LojaController {
              WHERE c.ativo = 1 GROUP BY c.id ORDER BY c.titulo ASC'
         )->fetchAll();
 
-        // subcategorias da categoria activa para a sidebar
+        // subcategorias de todas as categorias agrupadas por categoria_id (accordion da sidebar)
+        $allSubs = $db->query(
+            'SELECT s.*, COUNT(p.id) AS total
+             FROM subcategorias s
+             LEFT JOIN produtos p ON p.subcategoria_id = s.id AND p.ativo = 1
+             WHERE s.ativo = 1
+             GROUP BY s.id ORDER BY s.categoria_id ASC, s.ordem ASC, s.titulo ASC'
+        )->fetchAll();
         $subcategorias = [];
-        if ($catId) {
-            $st = $db->prepare(
-                'SELECT s.*, COUNT(p.id) AS total
-                 FROM subcategorias s
-                 LEFT JOIN produtos p ON p.subcategoria_id = s.id AND p.ativo = 1
-                 WHERE s.categoria_id = ? AND s.ativo = 1
-                 GROUP BY s.id ORDER BY s.ordem ASC, s.titulo ASC'
-            );
-            $st->execute([$catId]);
-            $subcategorias = $st->fetchAll();
+        foreach ($allSubs as $_s) {
+            $subcategorias[(int)$_s['categoria_id']][] = $_s;
         }
 
         $precoMaxDB  = (float)$db->query('SELECT MAX(preco) FROM produtos WHERE ativo = 1')->fetchColumn();

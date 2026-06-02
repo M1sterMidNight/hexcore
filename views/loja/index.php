@@ -13,7 +13,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     <div class="col-12 col-lg-3" id="mobile-filters">
       <div class="hx-card p-3 sticky-top" style="top:calc(var(--nav-h) + 1rem);max-height:calc(100vh - var(--nav-h) - 2rem);overflow-y:auto;">
 
-        <!-- Categorias — navegação, fora do form -->
+        <!-- Categorias — accordion, fora do form -->
         <p class="hx-label mb-2">Categoria</p>
         <nav class="d-flex flex-column gap-1 mb-3">
           <a href="<?= BASE_URL ?>/loja<?= $q ? '?q='.urlencode($q) : '' ?>"
@@ -21,28 +21,49 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <i class="bi bi-grid-3x3-gap"></i> Todos
           </a>
           <?php foreach ($categorias as $cat):
-            $isActive = $catId === (int)$cat['id']; ?>
-          <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?><?= $q ? '?q='.urlencode($q) : '' ?>"
-             class="hx-dropdown-item <?= $isActive ? 'text-accent fw-bold' : '' ?>">
-            <?= htmlspecialchars($cat['titulo']) ?>
-            <span class="ms-auto text-muted" style="font-size:.75rem;"><?= $cat['total'] ?></span>
-          </a>
-          <?php if ($isActive && !empty($subcategorias)): ?>
-          <div class="ps-3">
-            <?php foreach ($subcategorias as $sub):
-              $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
-            <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?>/<?= $sub['slug'] ?>"
-               class="hx-dropdown-item py-1 <?= $subActive ? 'text-accent fw-bold' : '' ?>"
-               style="font-size:.83rem;">
-              <i class="bi bi-chevron-right" style="font-size:.65rem;opacity:.5;"></i>
-              <?= htmlspecialchars($sub['titulo']) ?>
-              <span class="ms-auto text-muted" style="font-size:.72rem;"><?= $sub['total'] ?></span>
-            </a>
-            <?php endforeach; ?>
+            $isActive  = $catId === (int)$cat['id'];
+            $catSubs   = $subcategorias[(int)$cat['id']] ?? [];
+          ?>
+          <div>
+            <button type="button"
+                    class="hx-dropdown-item w-100 text-start <?= $isActive ? 'text-accent fw-bold' : '' ?>"
+                    onclick="hxCatToggle(<?= $cat['id'] ?>)"
+                    style="background:none;border:none;cursor:pointer;">
+              <span style="flex:1;text-align:left;"><?= htmlspecialchars($cat['titulo']) ?></span>
+              <span class="text-muted" style="font-size:.75rem;"><?= $cat['total'] ?></span>
+              <i class="bi bi-chevron-down" id="chev-<?= $cat['id'] ?>"
+                 style="font-size:.68rem;margin-left:.4rem;transition:transform .2s;<?= $isActive ? 'transform:rotate(180deg);' : '' ?>"></i>
+            </button>
+            <div id="cat-sub-<?= $cat['id'] ?>" style="<?= $isActive ? '' : 'display:none;' ?>padding-left:.75rem;">
+              <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?><?= $q ? '?q='.urlencode($q) : '' ?>"
+                 class="hx-dropdown-item py-1 <?= $isActive && !($subcatId ?? 0) ? 'text-accent fw-bold' : '' ?>"
+                 style="font-size:.83rem;">
+                <i class="bi bi-grid-3x3-gap" style="font-size:.62rem;opacity:.55;"></i> Ver toda a categoria
+              </a>
+              <?php foreach ($catSubs as $sub):
+                $subActive = ($subcatId ?? 0) === (int)$sub['id']; ?>
+              <a href="<?= BASE_URL ?>/loja/categoria/<?= $cat['slug'] ?>/<?= $sub['slug'] ?>"
+                 class="hx-dropdown-item py-1 <?= $subActive ? 'text-accent fw-bold' : '' ?>"
+                 style="font-size:.83rem;">
+                <i class="bi bi-chevron-right" style="font-size:.62rem;opacity:.5;"></i>
+                <?= htmlspecialchars($sub['titulo']) ?>
+                <span class="ms-auto text-muted" style="font-size:.72rem;"><?= $sub['total'] ?></span>
+              </a>
+              <?php endforeach; ?>
+            </div>
           </div>
-          <?php endif; ?>
           <?php endforeach; ?>
         </nav>
+        <script>
+        function hxCatToggle(id) {
+          const panel = document.getElementById('cat-sub-' + id);
+          const chev  = document.getElementById('chev-' + id);
+          if (!panel) return;
+          const open = panel.style.display !== 'none';
+          panel.style.display = open ? 'none' : '';
+          if (chev) chev.style.transform = open ? '' : 'rotate(180deg)';
+        }
+        </script>
 
         <div class="hx-divider mb-3"></div>
 
