@@ -19,21 +19,25 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
           <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
             <style>
-            .hx-cat-row{display:flex;align-items:center;border-radius:6px;transition:background .15s;}
+            /* categoria — linha */
+            .hx-cat-row{display:flex;align-items:center;border-radius:5px;transition:background .12s;position:relative;}
             .hx-cat-row:hover{background:var(--surface2);}
-            .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.08);}
-            .hx-cat-label{display:flex;align-items:center;gap:.45rem;flex:1;padding:.28rem .4rem;cursor:pointer;font-size:.84rem;color:var(--text-muted);transition:color .15s;}
+            .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.07);}
+            .hx-cat-row.hx-cat-selected::before{content:'';position:absolute;left:0;top:15%;height:70%;width:2px;background:var(--accent);border-radius:1px;}
+            .hx-cat-label{display:flex;align-items:center;gap:.4rem;flex:1;padding:.3rem .4rem .3rem .6rem;cursor:pointer;font-size:.84rem;color:var(--text-muted);transition:color .12s;user-select:none;}
             .hx-cat-label input[type=radio]{display:none;}
             .hx-cat-row.hx-cat-selected .hx-cat-label{color:var(--accent);font-weight:600;}
-            .hx-cat-chev{background:none;border:none;padding:0 .4rem;cursor:pointer;color:var(--text-dim);font-size:.65rem;flex-shrink:0;line-height:1;height:100%;display:flex;align-items:center;}
+            .hx-cat-chev{background:none;border:none;padding:0 .45rem;cursor:pointer;color:var(--text-dim);font-size:.62rem;flex-shrink:0;display:flex;align-items:center;align-self:stretch;transition:color .12s;}
             .hx-cat-chev:hover{color:var(--text-muted);}
-            .hx-sub-panel{padding:.15rem 0 .15rem .9rem;display:flex;flex-direction:column;gap:.05rem;}
-            .hx-sub-row{display:flex;align-items:center;border-radius:5px;transition:background .15s;}
+            /* árvore de subcategorias */
+            .hx-sub-panel{margin-left:.9rem;padding:.1rem 0 .2rem .65rem;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:.02rem;}
+            .hx-sub-row{display:flex;align-items:center;border-radius:4px;transition:background .12s;position:relative;}
             .hx-sub-row:hover{background:var(--surface2);}
             .hx-sub-row.hx-cat-selected{background:rgba(0,212,255,.06);}
-            .hx-sub-label{display:flex;align-items:center;gap:.35rem;flex:1;padding:.22rem .4rem;cursor:pointer;font-size:.8rem;color:var(--text-dim);transition:color .15s;}
+            .hx-sub-label{display:flex;align-items:center;gap:.3rem;flex:1;padding:.22rem .35rem;cursor:pointer;font-size:.8rem;color:var(--text-dim);transition:color .12s;user-select:none;}
             .hx-sub-label input[type=radio]{display:none;}
             .hx-sub-row.hx-cat-selected .hx-sub-label{color:var(--accent);font-weight:600;}
+            .hx-tree-branch{width:.4rem;height:1px;background:var(--border);flex-shrink:0;}
             </style>
             <div style="display:flex;flex-direction:column;gap:.1rem;">
               <div class="hx-cat-row <?= !$catId ? 'hx-cat-selected' : '' ?>">
@@ -72,7 +76,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                     <label class="hx-sub-label">
                       <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
                              class="hx-cat-radio" <?= $subSel ? 'checked' : '' ?>>
-                      <i class="bi bi-chevron-right" style="font-size:.58rem;opacity:.35;"></i>
+                      <span class="hx-tree-branch"></span>
                       <span style="flex:1;"><?= htmlspecialchars($sub['titulo']) ?></span>
                       <span style="font-size:.7rem;color:var(--text-dim);"><?= $sub['total'] ?></span>
                     </label>
