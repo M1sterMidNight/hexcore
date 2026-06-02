@@ -19,31 +19,34 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
           <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
             <style>
-            /* categoria — linha */
-            .hx-cat-row{display:flex;align-items:center;border-radius:5px;transition:background .12s;position:relative;}
+            .hx-cat-row{display:flex;align-items:center;border-radius:6px;transition:background .15s,box-shadow .15s;position:relative;cursor:pointer;}
             .hx-cat-row:hover{background:var(--surface2);}
-            .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.07);}
-            .hx-cat-row.hx-cat-selected::before{content:'';position:absolute;left:0;top:15%;height:70%;width:2px;background:var(--accent);border-radius:1px;}
-            .hx-cat-label{display:flex;align-items:center;gap:.4rem;flex:1;padding:.3rem .4rem .3rem .6rem;cursor:pointer;font-size:.84rem;color:var(--text-muted);transition:color .12s;user-select:none;}
+            .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.1);box-shadow:inset 2px 0 0 var(--accent);}
+            .hx-cat-label{display:flex;align-items:center;gap:.45rem;flex:1;padding:.35rem .35rem .35rem .55rem;font-size:.84rem;color:var(--text-muted);transition:color .15s;user-select:none;}
             .hx-cat-label input[type=radio]{display:none;}
             .hx-cat-row.hx-cat-selected .hx-cat-label{color:var(--accent);font-weight:600;}
-            .hx-cat-chev{background:none;border:none;padding:0 .45rem;cursor:pointer;color:var(--text-dim);font-size:.62rem;flex-shrink:0;display:flex;align-items:center;align-self:stretch;transition:color .12s;}
-            .hx-cat-chev:hover{color:var(--text-muted);}
-            /* árvore de subcategorias */
-            .hx-sub-panel{margin-left:.9rem;padding:.1rem 0 .2rem .65rem;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:.02rem;}
-            .hx-sub-row{display:flex;align-items:center;border-radius:4px;transition:background .12s;position:relative;}
+            .hx-cat-icon{font-size:.78rem;opacity:.5;flex-shrink:0;transition:opacity .15s,color .15s;}
+            .hx-cat-row.hx-cat-selected .hx-cat-icon{opacity:1;color:var(--accent);}
+            .hx-cat-badge{font-size:.65rem;padding:1px 5px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);transition:all .15s;flex-shrink:0;}
+            .hx-cat-row.hx-cat-selected .hx-cat-badge{background:rgba(0,212,255,.15);border-color:rgba(0,212,255,.35);color:var(--accent);}
+            .hx-cat-chev{background:none;border:none;padding:0 .45rem;color:var(--text-dim);font-size:.62rem;flex-shrink:0;display:flex;align-items:center;align-self:stretch;transition:color .15s;cursor:pointer;}
+            .hx-cat-chev:hover{color:var(--accent);}
+            .hx-sub-panel{margin-left:1.1rem;padding:.15rem 0 .2rem .65rem;border-left:1px solid rgba(0,212,255,.2);display:flex;flex-direction:column;gap:.03rem;}
+            .hx-sub-row{display:flex;align-items:center;border-radius:4px;transition:background .12s;cursor:pointer;}
             .hx-sub-row:hover{background:var(--surface2);}
-            .hx-sub-row.hx-cat-selected{background:rgba(0,212,255,.06);}
-            .hx-sub-label{display:flex;align-items:center;gap:.3rem;flex:1;padding:.22rem .35rem;cursor:pointer;font-size:.8rem;color:var(--text-dim);transition:color .12s;user-select:none;}
+            .hx-sub-row.hx-cat-selected{background:rgba(0,212,255,.08);}
+            .hx-sub-label{display:flex;align-items:center;gap:.35rem;flex:1;padding:.23rem .35rem;font-size:.79rem;color:var(--text-dim);transition:color .12s;user-select:none;}
             .hx-sub-label input[type=radio]{display:none;}
             .hx-sub-row.hx-cat-selected .hx-sub-label{color:var(--accent);font-weight:600;}
-            .hx-tree-branch{width:.4rem;height:1px;background:var(--border);flex-shrink:0;}
+            .hx-tree-branch{width:.4rem;height:1px;background:rgba(0,212,255,.25);flex-shrink:0;}
+            .hx-sub-badge{font-size:.63rem;color:var(--text-dim);flex-shrink:0;transition:color .12s;}
+            .hx-sub-row.hx-cat-selected .hx-sub-badge{color:rgba(0,212,255,.6);}
             </style>
-            <div style="display:flex;flex-direction:column;gap:.1rem;">
+            <div style="display:flex;flex-direction:column;gap:.12rem;">
               <div class="hx-cat-row <?= !$catId ? 'hx-cat-selected' : '' ?>">
-                <label class="hx-cat-label">
+                <label class="hx-cat-label" style="cursor:pointer;">
                   <input type="radio" name="_cat" value="" class="hx-cat-radio" <?= !$catId ? 'checked' : '' ?>>
-                  <i class="bi bi-grid-3x3-gap" style="font-size:.75rem;opacity:.6;"></i>
+                  <i class="bi bi-grid-3x3-gap hx-cat-icon"></i>
                   <span style="flex:1;">Todas as categorias</span>
                 </label>
               </div>
@@ -51,18 +54,24 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 $isActive = $catId === (int)$cat['id'];
                 $catSubs  = $subcategorias[(int)$cat['id']] ?? [];
                 $catSel   = $isActive && !($subcatId ?? 0);
+                $hasOpen  = $isActive && !empty($catSubs);
               ?>
               <div>
                 <div class="hx-cat-row <?= $catSel ? 'hx-cat-selected' : '' ?>">
-                  <label class="hx-cat-label">
+                  <label class="hx-cat-label" style="cursor:pointer;">
                     <input type="radio" name="_cat" value="cat:<?= $cat['slug'] ?>"
                            class="hx-cat-radio" data-cat-id="<?= $cat['id'] ?>"
                            <?= $catSel ? 'checked' : '' ?>>
+                    <?php if (!empty($catSubs)): ?>
+                    <i class="bi <?= $hasOpen ? 'bi-folder2-open' : 'bi-folder2' ?> hx-cat-icon" id="folder-<?= $cat['id'] ?>"></i>
+                    <?php else: ?>
+                    <i class="bi bi-tag hx-cat-icon"></i>
+                    <?php endif; ?>
                     <span style="flex:1;"><?= htmlspecialchars($cat['titulo']) ?></span>
-                    <span style="font-size:.72rem;color:var(--text-dim);"><?= $cat['total'] ?></span>
+                    <span class="hx-cat-badge"><?= $cat['total'] ?></span>
                   </label>
                   <?php if (!empty($catSubs)): ?>
-                  <button type="button" class="hx-cat-chev" onclick="hxCatExpand(<?= $cat['id'] ?>)">
+                  <button type="button" class="hx-cat-chev" id="chev-btn-<?= $cat['id'] ?>" onclick="hxCatExpand(<?= $cat['id'] ?>);event.stopPropagation();">
                     <i class="bi bi-chevron-<?= $isActive ? 'up' : 'down' ?>" id="chev-<?= $cat['id'] ?>"></i>
                   </button>
                   <?php endif; ?>
@@ -73,12 +82,12 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                   <?php foreach ($catSubs as $sub):
                     $subSel = ($subcatId ?? 0) === (int)$sub['id']; ?>
                   <div class="hx-sub-row <?= $subSel ? 'hx-cat-selected' : '' ?>">
-                    <label class="hx-sub-label">
+                    <label class="hx-sub-label" style="cursor:pointer;">
                       <input type="radio" name="_cat" value="sub:<?= $cat['slug'] ?>:<?= $sub['slug'] ?>"
                              class="hx-cat-radio" <?= $subSel ? 'checked' : '' ?>>
                       <span class="hx-tree-branch"></span>
                       <span style="flex:1;"><?= htmlspecialchars($sub['titulo']) ?></span>
-                      <span style="font-size:.7rem;color:var(--text-dim);"><?= $sub['total'] ?></span>
+                      <span class="hx-sub-badge"><?= $sub['total'] ?></span>
                     </label>
                   </div>
                   <?php endforeach; ?>
@@ -286,17 +295,20 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     form.submit();
   });
 
-  // ao clicar numa categoria: abre/fecha (toggle se já estava selecionada)
-  form.querySelectorAll('.hx-cat-radio[data-cat-id]').forEach(r => {
-    let wasChecked = false;
-    r.addEventListener('mousedown', function () { wasChecked = this.checked; });
-    r.addEventListener('click', function () {
-      wasChecked ? hxCatExpand(this.dataset.catId) : hxCatExpand(this.dataset.catId, true);
+  // toggle ao clicar em qualquer parte da row da categoria (texto, ícone, badge)
+  form.querySelectorAll('.hx-cat-row').forEach(row => {
+    const radio = row.querySelector('.hx-cat-radio[data-cat-id]');
+    if (!radio) return;
+    let wasChecked = radio.checked;
+    row.addEventListener('mousedown', () => { wasChecked = radio.checked; });
+    row.addEventListener('click', e => {
+      if (e.target.closest('.hx-cat-chev')) return;
+      hxCatExpand(radio.dataset.catId, wasChecked ? undefined : true);
       syncSelected();
     });
   });
 
-  // ao selecionar subcategoria: atualizar visual
+  // subcategorias — atualizar visual ao selecionar
   form.querySelectorAll('.hx-cat-radio:not([data-cat-id])').forEach(r => {
     r.addEventListener('change', syncSelected);
   });
@@ -314,7 +326,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 function hxCatExpand(id, forceOpen) {
   const target = document.getElementById('cat-sub-' + id);
   if (!target) return;
-  const willOpen = forceOpen === true ? true : (target.style.display === 'none');
+  const isOpen  = target.style.display !== 'none';
+  const willOpen = forceOpen === true ? true : (forceOpen === false ? false : !isOpen);
 
   // fechar todos os painéis
   document.querySelectorAll('[id^="cat-sub-"]').forEach(panel => {
@@ -322,13 +335,16 @@ function hxCatExpand(id, forceOpen) {
     const pid = panel.id.replace('cat-sub-', '');
     const c = document.getElementById('chev-' + pid);
     if (c) c.className = 'bi bi-chevron-down';
+    const f = document.getElementById('folder-' + pid);
+    if (f) f.className = 'bi bi-folder2 hx-cat-icon';
   });
 
-  // abrir apenas o selecionado (se não estava já aberto)
   if (willOpen) {
     target.style.display = '';
     const chev = document.getElementById('chev-' + id);
     if (chev) chev.className = 'bi bi-chevron-up';
+    const folder = document.getElementById('folder-' + id);
+    if (folder) folder.className = 'bi bi-folder2-open hx-cat-icon';
   }
 }
 </script>
