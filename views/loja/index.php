@@ -19,7 +19,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
           <?php filterSection('fs-cat', 'Categoria', $catId ? 1 : 0, true); ?>
             <style>
-            .hx-cat-row{display:flex;align-items:center;border-radius:6px;transition:background .15s,box-shadow .15s;position:relative;cursor:pointer;}
+            .hx-cat-row{display:flex;align-items:center;border-radius:6px;transition:background .08s,box-shadow .08s;position:relative;cursor:pointer;}
             .hx-cat-row:hover{background:var(--surface2);}
             .hx-cat-row.hx-cat-selected{background:rgba(0,212,255,.1);box-shadow:inset 2px 0 0 var(--accent);}
             .hx-cat-label{display:flex;align-items:center;gap:.45rem;flex:1;padding:.35rem .35rem .35rem .55rem;font-size:.84rem;color:var(--text-muted);transition:color .15s;user-select:none;}
@@ -278,84 +278,103 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   if (!form) return;
   const BASE = window.BASE_URL || '';
 
-  // submit — define o action certo conforme a categoria/subcategoria selecionada
+  // qual accordion está aberto (id como string)
+  let openCatId = null;
+  form.querySelectorAll('.hx-cat-radio[data-cat-id]').forEach(r => {
+    if (r.checked) openCatId = r.dataset.catId;
+  });
+
+  // submit
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     const sel = form.querySelector('.hx-cat-radio:checked');
     const val = sel ? sel.value : '';
-    if (!val) {
-      form.action = BASE + '/loja';
-    } else if (val.startsWith('cat:')) {
-      form.action = BASE + '/loja/categoria/' + val.slice(4);
-    } else {
-      const parts = val.slice(4).split(':');
-      form.action = BASE + '/loja/categoria/' + parts[0] + '/' + parts[1];
-    }
+    if (!val)                    form.action = BASE + '/loja';
+    else if (val.startsWith('cat:')) form.action = BASE + '/loja/categoria/' + val.slice(4);
+    else { const p = val.slice(4).split(':'); form.action = BASE + '/loja/categoria/' + p[0] + '/' + p[1]; }
     form.querySelectorAll('.hx-cat-radio').forEach(r => r.disabled = true);
     form.submit();
   });
 
-  // toggle ao clicar em qualquer parte da row da categoria (texto, ícone, badge)
+  // marca visualmente a row selecionada
+  function setSelected(row) {
+    form.querySelectorAll('.hx-cat-row, .hx-sub-row').forEach(r => r.classList.remove('hx-cat-selected'));
+    if (row) row.classList.add('hx-cat-selected');
+  }
+
+  // clique em categoria
   form.querySelectorAll('.hx-cat-row').forEach(row => {
     const radio = row.querySelector('.hx-cat-radio[data-cat-id]');
-    if (!radio) return;
-    let wasChecked = radio.checked;
-    row.addEventListener('mousedown', () => { wasChecked = radio.checked; });
+
     row.addEventListener('click', e => {
       if (e.target.closest('.hx-cat-chev')) return;
       if (e.target.tagName === 'INPUT') return;
-      if (wasChecked) {
-        // fechar: desmarcar radio e voltar a "Todas as categorias"
-        radio.checked = false;
-        const allRadio = form.querySelector('.hx-cat-radio[value=""]');
-        if (allRadio) allRadio.checked = true;
-        hxCatExpand(radio.dataset.catId, false);
-      } else {
-        hxCatExpand(radio.dataset.catId, true);
+
+      if (!radio) {
+        // "Todas as categorias"
+        setSelected(row);
+        if (openCatId) { expandPanel(openCatId, false); openCatId = null; }
+        return;
       }
-      syncSelected();
+
+      const id = radio.dataset.catId;
+      if (openCatId === id) {
+        // fechar — manter seleção mas fechar painel
+        expandPanel(id, false);
+        openCatId = null;
+      } else {
+        // abrir esta, fechar outras, selecionar
+        setSelected(row);
+        radio.checked = true;
+        expandPanel(id, true);
+        openCatId = id;
+      }
     });
   });
 
-  // subcategorias — atualizar visual ao selecionar
-  form.querySelectorAll('.hx-cat-radio:not([data-cat-id])').forEach(r => {
-    r.addEventListener('change', syncSelected);
+  // chevrons — gerir via JS para manter openCatId correto
+  form.querySelectorAll('.hx-cat-chev').forEach(btn => {
+    btn.removeAttribute('onclick');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const radio = btn.closest('.hx-cat-row')?.querySelector('.hx-cat-radio[data-cat-id]');
+      if (!radio) return;
+      const id = radio.dataset.catId;
+      if (openCatId === id) { expandPanel(id, false); openCatId = null; }
+      else                  { expandPanel(id, true);  openCatId = id;   }
+    });
   });
 
-  // sincroniza a classe hx-cat-selected com o radio checked
-  function syncSelected() {
-    form.querySelectorAll('.hx-cat-radio').forEach(r => {
-      const row = r.closest('.hx-cat-row, .hx-sub-row');
-      if (row) row.classList.toggle('hx-cat-selected', r.checked);
+  // clique em subcategoria
+  form.querySelectorAll('.hx-sub-row').forEach(row => {
+    row.addEventListener('click', e => {
+      if (e.target.tagName === 'INPUT') return;
+      setSelected(row);
     });
+  });
+
+  // abre/fecha painel de subcategorias + atualiza ícones
+  function expandPanel(id, open) {
+    document.querySelectorAll('[id^="cat-sub-"]').forEach(panel => {
+      panel.style.display = 'none';
+      const pid = panel.id.replace('cat-sub-', '');
+      const c = document.getElementById('chev-' + pid);
+      if (c) c.className = 'bi bi-chevron-down';
+      const f = document.getElementById('folder-' + pid);
+      if (f) f.className = 'bi bi-folder2 hx-cat-icon';
+    });
+    if (open) {
+      const panel = document.getElementById('cat-sub-' + id);
+      if (panel) panel.style.display = '';
+      const c = document.getElementById('chev-' + id);
+      if (c) c.className = 'bi bi-chevron-up';
+      const f = document.getElementById('folder-' + id);
+      if (f) f.className = 'bi bi-folder2-open hx-cat-icon';
+    }
   }
+
+  window.hxCatExpand = expandPanel; // compatibilidade
 })();
-
-// accordion exclusivo — fecha todos os outros ao abrir um
-function hxCatExpand(id, forceOpen) {
-  const target = document.getElementById('cat-sub-' + id);
-  if (!target) return;
-  const isOpen  = target.style.display !== 'none';
-  const willOpen = forceOpen === true ? true : (forceOpen === false ? false : !isOpen);
-
-  // fechar todos os painéis
-  document.querySelectorAll('[id^="cat-sub-"]').forEach(panel => {
-    panel.style.display = 'none';
-    const pid = panel.id.replace('cat-sub-', '');
-    const c = document.getElementById('chev-' + pid);
-    if (c) c.className = 'bi bi-chevron-down';
-    const f = document.getElementById('folder-' + pid);
-    if (f) f.className = 'bi bi-folder2 hx-cat-icon';
-  });
-
-  if (willOpen) {
-    target.style.display = '';
-    const chev = document.getElementById('chev-' + id);
-    if (chev) chev.className = 'bi bi-chevron-up';
-    const folder = document.getElementById('folder-' + id);
-    if (folder) folder.className = 'bi bi-folder2-open hx-cat-icon';
-  }
-}
 </script>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>
