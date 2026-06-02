@@ -112,7 +112,7 @@ $precoVenda = (float)$pedido['preco_venda'];
 
           <div>
             <label class="form-label" style="font-size:.85rem;">Notas para o trabalhador <span style="color:var(--text-muted);">(opcional)</span></label>
-            <textarea name="notas_gerente" class="form-control hx-input" rows="3"
+            <textarea name="notas_gerente" class="form-control hx-input" rows="3" maxlength="1000" data-counter
                       placeholder="Ex: Negociado desconto de 10% se pedirmos 50 unidades. Confirma stock fisico antes de avançar."><?= htmlspecialchars($pedido['notas_gerente'] ?? '') ?></textarea>
           </div>
 
@@ -158,7 +158,7 @@ $precoVenda = (float)$pedido['preco_venda'];
         <?= csrfInput() ?>
         <div>
           <label class="form-label" style="font-size:.85rem;">Motivo da rejeicao <span style="color:var(--text-muted);">(opcional)</span></label>
-          <textarea name="notas_gerente" class="form-control hx-input" rows="2"
+          <textarea name="notas_gerente" class="form-control hx-input" rows="2" maxlength="1000" data-counter
                     placeholder="Ex: Margem insuficiente. Negoceia melhor preco com o fornecedor."></textarea>
         </div>
         <div class="d-flex justify-content-end">

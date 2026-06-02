@@ -126,6 +126,14 @@ button.ql-active, button:hover, .ql-picker-label:hover { color:var(--accent) !im
   document.getElementById('blogConteudo').closest('form').addEventListener('submit', function () {
     document.getElementById('blogConteudo').value = quill.root.innerHTML;
   });
+  var MAX_B = 15000;
+  var cntB = document.createElement('small');
+  cntB.className = 'hx-char-counter'; cntB.style.display = 'none';
+  document.getElementById('quill-editor').insertAdjacentElement('afterend', cntB);
+  function updB() { var l=Math.max(0,quill.getLength()-1); cntB.textContent=l+' / '+MAX_B; cntB.className='hx-char-counter'+(l>=MAX_B?' hx-counter-danger':l>=MAX_B*.8?' hx-counter-warn':''); cntB.style.display=l>0?'block':'none'; }
+  quill.on('text-change', updB);
+  quill.root.addEventListener('focus', updB);
+  quill.root.addEventListener('blur', function(){ cntB.style.display='none'; });
 })();
 </script>
 

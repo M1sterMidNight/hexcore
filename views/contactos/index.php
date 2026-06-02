@@ -56,7 +56,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                 <option value="Outro" <?= (($_POST['assunto'] ?? '') === 'Outro') ? 'selected' : '' ?>>Outro</option>
               </select>
               <div id="assunto-outro-wrap" style="display:none;margin-top:.5rem;">
-                <input type="text" name="assunto_outro" class="hx-input" maxlength="200"
+                <input type="text" name="assunto_outro" class="hx-input" maxlength="200" data-counter
                        placeholder="Descreve o assunto..."
                        value="<?= htmlspecialchars($_POST['assunto_outro'] ?? '') ?>">
               </div>

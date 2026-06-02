@@ -69,11 +69,11 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         </div>
         <div class="hx-form-group">
           <label class="hx-label">Assunto *</label>
-          <input type="text" name="assunto" class="hx-input" placeholder="Descreve brevemente..." required>
+          <input type="text" name="assunto" class="hx-input" maxlength="255" data-counter placeholder="Descreve brevemente..." required>
         </div>
         <div class="hx-form-group">
           <label class="hx-label">Descrição *</label>
-          <textarea name="descricao" class="hx-input" rows="4" required placeholder="Explica a situação..."></textarea>
+          <textarea name="descricao" class="hx-input" rows="4" maxlength="2000" data-counter required placeholder="Explica a situação..."></textarea>
         </div>
         <div class="hx-modal-footer" style="padding:0;border:none;margin-top:1rem;">
           <button type="button" class="btn-hex btn-hex-ghost" data-close-modal="modal-ticket">Cancelar</button>

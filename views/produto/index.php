@@ -209,10 +209,10 @@
                     </div>
                   </div>
                   <div class="mb-3">
-                    <input type="text" name="titulo" class="hx-input" placeholder="Título da avaliação (opcional)" maxlength="120">
+                    <input type="text" name="titulo" class="hx-input" placeholder="Título da avaliação (opcional)" maxlength="120" data-counter>
                   </div>
                   <div class="mb-3">
-                    <textarea name="comentario" class="hx-input" placeholder="Partilha a tua opinião..." rows="3"></textarea>
+                    <textarea name="comentario" class="hx-input" placeholder="Partilha a tua opinião..." rows="3" maxlength="1000" data-counter></textarea>
                   </div>
                   <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Enviar avaliação</button>
                 </form>

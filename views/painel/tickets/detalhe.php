@@ -74,6 +74,14 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
   document.getElementById('resposta').closest('form').addEventListener('submit',function(){
     document.getElementById('resposta').value = q.root.innerHTML;
   });
+  var MAX_T = 5000;
+  var cntT = document.createElement('small');
+  cntT.className = 'hx-char-counter'; cntT.style.display = 'none';
+  document.getElementById('ticket-quill-editor').insertAdjacentElement('afterend', cntT);
+  function updT() { var l=Math.max(0,q.getLength()-1); cntT.textContent=l+' / '+MAX_T; cntT.className='hx-char-counter'+(l>=MAX_T?' hx-counter-danger':l>=MAX_T*.8?' hx-counter-warn':''); cntT.style.display=l>0?'block':'none'; }
+  q.on('text-change', updT);
+  q.root.addEventListener('focus', updT);
+  q.root.addEventListener('blur', function(){ cntT.style.display='none'; });
 })();
 </script>
   </div>

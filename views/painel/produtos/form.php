@@ -358,6 +358,14 @@ $isEdit    = !empty($produto['id']);
   document.getElementById('descricao').closest('form').addEventListener('submit', function () {
     document.getElementById('descricao').value = quill.root.innerHTML;
   });
+  var MAX_P = 5000;
+  var cntP = document.createElement('small');
+  cntP.className = 'hx-char-counter'; cntP.style.display = 'none';
+  document.getElementById('produto-quill-editor').insertAdjacentElement('afterend', cntP);
+  function updP() { var l=Math.max(0,quill.getLength()-1); cntP.textContent=l+' / '+MAX_P; cntP.className='hx-char-counter'+(l>=MAX_P?' hx-counter-danger':l>=MAX_P*.8?' hx-counter-warn':''); cntP.style.display=l>0?'block':'none'; }
+  quill.on('text-change', updP);
+  quill.root.addEventListener('focus', updP);
+  quill.root.addEventListener('blur', function(){ cntP.style.display='none'; });
 })();
 </script>
 

@@ -111,6 +111,14 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
     if(q.getText().trim()===''){e.preventDefault();return;}
     document.getElementById('resposta').value = html;
   });
+  var MAX_M = 5000;
+  var cntM = document.createElement('small');
+  cntM.className = 'hx-char-counter'; cntM.style.display = 'none';
+  document.getElementById('msg-quill-editor').insertAdjacentElement('afterend', cntM);
+  function updM() { var l=Math.max(0,q.getLength()-1); cntM.textContent=l+' / '+MAX_M; cntM.className='hx-char-counter'+(l>=MAX_M?' hx-counter-danger':l>=MAX_M*.8?' hx-counter-warn':''); cntM.style.display=l>0?'block':'none'; }
+  q.on('text-change', updM);
+  q.root.addEventListener('focus', updM);
+  q.root.addEventListener('blur', function(){ cntM.style.display='none'; });
 })();
 </script>
 <?php endif; ?>

@@ -35,7 +35,7 @@ $formAction = $isEdit
       <div class="col-12 col-md-8">
         <div class="hx-form-group">
           <label class="hx-label" for="nome">Nome do slide *</label>
-          <input type="text" id="nome" name="nome" class="hx-input" maxlength="255" required
+          <input type="text" id="nome" name="nome" class="hx-input" maxlength="255" data-counter required
                  value="<?= htmlspecialchars($slide['nome'] ?? '') ?>"
                  placeholder="Ex: Black Friday">
         </div>
@@ -63,7 +63,7 @@ $formAction = $isEdit
       <div class="col-12">
         <div class="hx-form-group">
           <label class="hx-label" for="subtitulo">Subtítulo</label>
-          <input type="text" id="subtitulo" name="subtitulo" class="hx-input" maxlength="255"
+          <input type="text" id="subtitulo" name="subtitulo" class="hx-input" maxlength="255" data-counter
                  value="<?= htmlspecialchars($slide['subtitulo'] ?? '') ?>"
                  placeholder="Ex: Descontos até 50%">
         </div>
@@ -86,7 +86,7 @@ $formAction = $isEdit
       <div class="col-12 col-md-4">
         <div class="hx-form-group">
           <label class="hx-label" for="texto_botao">Texto do botão</label>
-          <input type="text" id="texto_botao" name="texto_botao" class="hx-input" maxlength="100"
+          <input type="text" id="texto_botao" name="texto_botao" class="hx-input" maxlength="100" data-counter
                  value="<?= htmlspecialchars($slide['texto_botao'] ?? '') ?>"
                  placeholder="Ex: Ver oferta">
         </div>
