@@ -388,9 +388,15 @@ document.addEventListener('click', e => {
   if (!input) return;
   const min = parseInt(input.min) || 1;
   const max = parseInt(input.max) || 9999;
-  let val   = parseInt(input.value) || 1;
-  val = btn.dataset.dir === '+' ? Math.min(val + 1, max) : Math.max(val - 1, min);
-  input.value = val;
-  // dispara change para que outros listeners (ex: carrinho qty update) sejam notificados
+  const cur = parseInt(input.value) || 1;
+  const next = btn.dataset.dir === '+' ? Math.min(cur + 1, max) : Math.max(cur - 1, min);
+  if (next === cur) {
+    input.classList.remove('qty-limit');
+    void input.offsetWidth; // força reflow para reiniciar a animação
+    input.classList.add('qty-limit');
+    input.addEventListener('animationend', () => input.classList.remove('qty-limit'), { once: true });
+    return;
+  }
+  input.value = next;
   input.dispatchEvent(new Event('change'));
 });

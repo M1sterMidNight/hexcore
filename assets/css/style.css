@@ -329,6 +329,16 @@ input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
+/* Flash de limite no qty input */
+@keyframes qtyLimitShake {
+  0%,100% { transform: translateX(0);  color: var(--text); }
+  20%     { transform: translateX(-4px); color: var(--warning); }
+  40%     { transform: translateX(4px);  color: var(--warning); }
+  60%     { transform: translateX(-3px); color: var(--warning); }
+  80%     { transform: translateX(3px);  color: var(--warning); }
+}
+.qty-limit { animation: qtyLimitShake .35s ease; }
+
 /* Botão de wishlist — coração que fica vermelho quando está active */
 .btn-wishlist {
   background: var(--surface2);
