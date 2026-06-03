@@ -605,6 +605,31 @@ class PainelController {
         redirect(BASE_URL . '/painel/produtos');
     }
 
+    public function removerImagemProduto(int $id): void {
+        header('Content-Type: application/json');
+        $this->checkAccess(ROLE_GERENTE);
+        if (!isset($_POST['csrf_token']) || !isset($_POST['campo'])) {
+            echo json_encode(['ok' => false, 'erro' => 'Dados em falta']); return;
+        }
+        verifyCsrfToken($_POST['csrf_token']);
+        $campos = ['imagem_principal','imagem2','imagem3','imagem4','imagem5'];
+        $campo  = $_POST['campo'];
+        if (!in_array($campo, $campos, true)) {
+            echo json_encode(['ok' => false, 'erro' => 'Campo inválido']); return;
+        }
+        $db  = $this->db();
+        $row = $db->prepare("SELECT $campo FROM produtos WHERE id=? LIMIT 1");
+        $row->execute([$id]);
+        $row = $row->fetch();
+        if (!$row) { echo json_encode(['ok' => false, 'erro' => 'Produto não encontrado']); return; }
+        if (!empty($row[$campo])) {
+            $path = BASE_PATH . '/uploads/' . $row[$campo];
+            if (file_exists($path)) unlink($path);
+        }
+        $db->prepare("UPDATE produtos SET $campo=NULL WHERE id=?")->execute([$id]);
+        echo json_encode(['ok' => true]);
+    }
+
     public function eliminarProduto(int $id): void {
         $this->checkAccess(ROLE_GERENTE);
         verifyCsrfToken($_POST['csrf_token'] ?? '');

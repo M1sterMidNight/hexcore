@@ -19,6 +19,9 @@ $isEdit    = !empty($produto['id']);
 
 <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?= $isEdit ? $produto['id'].'/guardar' : 'guardar' ?>" enctype="multipart/form-data">
   <?= csrfInput() ?>
+  <?php if ($isEdit): ?>
+  <input type="hidden" id="produto-id" value="<?= (int)$produto['id'] ?>">
+  <?php endif; ?>
   <div class="row g-3">
 
     <!-- coluna principal -->
@@ -399,16 +402,54 @@ $isEdit    = !empty($produto['id']);
 </style>
 
 <script>
-// remove imagem existente: marca checkbox, risca thumbnail
+// remove imagem via AJAX — apaga imediatamente sem precisar de guardar o formulário
 function removeImg(name) {
-  const cb   = document.getElementById('del_' + name);
   const wrap = document.getElementById('wrap_' + name);
-  const thumb = document.getElementById('thumb_' + name);
-  if (!cb) return;
-  cb.checked = true;
-  if (thumb) { thumb.style.opacity = '.25'; thumb.style.filter = 'grayscale(1)'; }
-  const btn = wrap.querySelector('button');
-  if (btn) { btn.style.background = 'var(--text-muted)'; btn.setAttribute('disabled',''); }
+  const btn  = wrap ? wrap.querySelector('button') : null;
+  if (btn) btn.disabled = true;
+
+  const prodId = document.getElementById('produto-id')?.value;
+  const csrf   = document.querySelector('[name="csrf_token"]')?.value;
+
+  // mapa nome → campo BD
+  const campoMap = {
+    'imagem':  'imagem_principal',
+    'imagem2': 'imagem2',
+    'imagem3': 'imagem3',
+    'imagem4': 'imagem4',
+    'imagem5': 'imagem5'
+  };
+  const campo = campoMap[name] || name;
+
+  if (!prodId || !csrf) {
+    // fallback: comportamento antigo (checkbox para apagar no guardar)
+    const cb = document.getElementById('del_' + name);
+    if (cb) cb.checked = true;
+    const thumb = document.getElementById('thumb_' + name);
+    if (thumb) { thumb.style.opacity = '.25'; thumb.style.filter = 'grayscale(1)'; }
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append('csrf_token', csrf);
+  fd.append('campo', campo);
+
+  fetch(`${window.BASE_URL || ''}/painel/produto/${prodId}/remover-imagem`, {
+    method: 'POST', body: fd
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      if (wrap) wrap.remove();
+    } else {
+      if (btn) btn.disabled = false;
+      alert(d.erro || 'Erro ao remover imagem');
+    }
+  })
+  .catch(() => {
+    if (btn) btn.disabled = false;
+    alert('Erro de rede ao remover imagem');
+  });
 }
 
 // ── Mapa de grupos → características predefinidas ─────────────────────────

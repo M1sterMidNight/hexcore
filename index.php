@@ -173,6 +173,7 @@ $routes = [
     'GET /painel/produto/{id}/preview'         => ['PainelController', 'previewProduto'],
     'POST /painel/produto/{id}/toggle'         => ['PainelController', 'toggleAtivoProduto'],
     'POST /painel/produto/{id}/eliminar'       => ['PainelController', 'eliminarProduto'],
+    'POST /painel/produto/{id}/remover-imagem' => ['PainelController', 'removerImagemProduto'],
 
     // reparações
     'GET /painel/reparacoes'                              => ['PainelController',              'reparacoes'],
