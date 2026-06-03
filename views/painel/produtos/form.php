@@ -299,13 +299,17 @@ $isEdit    = !empty($produto['id']);
             ['key'=>'imagem4','name'=>'imagem4','del'=>'del_imagem4','label'=>'Imagem 4'],
             ['key'=>'imagem5','name'=>'imagem5','del'=>'del_imagem5','label'=>'Imagem 5'],
         ];
-        foreach ($imgFields as $imgF): ?>
+        foreach ($imgFields as $imgF):
+            $imgVal     = $produto[$imgF['key']] ?? null;
+            $fileExists = $imgVal && file_exists(BASE_PATH . '/uploads/' . $imgVal);
+        ?>
         <div class="mb-3">
           <label class="hx-label" style="font-size:.8rem;"><?= $imgF['label'] ?></label>
-          <?php if (!empty($produto[$imgF['key']])): ?>
+          <?php if ($imgVal): ?>
           <div class="mb-1" id="wrap_<?= $imgF['name'] ?>">
+            <?php if ($fileExists): ?>
             <div style="position:relative;display:inline-block;">
-              <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($produto[$imgF['key']]) ?>" alt=""
+              <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($imgVal) ?>" alt=""
                    id="thumb_<?= $imgF['name'] ?>"
                    style="width:72px;height:72px;object-fit:contain;border-radius:8px;background:var(--surface2);display:block;border:1px solid var(--border);">
               <button type="button"
@@ -315,7 +319,18 @@ $isEdit    = !empty($produto['id']);
                 <i class="bi bi-x"></i>
               </button>
             </div>
-            <input type="checkbox" name="<?= $imgF['del'] ?>" id="del_<?= $imgF['name'] ?>" value="1" style="display:none;">
+            <?php else: ?>
+            <div style="display:inline-flex;align-items:center;gap:.5rem;background:var(--surface2);border:1px solid var(--warning);border-radius:8px;padding:.3rem .6rem;font-size:.78rem;color:var(--warning);">
+              <i class="bi bi-exclamation-triangle"></i> Ficheiro em falta
+              <button type="button" onclick="removeImg('<?= $imgF['name'] ?>')"
+                      style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:.8rem;padding:0;line-height:1;"
+                      title="Limpar referência inválida">
+                <i class="bi bi-x-circle"></i>
+              </button>
+            </div>
+            <?php endif; ?>
+            <input type="checkbox" name="<?= $imgF['del'] ?>" id="del_<?= $imgF['name'] ?>" value="1"
+                   style="display:none;" <?= $fileExists ? '' : 'checked' ?>>
           </div>
           <?php endif; ?>
           <input type="file" name="<?= $imgF['name'] ?>" class="hx-input" accept="image/*" style="padding:.3rem;font-size:.82rem;" id="file_<?= $imgF['name'] ?>">
