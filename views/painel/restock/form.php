@@ -3,6 +3,7 @@
 // painel/restock/form.php — formulário para criar pedido de restock
 // variáveis vindas de PainelController::criarRestockForm():
 //   $produtos  — lista de produtos activos para o select
+//   $fornecedores — nomes já existentes, sugeridos ao escrever (um nome novo cria o fornecedor)
 //   $errors    — mensagens de validação se o POST falhar
 // ============================================================
 
@@ -85,8 +86,12 @@ $pageTitle = 'Novo pedido de restock';
           <div class="hx-form-group">
             <label class="hx-label" for="fornecedor">Fornecedor</label>
             <input type="text" id="fornecedor" name="fornecedor" class="hx-input" maxlength="100" data-counter autocomplete="off"
+                   list="listaFornecedores"
                    value="<?= htmlspecialchars($_POST['fornecedor'] ?? '') ?>"
-                   placeholder="Nome ou referência do fornecedor">
+                   placeholder="Nome do fornecedor">
+            <datalist id="listaFornecedores">
+              <?php foreach ($fornecedores as $nomeForn): ?><option value="<?= htmlspecialchars($nomeForn) ?>"><?php endforeach; ?>
+            </datalist>
           </div>
         </div>
 

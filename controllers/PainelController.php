@@ -108,8 +108,8 @@ class PainelController {
                     $stats['tickets_abertos']    = $db->query("SELECT COUNT(*) FROM tickets WHERE status='aberto'")->fetchColumn();
                     $stats['entregues_hoje']     = $db->query("SELECT COUNT(*) FROM reparacoes WHERE status='entregue' AND DATE(data_conclusao)=CURDATE()")->fetchColumn();
                     $deptData['reparacoes'] = $db->query("
-                        SELECT r.id, r.marca, r.modelo, r.status, r.data_entrada, COALESCE(u.nome,'(guest)') AS nome
-                        FROM reparacoes r LEFT JOIN utilizadores u ON u.id=r.cliente_id
+                        SELECT r.id, m.nome AS marca, r.modelo, r.status, r.data_entrada, COALESCE(u.nome,'(guest)') AS nome
+                        FROM reparacoes r JOIN marcas m ON m.id=r.marca_id LEFT JOIN utilizadores u ON u.id=r.cliente_id
                         WHERE r.status NOT IN('pendente_verificacao','entregue','cancelado') ORDER BY r.data_entrada DESC LIMIT 8
                     ")->fetchAll();
                     $deptData['tickets'] = $db->query("
@@ -664,7 +664,13 @@ class PainelController {
         $totalPaginas = ceil($total / $limit);
         $offset       = ($p - 1) * $limit;
 
-        $st = $db->prepare("SELECT r.*, u.nome AS cliente FROM reparacoes r LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE $where ORDER BY r.data_entrada DESC LIMIT $limit OFFSET $offset");
+        $st = $db->prepare("
+            SELECT r.*, td.nome AS tipo_dispositivo, m.nome AS marca, u.nome AS cliente
+            FROM reparacoes r
+            JOIN tipos_dispositivo td ON td.id=r.tipo_dispositivo_id
+            JOIN marcas m ON m.id=r.marca_id
+            LEFT JOIN utilizadores u ON r.cliente_id=u.id
+            WHERE $where ORDER BY r.data_entrada DESC LIMIT $limit OFFSET $offset");
         $st->execute($params);
         $reparacoes = $st->fetchAll();
 
@@ -673,10 +679,8 @@ class PainelController {
 
     public function reparacao(int $id): void {
         $this->checkAccess('reparacoes.gerir');
-        $db = $this->db();
-        $st = $db->prepare("SELECT r.*, u.nome AS cliente, u.email FROM reparacoes r LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE r.id=?");
-        $st->execute([$id]);
-        $reparacao = $st->fetch();
+        require_once BASE_PATH . '/models/Reparacao.php';
+        $reparacao = Reparacao::findById($id);
         if (!$reparacao) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
         $this->render('reparacoes/detalhe', compact('reparacao'));
     }
@@ -767,7 +771,9 @@ class PainelController {
             http_response_code(403); exit('Sem permissao.');
         }
 
-        $this->render('tickets/detalhe', compact('ticket'));
+        require_once BASE_PATH . '/models/Ticket.php';
+        $respostas = Ticket::mensagens($id, true);
+        $this->render('tickets/detalhe', compact('ticket', 'respostas'));
     }
 
     // responder a um ticket e mudar o seu status
@@ -782,12 +788,13 @@ class PainelController {
             http_response_code(403); exit('Sem permissao.');
         }
         $resposta      = trim($_POST['resposta'] ?? '');
+        // o editor envia "<p><br></p>" quando está vazio — nesse caso só muda o estado
+        if (trim(str_replace('&nbsp;', ' ', strip_tags($resposta))) === '') $resposta = '';
         $statusTicket  = ['aberto','em_analise','resolvido','fechado'];
         $status        = in_array($_POST['status'] ?? '', $statusTicket, true) ? $_POST['status'] : 'em_analise';
-        $db       = $this->db();
         // atribuído_a = quem respondeu (para saber qual trabalhador tratou)
-        $db->prepare("UPDATE tickets SET resposta=?,status=?,atribuido_a=? WHERE id=?")
-           ->execute([$resposta, $status, currentUserId(), $id]);
+        require_once BASE_PATH . '/models/Ticket.php';
+        Ticket::responder($id, $resposta, $status, currentUserId());
 
         // notificar o cliente por email se houver resposta
         if ($resposta) {
@@ -1216,7 +1223,7 @@ class PainelController {
         $stUltEnc->execute([$id]);
         $ultEncomendas = $stUltEnc->fetchAll();
 
-        $stUltRep = $db->prepare("SELECT id, marca, modelo, tipo_dispositivo, status, data_entrada FROM reparacoes WHERE cliente_id=? ORDER BY data_entrada DESC LIMIT 5");
+        $stUltRep = $db->prepare("SELECT r.id, m.nome AS marca, r.modelo, td.nome AS tipo_dispositivo, r.status, r.data_entrada FROM reparacoes r JOIN tipos_dispositivo td ON td.id=r.tipo_dispositivo_id JOIN marcas m ON m.id=r.marca_id WHERE r.cliente_id=? ORDER BY r.data_entrada DESC LIMIT 5");
         $stUltRep->execute([$id]);
         $ultReparacoes = $stUltRep->fetchAll();
 
@@ -1318,6 +1325,14 @@ class PainelController {
             redirect(BASE_URL . '/painel/utilizadores');
             return;
         }
+        // as respostas que deu em tickets de outros clientes fazem parte do histórico desses clientes
+        $temRespostas = $db->prepare("SELECT 1 FROM ticket_mensagens tm JOIN tickets t ON t.id=tm.ticket_id WHERE tm.user_id=? AND t.user_id<>? LIMIT 1");
+        $temRespostas->execute([$id, $id]);
+        if ($temRespostas->fetch()) {
+            setFlash('error', 'Este utilizador respondeu a tickets de clientes e não pode ser eliminado. Desativa a conta em vez disso.');
+            redirect(BASE_URL . '/painel/utilizadores');
+            return;
+        }
         try {
             $db->beginTransaction();
             // apagar pela ordem certa para respeitar as foreign keys RESTRICT
@@ -1326,6 +1341,7 @@ class PainelController {
             $db->prepare("DELETE FROM reparacoes WHERE cliente_id=?")->execute([$id]);
             $db->prepare("DELETE FROM blog_posts WHERE autor_id=?")->execute([$id]);
             $db->prepare("DELETE FROM restock_pedidos WHERE criado_por=?")->execute([$id]);
+            $db->prepare("DELETE FROM chat_mensagens WHERE user_id=?")->execute([$id]);
             // o DELETE do utilizador faz CASCADE em: avaliacoes, wishlist, carrinho, social_posts
             // e SET NULL em: audit_log, reparacoes.tecnico_id, tickets.atribuido_a, restock.aprovado_por
             $db->prepare("DELETE FROM utilizadores WHERE id=?")->execute([$id]);
@@ -1382,26 +1398,45 @@ class PainelController {
         foreach (ENCRYPTED_CONFIG_KEYS as $k) {
             if (isset($configs[$k])) $configs[$k] = decryptVal($configs[$k]);
         }
-        $this->render('configuracoes/index', compact('configs'));
+        require_once BASE_PATH . '/models/RedeSocial.php';
+        $redes = RedeSocial::todas();
+        foreach ($redes as &$rede) $rede['buffer_channel_id'] = decryptVal((string)$rede['buffer_channel_id']);
+        unset($rede);
+        $this->render('configuracoes/index', compact('configs', 'redes'));
     }
 
     public function guardarConfiguracoes(): void {
         $this->checkAccess('configuracoes.gerir');
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $db = $this->db();
+
+        // redes sociais — validadas antes de gravar seja o que for
+        require_once BASE_PATH . '/models/RedeSocial.php';
+        $redes = [];
+        foreach (RedeSocial::PLATAFORMAS as $plataforma => [$nomeRede]) {
+            $dados = $_POST['redes'][$plataforma] ?? null;
+            if (!is_array($dados)) continue;
+            $url   = isset($dados['url']) ? trim($dados['url']) : null;
+            $canal = trim($dados['buffer_channel_id'] ?? '');
+            $erro  = null;
+            if ($url && (!preg_match('#^https?://#i', $url) || mb_strlen($url) > 255)) $erro = "Endereço do $nomeRede inválido: tem de começar por https://.";
+            if (strlen($canal) > 47) $erro = "Channel ID do $nomeRede demasiado longo."; // encriptado tem de caber em varchar(100)
+            if ($erro) {
+                setFlash('error', $erro);
+                redirect(BASE_URL . '/painel/configuracoes');
+            }
+            $redes[$plataforma] = [!empty($dados['ativo']), $url, $canal];
+        }
+        foreach ($redes as $plataforma => [$ativo, $url, $canal]) {
+            RedeSocial::guardar($plataforma, $ativo, $url, $canal);
+        }
+
         // whitelist explícita — só estas chaves podem ser escritas na tabela configuracoes
         $chavesPermitidas = [
             'site_nome', 'site_descricao', 'email_contacto', 'telefone', 'morada',
             'envio_custo', 'envio_gratis_acima',
-            'social_instagram', 'social_instagram_ativo',
-            'social_tiktok',    'social_tiktok_ativo',
-            'social_facebook',  'social_facebook_ativo',
-            'social_twitter',   'social_twitter_ativo',
-            'social_youtube',   'social_youtube_ativo',
             'modo_manutencao', 'registos_abertos',
             'buffer_api_key',
-            'buffer_channel_instagram', 'buffer_channel_facebook',
-            'buffer_channel_tiktok',    'buffer_channel_x',
             // dados fiscais — usados nas faturas
             'empresa_nome', 'empresa_nif', 'empresa_capital',
             'empresa_cae', 'empresa_matricula', 'empresa_iban', 'empresa_website',
@@ -1463,7 +1498,7 @@ class PainelController {
             try { $mensagens = $db->query("SELECT id, nome, assunto FROM contactos WHERE status='nova' ORDER BY created_at DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
         }
         if (temPermissao('reparacoes.gerir')) {
-            try { $reparacoes = $db->query("SELECT r.id, r.tipo_dispositivo, r.marca, r.modelo, r.status FROM reparacoes r WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+            try { $reparacoes = $db->query("SELECT r.id, td.nome AS tipo_dispositivo, m.nome AS marca, r.modelo, r.status FROM reparacoes r JOIN tipos_dispositivo td ON td.id=r.tipo_dispositivo_id JOIN marcas m ON m.id=r.marca_id WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
         }
 
         $this->json([
@@ -1537,9 +1572,12 @@ class PainelController {
         $offset       = ($p - 1) * $limit;
 
         $pedidos = $db->prepare(
-            "SELECT rp.*, p.titulo, p.stock AS stock_atual
-             FROM restock_pedidos rp
+            // antes da aprovação ainda não há total: mostra-se a estimativa de quem pediu
+            "SELECT rp.*, p.titulo, p.stock AS stock_atual, f.nome AS fornecedor,
+                    IF(rp.status IN ('aprovado','recebido'), rp.total, rp.qt_pedida * rp.preco_unitario) AS valor
+             FROM v_restock_pedidos rp
              JOIN produtos p ON p.id = rp.produto_id
+             LEFT JOIN fornecedores f ON f.id = rp.fornecedor_id
              $where
              ORDER BY rp.criado_em DESC
              LIMIT $limit OFFSET $offset"
@@ -1560,8 +1598,22 @@ class PainelController {
             SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id
             FROM v_produtos p WHERE p.ativo=1 ORDER BY p.titulo
         ")->fetchAll();
+        $fornecedores = $this->nomesFornecedores();
         $errors = [];
-        $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'errors'));
+        $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'fornecedores', 'errors'));
+    }
+
+    // sugestões para o campo fornecedor do formulário de restock
+    private function nomesFornecedores(): array {
+        return $this->db()->query("SELECT nome FROM fornecedores WHERE ativo=1 ORDER BY nome")->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    // id do fornecedor com este nome — cria-o se ainda não existir
+    private function idDoFornecedor(string $nome): int {
+        $db = $this->db();
+        $db->prepare("INSERT INTO fornecedores (nome) VALUES (?) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)")
+           ->execute([$nome]);
+        return (int)$db->lastInsertId();
     }
 
     // guarda um novo pedido de restock submetido pelo formulário
@@ -1579,6 +1631,7 @@ class PainelController {
 
         if (!$produtoId) $errors[] = 'Selecciona um produto.';
         if ($qtPedida < 1) $errors[] = 'A quantidade tem de ser pelo menos 1.';
+        $errors = array_merge($errors, validateMaxLength($_POST, ['fornecedor' => 100]));
 
         if ($errors) {
             $categorias    = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
@@ -1586,21 +1639,19 @@ class PainelController {
             $produtos      = $db->query(
                 "SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id FROM v_produtos p WHERE p.ativo=1 ORDER BY p.titulo"
             )->fetchAll();
-            $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'errors'));
+            $fornecedores  = $this->nomesFornecedores();
+            $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'fornecedores', 'errors'));
             return;
         }
 
-        $total = ($precoUnitario > 0) ? round($qtPedida * $precoUnitario, 2) : null;
-
         $db->prepare(
-            "INSERT INTO restock_pedidos (produto_id, qt_pedida, preco_unitario, total, fornecedor, data_entrega_estimada, status, criado_por)
-             VALUES (?, ?, ?, ?, ?, ?, 'pendente', ?)"
+            "INSERT INTO restock_pedidos (produto_id, qt_pedida, preco_unitario, fornecedor_id, data_entrega_estimada, status, criado_por)
+             VALUES (?, ?, ?, ?, ?, 'pendente', ?)"
         )->execute([
             $produtoId,
             $qtPedida,
             $precoUnitario ?: null,
-            $total,
-            $fornecedor ?: null,
+            $fornecedor !== '' ? $this->idDoFornecedor($fornecedor) : null,
             $dataEntregaEstimada ?: null,
             currentUserId(),
         ]);
@@ -1615,10 +1666,11 @@ class PainelController {
         $db     = $this->db();
         $pedido = $db->prepare("
             SELECT r.*, p.titulo, p.stock, COALESCE(p.preco_promo, p.preco) AS preco_venda,
-                   u.nome AS criado_por_nome
+                   u.nome AS criado_por_nome, f.nome AS fornecedor
             FROM restock_pedidos r
             JOIN produtos p ON p.id = r.produto_id
             JOIN utilizadores u ON u.id = r.criado_por
+            LEFT JOIN fornecedores f ON f.id = r.fornecedor_id
             WHERE r.id = ?
         ");
         $pedido->execute([$id]);
@@ -1662,7 +1714,8 @@ class PainelController {
         $this->checkAccess('restock.aprovar');
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $this->db()->prepare("
-            UPDATE restock_pedidos SET status='aprovado', aprovado_por=?, aprovado_em=NOW()
+            UPDATE restock_pedidos SET status='aprovado', aprovado_por=?, aprovado_em=NOW(),
+                   qt_aprovada=qt_pedida, preco_aprovado=preco_unitario
             WHERE id=? AND status='pendente'
         ")->execute([currentUserId(), $id]);
         auditLog('restock_aprovar', 'restock_pedidos', $id);
@@ -1893,12 +1946,9 @@ class PainelController {
         // Envia ao Buffer se for programado e ainda não tiver buffer_post_id
         if ($status === 'programado' && !$bufferPostId) {
             require_once BASE_PATH . '/includes/buffer.php';
-            $configs = $db->query(
-                "SELECT chave, valor FROM configuracoes WHERE chave LIKE 'buffer_%'"
-            )->fetchAll(PDO::FETCH_KEY_PAIR);
-
-            $apiKey    = decryptVal($configs['buffer_api_key'] ?? '');
-            $channelId = decryptVal($configs['buffer_channel_' . $plataforma] ?? '');
+            require_once BASE_PATH . '/models/RedeSocial.php';
+            $apiKey    = decryptVal($db->query("SELECT valor FROM configuracoes WHERE chave='buffer_api_key' LIMIT 1")->fetchColumn() ?: '');
+            $channelId = RedeSocial::canalBuffer($plataforma);
 
             if ($apiKey && $channelId) {
                 $mediaExistente = $imagem;
@@ -2084,6 +2134,10 @@ class PainelController {
         $clicavel     = isset($_POST['clicavel'])     ? 1 : 0;
 
         if (!$nome) $errors[] = 'Nome obrigatório.';
+        // as reparações também criam marcas (inativas), por isso o nome pode já existir
+        $stNome = $db->prepare("SELECT 1 FROM marcas WHERE nome=? AND id<>? LIMIT 1");
+        $stNome->execute([$nome, (int)$id]);
+        if ($stNome->fetch()) $errors[] = 'Já existe uma marca com esse nome. Se estiver inativa, edita-a e ativa-a em vez de criares outra.';
         $errors = array_merge($errors, validateMaxLength($_POST, ['nome' => 100, 'website' => 255]));
 
         $logo    = null;
@@ -2140,6 +2194,12 @@ class PainelController {
         $st->execute([$id]);
         $marca = $st->fetch();
         if (!$marca) { redirect(BASE_URL . '/painel/marcas'); return; }
+        $stRep = $db->prepare("SELECT 1 FROM reparacoes WHERE marca_id=? LIMIT 1");
+        $stRep->execute([$id]);
+        if ($stRep->fetch()) {
+            setFlash('error', 'Esta marca tem reparações registadas e não pode ser eliminada. Desativa-a em vez disso.');
+            redirect(BASE_URL . '/painel/marcas');
+        }
         if ($marca['logo']) {
             $path = BASE_PATH . '/uploads/' . $marca['logo'];
             if (file_exists($path)) unlink($path);
@@ -2398,8 +2458,8 @@ class PainelController {
           <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 .5rem;">HEXCORE</h2>
           <p style="color:#888;font-size:.85rem;margin:0 0 1.5rem;">Resposta ao teu contacto</p>
           <p style="font-size:.9rem;margin:0 0 1rem;">Olá <strong>' . htmlspecialchars($msg['nome']) . '</strong>,</p>
-          <div style="padding:1rem 1.2rem;background:#f5f5f5;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;font-size:.92rem;line-height:1.7;white-space:pre-wrap;">'
-            . htmlspecialchars($resposta) .
+          <div style="padding:1rem 1.2rem;background:#f5f5f5;border-left:3px solid #00E5FF;border-radius:0 6px 6px 0;font-size:.92rem;line-height:1.7;">'
+            . htmlDoEditor($resposta) .
           '</div>
           <hr style="border:none;border-top:1px solid #eee;margin:1.5rem 0;">
           <p style="color:#aaa;font-size:.78rem;margin:0;">Em resposta à tua mensagem de ' . date('d/m/Y', strtotime($msg['created_at'])) . ' — assunto: <em>' . htmlspecialchars($msg['assunto']) . '</em></p>

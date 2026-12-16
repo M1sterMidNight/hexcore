@@ -218,36 +218,8 @@
       <?php if (temPermissao('chat.usar')): ?>
       <?php
       try {
-          $chatUid  = currentUserId();
-          $chatDept = (int)(currentUser()['departamento_id'] ?? 0);
-          // inclui geral + dept próprio + todos os cross-canais do utilizador
-          $_allDepts   = [DEPT_MARKETING, DEPT_VENDAS, DEPT_ARMAZEM, DEPT_TECNICO];
-          $_chatCanais = ['geral'];
-          if (temPermissao('chat.todos_canais')) {
-              $_chatCanais = array_merge(['geral','dept_1','dept_2','dept_3','dept_4']);
-              for ($i=0;$i<count($_allDepts);$i++)
-                  for ($j=$i+1;$j<count($_allDepts);$j++)
-                      $_chatCanais[] = 'cross_'.$_allDepts[$i].'_'.$_allDepts[$j];
-          } elseif ($chatDept > 0) {
-              $_chatCanais[] = 'dept_'.$chatDept;
-              foreach ($_allDepts as $_od) {
-                  if ($_od === $chatDept) continue;
-                  $_chatCanais[] = $chatDept < $_od ? "cross_{$chatDept}_{$_od}" : "cross_{$_od}_{$chatDept}";
-              }
-          }
-          $chatUnread = 0;
-          $_cdb = getDB();
-          if (!empty($_chatCanais)) {
-              $_in  = implode(',', array_fill(0, count($_chatCanais), '?'));
-              $_stu = $_cdb->prepare("
-                  SELECT COUNT(*) AS cnt
-                  FROM chat_mensagens m
-                  LEFT JOIN chat_lidas l ON l.user_id=? AND l.canal=m.canal
-                  WHERE m.canal IN ($_in) AND m.id>COALESCE(l.ultima_lida_id,0) AND m.user_id!=?
-              ");
-              $_stu->execute(array_merge([$chatUid], $_chatCanais, [$chatUid]));
-              $chatUnread = (int)$_stu->fetchColumn();
-          }
+          require_once BASE_PATH . '/models/ChatCanal.php';
+          $chatUnread = array_sum(ChatCanal::naoLidas(ChatCanal::visiveis(), currentUserId()));
       } catch (Throwable) { $chatUnread = 0; }
       ?>
       <p class="pnl-nav-label">Comunicação</p>
@@ -291,7 +263,7 @@
             try { $bellMensagens = $db2->query("SELECT id, nome, assunto FROM contactos WHERE status='nova' ORDER BY created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
         if (temPermissao('reparacoes.gerir')) {
-            try { $bellReparacoes = $db2->query("SELECT r.id, r.tipo_dispositivo, r.marca, r.modelo, r.status FROM reparacoes r WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
+            try { $bellReparacoes = $db2->query("SELECT r.id, td.nome AS tipo_dispositivo, m.nome AS marca, r.modelo, r.status FROM reparacoes r JOIN tipos_dispositivo td ON td.id=r.tipo_dispositivo_id JOIN marcas m ON m.id=r.marca_id WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
         $totalAlertas = count($bellStock) + count($bellTickets) + count($bellRestock) + count($bellMensagens) + count($bellReparacoes);
         ?>

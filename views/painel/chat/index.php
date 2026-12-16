@@ -1,44 +1,17 @@
 <?php
 // ============================================================
 // painel/chat/index.php — chat interno entre departamentos
-// variáveis: $canal, $canais, $mensagens, $unread,
-//            $departamentos, $deptMap
+// variáveis: $canal (o canal aberto), $canais (codigo => canal, ver models/ChatCanal.php),
+//            $mensagens, $unread (codigo => por ler), $departamentos, $deptMap
 // ============================================================
 $pageTitle = 'Chat Interno';
 
-$deptNomes = [DEPT_MARKETING=>'Marketing', DEPT_VENDAS=>'Vendas', DEPT_ARMAZEM=>'Armazém', DEPT_TECNICO=>'Técnico'];
-$myDept    = (int)(currentUser()['departamento_id'] ?? 0);
-
-function canalNome(string $c, array $dn): string {
-    if ($c === 'geral') return 'Canal Geral';
-    if (str_starts_with($c, 'dept_')) return $dn[(int)substr($c,5)] ?? $c;
-    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m))
-        return ($dn[(int)$m[1]] ?? 'Dept '.$m[1]) . ' / ' . ($dn[(int)$m[2]] ?? 'Dept '.$m[2]);
-    return $c;
-}
-
-// label do cross-canal na perspectiva do meu dept (mostra só o outro lado)
-function crossLabel(string $c, int $myDept, array $dn): string {
-    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m)) {
-        $a = (int)$m[1]; $b = (int)$m[2];
-        $other = ($a === $myDept) ? $b : $a;
-        return $dn[$other] ?? 'Dept '.$other;
-    }
-    return $c;
-}
-
-$canalNome    = canalNome($canal, $deptNomes);
-$canalIsCross = str_starts_with($canal, 'cross_');
+$canalIsCross = $canal['tipo'] === 'partilhado';
+$canalDept    = $canal['tipo'] === 'departamento' ? array_key_first($canal['departamentos']) : 0;
 
 // separa os canais por tipo para a sidebar
-$canaisGeral  = [];
-$canaisDept   = [];
-$canaisCross  = [];
-foreach ($canais as $c) {
-    if ($c === 'geral')                    $canaisGeral[]  = $c;
-    elseif (str_starts_with($c,'dept_'))   $canaisDept[]   = $c;
-    elseif (str_starts_with($c,'cross_'))  $canaisCross[]  = $c;
-}
+$canaisCross    = array_filter($canais, fn($c) => $c['tipo'] === 'partilhado');
+$canaisProprios = array_diff_key($canais, $canaisCross);
 ?>
 <style>
 .chat-wrap{display:flex;height:calc(100vh - 178px);min-height:420px}
@@ -94,33 +67,27 @@ foreach ($canais as $c) {
     <div class="chat-sidebar">
       <div class="chat-sidebar-inner">
 
-        <?php if ($canaisGeral || $canaisDept): ?>
         <div class="chat-label">Os meus canais</div>
         <?php
-        foreach (array_merge($canaisGeral, $canaisDept) as $c):
-          $cn   = canalNome($c, $deptNomes);
-          $icon = $c === 'geral' ? 'hash' : 'people-fill';
-          $nr   = $unread[$c] ?? 0;
+        foreach ($canaisProprios as $cod => $c):
+          $icon = $c['tipo'] === 'geral' ? 'hash' : 'people-fill';
+          $nr   = $unread[$cod] ?? 0;
         ?>
-        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
+        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($cod) ?>" class="chat-canal-link <?= $canal['codigo']===$cod?'active':'' ?>">
           <i class="bi bi-<?= $icon ?>"></i>
-          <?= htmlspecialchars($cn) ?>
+          <?= htmlspecialchars($c['nome']) ?>
           <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
         <?php endforeach; ?>
-        <?php endif; ?>
 
         <?php if ($canaisCross): ?>
         <div class="chat-label" style="margin-top:.5rem;">Entre departamentos</div>
-        <?php foreach ($canaisCross as $c):
-          // se sou um dept normal, mostro só o outro dept; gerente/admin vê ambos
-          $isAdmin = temPermissao('chat.todos_canais');
-          $cn  = $isAdmin ? canalNome($c, $deptNomes) : crossLabel($c, $myDept, $deptNomes);
-          $nr  = $unread[$c] ?? 0;
+        <?php foreach ($canaisCross as $cod => $c):
+          $nr = $unread[$cod] ?? 0;
         ?>
-        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
+        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($cod) ?>" class="chat-canal-link <?= $canal['codigo']===$cod?'active':'' ?>">
           <i class="bi bi-arrow-left-right"></i>
-          <?= htmlspecialchars($cn) ?>
+          <?= htmlspecialchars($c['nome']) ?>
           <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
         <?php endforeach; ?>
@@ -133,10 +100,10 @@ foreach ($canais as $c) {
     <div class="chat-main">
       <div class="chat-topbar">
         <?php
-        $topIcon = $canal === 'geral' ? 'hash' : ($canalIsCross ? 'arrow-left-right' : 'people-fill');
+        $topIcon = $canal['tipo'] === 'geral' ? 'hash' : ($canalIsCross ? 'arrow-left-right' : 'people-fill');
         ?>
         <i class="bi bi-<?= $topIcon ?>" style="color:var(--accent);"></i>
-        <span class="chat-topbar-name"><?= htmlspecialchars($canalNome) ?></span>
+        <span class="chat-topbar-name"><?= htmlspecialchars($canal['nome']) ?></span>
         <?php if ($canalIsCross): ?>
         <span style="font-size:.72rem;background:rgba(0,229,255,.08);color:var(--accent);border-radius:20px;padding:.15rem .65rem;">canal partilhado</span>
         <?php endif; ?>
@@ -169,7 +136,8 @@ foreach ($canais as $c) {
 
 <script>
 (function(){
-const CANAL      = <?= json_encode($canal) ?>;
+const CANAL      = <?= json_encode($canal['codigo']) ?>;
+const CANAL_DEPT = <?= (int)$canalDept ?>; // departamento dono do canal; 0 no geral e nos partilhados
 const ME_ID      = <?= (int)currentUserId() ?>;
 const DEPT_MAP   = <?= json_encode((object)$deptMap, JSON_UNESCAPED_UNICODE) ?>;
 const MSGS_INIT  = <?= json_encode($mensagens, JSON_UNESCAPED_UNICODE) ?>;
@@ -197,6 +165,11 @@ function fmtTime(ts){
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+h+':'+m;
 }
 
+// num canal de departamento, assinala quem escreve a partir de outro departamento
+function deOutroDept(m){
+  return CANAL_DEPT > 0 && m.departamento_id > 0 && m.departamento_id != CANAL_DEPT;
+}
+
 function roleLabel(roleNome, deptId){
   return [roleNome, DEPT_MAP[deptId]].filter(Boolean).join(' · ');
 }
@@ -205,18 +178,15 @@ function roleLabel(roleNome, deptId){
 function isGrouped(m, prev){
   if (!prev) return false;
   if (m.uid != prev.uid) return false;
-  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
-  if (chanDept > 0 && m.dept_origem && m.dept_origem != chanDept) return false;
+  if (deOutroDept(m)) return false;
   const diff = new Date(m.created_at.replace(' ','T')) - new Date(prev.created_at.replace(' ','T'));
   return diff < 5 * 60 * 1000;
 }
 
 function buildMsg(m, grouped){
   const isMe     = m.uid == ME_ID;
-  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
-  const isCross  = chanDept > 0 && m.dept_origem && m.dept_origem != chanDept;
-  const crossHtml = isCross
-    ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.dept_origem]||'outro dept.')+'</div>'
+  const crossHtml = deOutroDept(m)
+    ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.departamento_id]||'outro dept.')+'</div>'
     : '';
   const initials = m.nome.substring(0,2).toUpperCase();
   const bgColor  = isMe ? 'var(--accent)' : 'rgba(255,255,255,.12)';
@@ -231,7 +201,7 @@ function buildMsg(m, grouped){
     + (rl?'<span class="chat-msg-dept">'+escHtml(rl)+'</span>':'')
     + '<span class="chat-msg-time">'+fmtTime(m.created_at)+'</span>'
     + '</div>';
-  return '<div class="chat-msg'+(isMe?' mine':'')+(grouped?' grouped':'')+'" data-id="'+m.id+'" data-uid="'+m.uid+'" data-ts="'+escHtml(m.created_at)+'" data-dept="'+(m.dept_origem||0)+'">'
+  return '<div class="chat-msg'+(isMe?' mine':'')+(grouped?' grouped':'')+'" data-id="'+m.id+'" data-uid="'+m.uid+'" data-ts="'+escHtml(m.created_at)+'" data-dept="'+(m.departamento_id||0)+'">'
     + avHtml
     + '<div class="chat-msg-body">'
     + crossHtml
@@ -277,7 +247,7 @@ function appendMsg(m, prepend){
     // corrige agrupamento do elemento que agora vem a seguir
     if (first) {
       const grouped = isGrouped(
-        {uid: first.dataset.uid, created_at: first.dataset.ts, dept_origem: parseInt(first.dataset.dept||0)},
+        {uid: first.dataset.uid, created_at: first.dataset.ts, departamento_id: parseInt(first.dataset.dept||0)},
         m
       );
       if (grouped) first.classList.add('grouped');

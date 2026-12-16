@@ -85,7 +85,8 @@ define('IVA_TAXA',            0.23);   // 23% — já incluído no preço
 define('APP_ENCRYPT_KEY', _env('SECRET_ENCRYPT_KEY', 'APP_ENCRYPT_KEY', ''));
 
 // chaves da tabela configuracoes que são guardadas encriptadas
-define('ENCRYPTED_CONFIG_KEYS', ['buffer_api_key', 'buffer_channel_instagram', 'buffer_channel_facebook', 'buffer_channel_tiktok', 'buffer_channel_x']);
+// (os canais do Buffer também são encriptados, mas estão em redes_sociais — ver models/RedeSocial.php)
+define('ENCRYPTED_CONFIG_KEYS', ['buffer_api_key']);
 
 function encryptVal(string $val): string {
     if (!APP_ENCRYPT_KEY || $val === '') return $val;
