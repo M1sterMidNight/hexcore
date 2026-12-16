@@ -5,7 +5,6 @@
 // ============================================================
 $pageTitle = 'Perfil — ' . $user['nome'];
 
-$rc = [ROLE_ADMIN=>'hx-badge-danger', ROLE_GERENTE=>'hx-badge-accent', ROLE_TRABALHADOR=>'hx-badge-info', ROLE_CLIENTE=>'hx-badge-muted'];
 $encSc = ['pago'=>'hx-badge-success','pendente'=>'hx-badge-warning','cancelado'=>'hx-badge-danger','reembolsado'=>'hx-badge-muted'];
 $repSc = ['recebido'=>'hx-badge-muted','analise'=>'hx-badge-warning','orcamento'=>'hx-badge-warning','aprovado'=>'hx-badge-info','reparacao'=>'hx-badge-accent','pronto'=>'hx-badge-success','entregue'=>'hx-badge-success','cancelado'=>'hx-badge-danger'];
 $tckSc = ['aberto'=>'hx-badge-warning','em_curso'=>'hx-badge-info','resolvido'=>'hx-badge-success','fechado'=>'hx-badge-muted'];
@@ -14,9 +13,11 @@ $tckSc = ['aberto'=>'hx-badge-warning','em_curso'=>'hx-badge-info','resolvido'=>
 <div class="d-flex align-items-center gap-3 mb-4">
   <a href="<?= BASE_URL ?>/painel/utilizadores" class="btn-hex btn-hex-ghost" style="padding:.3rem .7rem;"><i class="bi bi-arrow-left"></i></a>
   <h1 class="pnl-page-title">Perfil do Utilizador</h1>
+  <?php if ((int)$user['id'] === currentUserId() || podeGerirNivel((int)$user['role_nivel'])): ?>
   <a href="<?= BASE_URL ?>/painel/utilizador/<?= $user['id'] ?>/editar" class="btn-hex btn-hex-outline ms-auto" style="padding:.3rem .8rem;font-size:.85rem;">
     <i class="bi bi-pencil"></i> Editar
   </a>
+  <?php endif; ?>
 </div>
 
 <!-- cabeçalho: avatar + dados principais -->
@@ -34,7 +35,7 @@ $tckSc = ['aberto'=>'hx-badge-warning','em_curso'=>'hx-badge-info','resolvido'=>
     <div class="flex-grow-1">
       <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
         <h2 style="font-size:1.3rem;font-weight:700;margin:0;"><?= htmlspecialchars($user['nome']) ?></h2>
-        <span class="hx-badge <?= $rc[$user['role']] ?? 'hx-badge-muted' ?>"><?= ucfirst($user['role']) ?></span>
+        <span class="hx-badge <?= htmlspecialchars($user['role_cor']) ?>"><?= htmlspecialchars($user['role_nome']) ?></span>
         <span class="hx-badge <?= $user['ativo'] ? 'hx-badge-success' : 'hx-badge-danger' ?>"><?= $user['ativo'] ? 'Ativo' : 'Inativo' ?></span>
       </div>
       <p class="text-muted mb-1" style="font-size:.9rem;"><i class="bi bi-envelope" style="margin-right:.3rem;"></i><?= htmlspecialchars($user['email']) ?></p>

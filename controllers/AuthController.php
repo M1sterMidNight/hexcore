@@ -4,6 +4,8 @@
 // e recuperação de password passa por aqui
 // ============================================================
 
+require_once BASE_PATH . '/models/User.php';
+
 class AuthController {
 
     // mostra o formulário de login
@@ -88,21 +90,13 @@ class AuthController {
             redirect('/conta');
         }
 
-        // rate limit simples: não reenviar se o token ainda for recente (< 1 min)
-        $db  = getDB();
-        $row = $db->prepare('SELECT token_verificacao, token_expira FROM utilizadores WHERE id = ? LIMIT 1');
-        $row->execute([$user['id']]);
-        $row = $row->fetch();
-
-        if ($row['token_expira'] && strtotime($row['token_expira']) > time()) {
+        // rate limit simples: não reenviar se o último email tiver menos de 1 minuto
+        if (User::tokenRecente((int)$user['id'], 'verificacao')) {
             setFlash('warning', 'Aguarda um momento antes de pedir novo envio.');
             redirect('/conta');
         }
 
-        $token   = bin2hex(random_bytes(32));
-        $expira  = date('Y-m-d H:i:s', time() + 60);
-        $db->prepare('UPDATE utilizadores SET token_verificacao = ?, token_expira = ? WHERE id = ?')
-           ->execute([$token, $expira, $user['id']]);
+        $token = User::criarToken((int)$user['id'], 'verificacao');
 
         require_once BASE_PATH . '/includes/email.php';
         sendEmailVerificacao($user['email'], $user['nome'], $token);
@@ -113,25 +107,23 @@ class AuthController {
 
     // confirma o email do utilizador via link recebido no registo
     public function verificarEmail(string $token): void {
-        $db   = getDB();
-        $stmt = $db->prepare('SELECT id FROM utilizadores WHERE token_verificacao = ? AND email_verificado = 0 LIMIT 1');
-        $stmt->execute([$token]);
-        $user = $stmt->fetch();
+        $db     = getDB();
+        $userId = User::idDoToken($token, 'verificacao');
 
-        if ($user) {
-            $db->prepare('UPDATE utilizadores SET email_verificado = 1, token_verificacao = NULL WHERE id = ?')
-               ->execute([$user['id']]);
-            auditLog('email_verificado', 'utilizadores', $user['id']);
+        if ($userId) {
+            $db->prepare('UPDATE utilizadores SET email_verificado = 1 WHERE id = ?')->execute([$userId]);
+            User::apagarTokens($userId, 'verificacao');
+            auditLog('email_verificado', 'utilizadores', $userId);
 
             // atualiza a sessão se for o próprio utilizador a verificar no mesmo browser
-            if (isLoggedIn() && currentUserId() == (int)$user['id']) {
+            if (isLoggedIn() && currentUserId() == $userId) {
                 $_SESSION['user']['email_verificado'] = true;
             }
 
             // activa reparações que ficaram pendentes_verificacao para esta conta
             $db->prepare("UPDATE reparacoes SET status = 'aguarda_equipamento', temp_token = NULL
                           WHERE cliente_id = ? AND status = 'pendente_verificacao'")
-               ->execute([$user['id']]);
+               ->execute([$userId]);
 
             setFlash('success', 'Email confirmado com sucesso! A tua conta está agora totalmente activa.');
         } else {
@@ -186,12 +178,11 @@ class AuthController {
 
         $db    = getDB();
         $hash  = password_hash($pass, PASSWORD_BCRYPT);
-        $token = bin2hex(random_bytes(32)); // token de verificação de email
 
         $db->prepare(
-            'INSERT INTO utilizadores (nome, email, password_hash, role, ativo, email_verificado, token_verificacao)
-             VALUES (?, ?, ?, "cliente", 1, 0, ?)'
-        )->execute([$nome, $email, $hash, $token]);
+            'INSERT INTO utilizadores (nome, email, password_hash, role_id, ativo, email_verificado)
+             VALUES (?, ?, ?, (SELECT id FROM roles WHERE slug = ?), 1, 0)'
+        )->execute([$nome, $email, $hash, ROLE_CLIENTE]);
 
         $userId = (int)$db->lastInsertId();
         $stmt   = $db->prepare('SELECT * FROM utilizadores WHERE id = ? LIMIT 1');
@@ -200,7 +191,7 @@ class AuthController {
 
         // envia email de verificação — não bloqueia o login se falhar
         require_once BASE_PATH . '/includes/email.php';
-        sendEmailVerificacao($email, $nome, $token);
+        sendEmailVerificacao($email, $nome, User::criarToken($userId, 'verificacao'));
 
         loginUser($user);
         auditLog('registo', 'utilizadores', $userId);
@@ -237,10 +228,7 @@ class AuthController {
         $user = $stmt->fetch();
 
         if ($user) {
-            $token  = bin2hex(random_bytes(32)); // token aleatório de 64 chars hex
-            $expira = date('Y-m-d H:i:s', strtotime('+1 hour')); // válido 1 hora
-            $db->prepare('UPDATE utilizadores SET token_recuperacao = ?, token_expira = ? WHERE id = ?')
-               ->execute([$token, $expira, $user['id']]);
+            $token = User::criarToken((int)$user['id'], 'recuperacao', 60); // válido 1 hora
             require_once BASE_PATH . '/includes/email.php';
             sendPasswordRecovery($email, $user['nome'], $token);
             auditLog('recuperar_password', 'utilizadores', $user['id']);
@@ -255,15 +243,8 @@ class AuthController {
 
     // mostra o formulário de nova password (acedido via link no email)
     public function resetForm(string $token): void {
-        $db   = getDB();
-        $stmt = $db->prepare(
-            'SELECT id FROM utilizadores WHERE token_recuperacao = ? AND token_expira > NOW() LIMIT 1'
-        );
-        $stmt->execute([$token]);
-        $user = $stmt->fetch();
-
         // token inválido ou expirado
-        if (!$user) {
+        if (!User::idDoToken($token, 'recuperacao')) {
             $pageTitle    = 'Link inválido';
             $tokenInvalido = true;
             require BASE_PATH . '/views/auth/recuperar.php';
@@ -288,25 +269,15 @@ class AuthController {
             return;
         }
 
-        $db   = getDB();
-        $stmt = $db->prepare(
-            'SELECT id FROM utilizadores WHERE token_recuperacao = ? AND token_expira > NOW() LIMIT 1'
-        );
-        $stmt->execute([$token]);
-        $user = $stmt->fetch();
-
-        if (!$user) {
+        $userId = User::idDoToken($token, 'recuperacao');
+        if (!$userId) {
             redirect('/recuperar-password');
         }
 
-        $hash = password_hash($pass, PASSWORD_BCRYPT);
-        $db->prepare(
-            // apago o token e zero as tentativas falhadas ao mesmo tempo
-            'UPDATE utilizadores SET password_hash = ?, token_recuperacao = NULL, token_expira = NULL,
-             login_tentativas = 0, bloqueado_ate = NULL WHERE id = ?'
-        )->execute([$hash, $user['id']]);
+        // muda a password, apaga o token e zera as tentativas falhadas
+        User::updatePassword($userId, password_hash($pass, PASSWORD_BCRYPT));
 
-        auditLog('reset_password', 'utilizadores', $user['id']);
+        auditLog('reset_password', 'utilizadores', $userId);
         redirect('/login');
     }
 

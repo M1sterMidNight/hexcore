@@ -1,8 +1,8 @@
 <?php
 // ============================================================
 // painel/utilizadores/index.php — gestão de utilizadores
-// só gerente/admin tem acesso; filtra por nome/email e role
-// variáveis: $utilizadores, $total, $totalPaginas, $p, $q, $role
+// exige a permissão utilizadores.gerir; filtra por nome/email e role
+// variáveis: $utilizadores, $total, $totalPaginas, $p, $q, $roleId, $roles
 // ============================================================
 $pageTitle = 'Utilizadores'; ?>
 
@@ -11,14 +11,14 @@ $pageTitle = 'Utilizadores'; ?>
   <span class="text-muted"><?= number_format($total) ?> utilizador(es)</span>
 </div>
 
-<!-- filtro GET — usa as constantes ROLE_* definidas em config/config.php -->
+<!-- filtro GET — os roles vêm da BD -->
 <div class="pnl-card mb-4">
   <form method="GET" class="d-flex flex-wrap gap-2 p-3">
     <input type="text" name="q" class="hx-input" placeholder="Nome ou email..." value="<?= htmlspecialchars($q) ?>" style="max-width:220px;">
     <select name="role" class="hx-input" style="max-width:160px;">
       <option value="">Todos os roles</option>
-      <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_GERENTE_GERAL,ROLE_ADMIN] as $r): ?>
-      <option value="<?=$r?>" <?=$role===$r?'selected':''?>><?= ucfirst($r) ?></option>
+      <?php foreach ($roles as $r): ?>
+      <option value="<?= $r['id'] ?>" <?= $roleId === (int)$r['id'] ? 'selected' : '' ?>><?= htmlspecialchars($r['nome']) ?></option>
       <?php endforeach; ?>
     </select>
     <button type="submit" class="btn-hex btn-hex-primary" style="padding:.4rem 1rem;">Filtrar</button>
@@ -30,22 +30,23 @@ $pageTitle = 'Utilizadores'; ?>
     <table class="hx-table">
       <thead><tr><th>Nome</th><th>Email</th><th>Role</th><th>Ativo</th><th>Registado</th><th></th></tr></thead>
       <tbody>
-        <?php
-        // cores dos badges conforme o nível de acesso — admin fica vermelho para ser óbvio
-        $rc=[ROLE_ADMIN=>'hx-badge-danger',ROLE_GERENTE_GERAL=>'hx-badge-warning',ROLE_GERENTE=>'hx-badge-accent',ROLE_TRABALHADOR=>'hx-badge-info',ROLE_CLIENTE=>'hx-badge-muted'];
+        <?php foreach ($utilizadores as $u):
+          $proprio  = (int)$u['id'] === currentUserId();
+          $podeGerir = podeGerirNivel((int)$u['role_nivel']);
         ?>
-        <?php foreach ($utilizadores as $u): ?>
         <tr>
           <td><?= htmlspecialchars($u['nome']) ?></td>
           <td class="text-muted" style="font-size:.85rem;"><?= htmlspecialchars($u['email']) ?></td>
-          <td><span class="hx-badge <?=$rc[$u['role']]??'hx-badge-muted'?>"><?= ucfirst($u['role']) ?></span></td>
+          <td><span class="hx-badge <?= htmlspecialchars($u['role_cor']) ?>"><?= htmlspecialchars($u['role_nome']) ?></span></td>
           <!-- conta inativa = utilizador bloqueado manualmente, não consegue fazer login -->
           <td><span class="hx-badge <?=$u['ativo']?'hx-badge-success':'hx-badge-danger'?>"><?=$u['ativo']?'Sim':'Não'?></span></td>
           <td class="text-muted" style="font-size:.8rem;"><?= date('d/m/Y',strtotime($u['created_at'])) ?></td>
           <td><div class="d-flex gap-1">
             <a href="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Ver perfil"><i class="bi bi-eye"></i></a>
+            <?php if ($proprio || $podeGerir): ?>
             <a href="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
-            <?php if (hasRole(ROLE_ADMIN) && $u['id'] !== currentUserId()): ?>
+            <?php endif; ?>
+            <?php if (temPermissao('utilizadores.eliminar') && $podeGerir && !$proprio): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/utilizador/<?=$u['id']?>/eliminar"
                   onsubmit="return confirmarEliminarUtilizador('<?= addslashes(htmlspecialchars($u['nome'])) ?>')">
               <?= csrfInput() ?>
@@ -80,7 +81,7 @@ function confirmarEliminarUtilizador(nome) {
     'DESATIVAR a conta (ativo = Não) em vez de eliminar,\n' +
     'para manter o histórico de dados no sistema.\n\n' +
     'Só deve eliminar em último recurso ou em casos de emergência.\n' +
-    'Apenas administradores têm esta permissão.\n\n' +
+    'Contas com reembolsos registados não podem ser eliminadas.\n\n' +
     'Deseja mesmo continuar?'
   );
   if (!aviso1) return false;

@@ -5,16 +5,13 @@ require_once BASE_PATH . '/config/db.php';
 // ============================================================
 // CatalogoReparacoesController — gestão admin de tipos, marcas
 // e modelos para o formulário público de reparações
-// Acesso: ROLE_GERENTE e ROLE_ADMIN
+// Acesso: permissão reparacoes.catalogo
 // ============================================================
 
 class CatalogoReparacoesController {
 
     private function checkAccess(): void {
-        requirePainel();
-        if (!hasDept(DEPT_TECNICO) && !hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-            http_response_code(403); exit('Sem permissao.');
-        }
+        requirePermissao('reparacoes.catalogo');
     }
 
     private function render(string $view, array $data = []): void {

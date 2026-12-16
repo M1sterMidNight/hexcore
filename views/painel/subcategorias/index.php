@@ -88,7 +88,7 @@ $pageTitle = 'Subcategorias'; ?>
               onclick="editarSub(<?= $s['id'] ?>, <?= htmlspecialchars(json_encode($s['titulo'])) ?>, <?= $s['categoria_id'] ?>, <?= $s['ordem'] ?>, <?= $s['ativo'] ?>)">
               <i class="bi bi-pencil"></i>
             </button>
-            <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+            <?php if (temPermissao('categorias.gerir')): ?>
             <form method="POST" action="<?= BASE_URL ?>/painel/subcategoria/<?= $s['id'] ?>/eliminar"
                   onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($s['titulo'])) ?>', 'Os produtos associados a esta subcategoria perderão a associação.')">
               <?= csrfInput() ?>

@@ -46,7 +46,7 @@
       <?php endif; ?>
       <div>
         <p class="pnl-user-name"><?= htmlspecialchars($pnlUser['nome']) ?></p>
-        <p class="pnl-user-role"><?= ucwords(str_replace('_', ' ', currentRole())) ?></p>
+        <p class="pnl-user-role"><?= htmlspecialchars($pnlUser['role_nome']) ?></p>
         <?php
         $deptNomesSidebar = [DEPT_MARKETING=>'Marketing', DEPT_VENDAS=>'Vendas', DEPT_ARMAZEM=>'Armazem', DEPT_TECNICO=>'Tecnico'];
         $deptIdSidebar = (int)($pnlUser['departamento_id'] ?? 0);
@@ -57,48 +57,67 @@
       </div>
     </div>
 
-    <!-- links de navegação — visíveis conforme departamento e role do utilizador -->
+    <!-- links de navegação — visíveis conforme as permissões do utilizador -->
     <nav class="pnl-nav">
       <?php $cur = $_SERVER['REQUEST_URI']; ?>
       <a href="<?= BASE_URL ?>/painel" class="pnl-nav-item <?= ($cur === parse_url(BASE_URL,PHP_URL_PATH).'/painel') ? 'active' : '' ?>">
         <i class="bi bi-speedometer2"></i> Dashboard
       </a>
 
-      <!-- Vendas — dept vendas ou gerente_geral/admin -->
-      <?php if (hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Vendas -->
+      <?php if (temPermissao('encomendas.gerir', 'reembolsos.gerir', 'reembolsos.aprovar')): ?>
       <p class="pnl-nav-label">Vendas</p>
+      <?php if (temPermissao('encomendas.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/encomendas" class="pnl-nav-item <?= str_contains($cur,'/painel/encomenda') ? 'active' : '' ?>">
         <i class="bi bi-bag-check"></i> Encomendas
       </a>
       <?php endif; ?>
+      <?php if (temPermissao('reembolsos.gerir', 'reembolsos.aprovar')): ?>
+      <?php $reembolsosPendentes = (int)getDB()->query("SELECT COUNT(*) FROM reembolsos WHERE status IN ('pendente','processando','falhou')")->fetchColumn(); ?>
+      <a href="<?= BASE_URL ?>/painel/reembolsos" class="pnl-nav-item <?= str_contains($cur,'/painel/reembolso') ? 'active' : '' ?>">
+        <i class="bi bi-arrow-counterclockwise"></i> Reembolsos
+        <?php if ($reembolsosPendentes): ?><span class="hx-badge hx-badge-warning" style="margin-left:auto;"><?= $reembolsosPendentes ?></span><?php endif; ?>
+      </a>
+      <?php endif; ?>
+      <?php endif; ?>
 
-      <!-- Armazém — só dept armazém ou gerente_geral/admin -->
-      <?php if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Armazém -->
+      <?php if (temPermissao('stock.ver', 'restock.pedir', 'restock.aprovar')): ?>
       <p class="pnl-nav-label">Armazém</p>
+      <?php if (temPermissao('stock.ver')): ?>
       <a href="<?= BASE_URL ?>/painel/stock" class="pnl-nav-item <?= str_contains($cur,'/painel/stock') ? 'active' : '' ?>">
         <i class="bi bi-boxes"></i> Stock
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('restock.pedir', 'restock.aprovar')): ?>
       <a href="<?= BASE_URL ?>/painel/restock" class="pnl-nav-item <?= str_contains($cur,'/painel/restock') ? 'active' : '' ?>">
         <i class="bi bi-arrow-repeat"></i> Restock
       </a>
       <?php endif; ?>
+      <?php endif; ?>
 
-      <!-- Loja — produtos visíveis a todos; categorias/marcas só gerente_geral+ -->
+      <!-- Loja -->
+      <?php if (temPermissao('produtos.gerir', 'categorias.gerir', 'marcas.gerir', 'codigos_desconto.gerir')): ?>
       <p class="pnl-nav-label">Loja</p>
+      <?php if (temPermissao('produtos.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/produtos" class="pnl-nav-item <?= str_contains($cur,'/painel/produto') && !str_contains($cur,'/painel/categoria') ? 'active' : '' ?>">
         <i class="bi bi-grid"></i> Produtos
       </a>
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php endif; ?>
+      <?php if (temPermissao('categorias.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/categorias" class="pnl-nav-item <?= str_contains($cur,'/painel/categoria') && !str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
         <i class="bi bi-tag"></i> Categorias
       </a>
       <a href="<?= BASE_URL ?>/painel/subcategorias" class="pnl-nav-item <?= str_contains($cur,'/painel/subcategoria') ? 'active' : '' ?>">
         <i class="bi bi-tags"></i> Subcategorias
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('marcas.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/marcas" class="pnl-nav-item <?= str_contains($cur,'/painel/marca') && !str_contains($cur,'/painel/desconto') ? 'active' : '' ?>">
         <i class="bi bi-award"></i> Marcas
       </a>
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php endif; ?>
+      <?php if (temPermissao('codigos_desconto.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/descontos" class="pnl-nav-item <?= str_contains($cur,'/painel/desconto') ? 'active' : '' ?>">
         <i class="bi bi-percent"></i> Descontos
       </a>
@@ -106,61 +125,74 @@
       <?php endif; ?>
 
       <!-- Suporte — reparações e tickets -->
-      <?php if (hasDept(DEPT_TECNICO) || hasDept(DEPT_VENDAS) || hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('reparacoes.gerir', 'reparacoes.catalogo', 'tickets.suporte', 'tickets.vendas')): ?>
       <p class="pnl-nav-label">Suporte</p>
+      <?php if (temPermissao('reparacoes.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/reparacoes" class="pnl-nav-item <?= str_contains($cur,'/painel/reparac') && !str_contains($cur,'/catalogo') ? 'active' : '' ?>">
         <i class="bi bi-tools"></i> Reparações
       </a>
-      <?php if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php endif; ?>
+      <?php if (temPermissao('reparacoes.catalogo')): ?>
       <a href="<?= BASE_URL ?>/painel/reparacoes/catalogo" class="pnl-nav-item <?= str_contains($cur,'/catalogo') ? 'active' : '' ?>">
         <i class="bi bi-grid-3x3-gap"></i> Catálogo
       </a>
       <?php endif; ?>
+      <?php if (tiposTicketVisiveis()): ?>
       <a href="<?= BASE_URL ?>/painel/tickets" class="pnl-nav-item <?= str_contains($cur,'/painel/ticket') ? 'active' : '' ?>">
         <i class="bi bi-headset"></i> Tickets
       </a>
       <?php endif; ?>
+      <?php endif; ?>
 
-      <!-- Conteúdo — blog, redes sociais e avaliações para marketing -->
-      <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <!-- Conteúdo — blog, redes sociais e avaliações -->
+      <?php if (temPermissao('blog.gerir', 'social.gerir', 'avaliacoes.moderar')): ?>
       <p class="pnl-nav-label">Conteúdo</p>
+      <?php if (temPermissao('blog.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/blog" class="pnl-nav-item <?= str_contains($cur,'/painel/blog') ? 'active' : '' ?>">
         <i class="bi bi-newspaper"></i> Blog
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('social.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/social" class="pnl-nav-item <?= str_contains($cur,'/painel/social') ? 'active' : '' ?>">
         <i class="bi bi-share"></i> Social Media
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('avaliacoes.moderar')): ?>
       <a href="<?= BASE_URL ?>/painel/avaliacoes" class="pnl-nav-item <?= str_contains($cur,'/painel/avaliaco') ? 'active' : '' ?>">
         <i class="bi bi-star-half"></i> Avaliações
       </a>
       <?php endif; ?>
+      <?php endif; ?>
 
       <!-- Gestão -->
-      <?php $temGestao = hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) || hasDept(DEPT_MARKETING); ?>
-      <?php if ($temGestao): ?>
+      <?php if (temPermissao('utilizadores.gerir', 'relatorios.ver', 'slides.gerir', 'newsletter.gerir', 'mensagens.gerir', 'audit_log.ver')): ?>
       <p class="pnl-nav-label">Gestão</p>
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('utilizadores.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/utilizadores" class="pnl-nav-item <?= str_contains($cur,'/painel/utilizador') ? 'active' : '' ?>">
         <i class="bi bi-people"></i> Utilizadores
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('relatorios.ver')): ?>
       <a href="<?= BASE_URL ?>/painel/relatorios" class="pnl-nav-item <?= str_contains($cur,'/painel/relatorio') ? 'active' : '' ?>">
         <i class="bi bi-bar-chart-line"></i> Relatórios
       </a>
       <?php endif; ?>
-      <?php if (hasDept(DEPT_MARKETING) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('slides.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/slides" class="pnl-nav-item <?= str_contains($cur,'/painel/slide') ? 'active' : '' ?>">
         <i class="bi bi-images"></i> Slides
       </a>
+      <?php endif; ?>
+      <?php if (temPermissao('newsletter.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/newsletter" class="pnl-nav-item <?= str_contains($cur,'/painel/newsletter') ? 'active' : '' ?>">
         <i class="bi bi-envelope-at"></i> Newsletter
       </a>
       <?php endif; ?>
-      <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('mensagens.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/mensagens" class="pnl-nav-item <?= str_contains($cur,'/painel/mensagens') ? 'active' : '' ?>">
         <i class="bi bi-chat-left-text"></i> Mensagens
       </a>
       <?php endif; ?>
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('audit_log.ver')): ?>
       <a href="<?= BASE_URL ?>/painel/audit" class="pnl-nav-item <?= str_contains($cur,'/painel/audit') ? 'active' : '' ?>">
         <i class="bi bi-journal-text"></i> Audit Log
       </a>
@@ -168,14 +200,22 @@
       <?php endif; ?>
 
       <!-- Administração -->
-      <?php if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+      <?php if (temPermissao('configuracoes.gerir', 'roles.gerir')): ?>
       <p class="pnl-nav-label">Administração</p>
+      <?php endif; ?>
+      <?php if (temPermissao('roles.gerir')): ?>
+      <a href="<?= BASE_URL ?>/painel/roles" class="pnl-nav-item <?= str_contains($cur,'/painel/role') ? 'active' : '' ?>">
+        <i class="bi bi-shield-lock"></i> Roles e permissões
+      </a>
+      <?php endif; ?>
+      <?php if (temPermissao('configuracoes.gerir')): ?>
       <a href="<?= BASE_URL ?>/painel/configuracoes" class="pnl-nav-item <?= str_contains($cur,'/painel/configurac') ? 'active' : '' ?>">
         <i class="bi bi-gear"></i> Configurações
       </a>
       <?php endif; ?>
 
-      <!-- Chat Interno — visível a todos no painel -->
+      <!-- Chat Interno -->
+      <?php if (temPermissao('chat.usar')): ?>
       <?php
       try {
           $chatUid  = currentUserId();
@@ -183,7 +223,7 @@
           // inclui geral + dept próprio + todos os cross-canais do utilizador
           $_allDepts   = [DEPT_MARKETING, DEPT_VENDAS, DEPT_ARMAZEM, DEPT_TECNICO];
           $_chatCanais = ['geral'];
-          if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+          if (temPermissao('chat.todos_canais')) {
               $_chatCanais = array_merge(['geral','dept_1','dept_2','dept_3','dept_4']);
               for ($i=0;$i<count($_allDepts);$i++)
                   for ($j=$i+1;$j<count($_allDepts);$j++)
@@ -216,6 +256,7 @@
         <span id="chatNavBadge" style="background:var(--accent);color:#000;border-radius:50%;min-width:18px;height:18px;font-size:.63rem;font-weight:700;display:<?= $chatUnread>0?'inline-flex':'none' ?>;align-items:center;justify-content:center;margin-left:auto;padding:0 3px;"><?= min($chatUnread,99) ?></span>
       </a>
 
+      <?php endif; ?>
       <p class="pnl-nav-label">Sistema</p>
       <a href="<?= BASE_URL ?>" class="pnl-nav-item" target="_blank"><i class="bi bi-shop"></i> Ver loja</a>
       <a href="<?= BASE_URL ?>/logout" class="pnl-nav-item" style="color:var(--danger-dim,#ff6b6b);"><i class="bi bi-box-arrow-left"></i> Terminar sessão</a>
@@ -233,29 +274,23 @@
         $bellStock = $bellTickets = $bellRestock = $bellMensagens = $bellReparacoes = [];
         $bellTicketsLabel = 'Tickets Abertos';
 
-        if (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        if (temPermissao('stock.ver')) {
             try { $bellStock = $db2->query("SELECT id, titulo, stock, stock_minimo FROM produtos WHERE stock<=stock_minimo AND ativo=1 ORDER BY stock ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        $verTickets = hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN) || hasDept(DEPT_TECNICO) || hasDept(DEPT_VENDAS);
-        if ($verTickets) {
+        if ($tiposTicket = tiposTicketVisiveis()) {
             try {
-                if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && !hasDept(DEPT_TECNICO) && !hasDept(DEPT_VENDAS))) {
-                    $tipoWhere2 = ''; $bellTicketsLabel = 'Tickets Abertos';
-                } elseif (hasDept(DEPT_VENDAS)) {
-                    $tipoWhere2 = "AND t.tipo IN ('reclamacao','devolucao')"; $bellTicketsLabel = 'Tickets Vendas';
-                } else {
-                    $tipoWhere2 = "AND t.tipo = 'suporte'"; $bellTicketsLabel = 'Tickets Suporte';
-                }
+                $tipoWhere2       = "AND t.tipo IN ('" . implode("','", $tiposTicket) . "')";
+                $bellTicketsLabel = ticketsLabel($tiposTicket);
                 $bellTickets = $db2->query("SELECT t.id, t.assunto, u.nome FROM tickets t JOIN utilizadores u ON u.id=t.user_id WHERE t.status='aberto' $tipoWhere2 ORDER BY t.created_at DESC LIMIT 10")->fetchAll();
             } catch (Throwable $e) {}
         }
-        if ((hasDept(DEPT_ARMAZEM) && hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        if (temPermissao('restock.aprovar')) {
             try { $bellRestock = $db2->query("SELECT rp.id, p.titulo, rp.qt_pedida FROM restock_pedidos rp JOIN produtos p ON p.id=rp.produto_id WHERE rp.status='pendente' ORDER BY rp.criado_em ASC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        if (temPermissao('mensagens.gerir')) {
             try { $bellMensagens = $db2->query("SELECT id, nome, assunto FROM contactos WHERE status='nova' ORDER BY created_at DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
-        if (hasDept(DEPT_TECNICO) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        if (temPermissao('reparacoes.gerir')) {
             try { $bellReparacoes = $db2->query("SELECT r.id, r.tipo_dispositivo, r.marca, r.modelo, r.status FROM reparacoes r WHERE r.status IN ('recebido','aguarda_aprovacao','aguarda_pecas') ORDER BY r.data_entrada DESC LIMIT 10")->fetchAll(); } catch (Throwable $e) {}
         }
         $totalAlertas = count($bellStock) + count($bellTickets) + count($bellRestock) + count($bellMensagens) + count($bellReparacoes);

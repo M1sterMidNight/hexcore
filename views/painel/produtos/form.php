@@ -55,16 +55,16 @@ $isEdit    = !empty($produto['id']);
           <div class="col-12 col-md-6">
             <label class="hx-label" for="categoria_id">Categoria</label>
             <select id="categoria_id" name="categoria_id" class="hx-input">
-              <option value="">Sem categoria</option>
+              <option value="">Todas as categorias</option>
               <?php foreach ($categorias as $c): ?>
               <option value="<?= $c['id'] ?>" <?= ($produto['categoria_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nome']) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="col-12">
-            <label class="hx-label" for="subcategoria_id">Subcategoria</label>
-            <select id="subcategoria_id" name="subcategoria_id" class="hx-input">
-              <option value="">Sem subcategoria</option>
+            <label class="hx-label" for="subcategoria_id">Subcategoria *</label>
+            <select id="subcategoria_id" name="subcategoria_id" class="hx-input" required>
+              <option value="">Selecionar…</option>
               <?php foreach ($subcategorias as $sc): ?>
               <option value="<?= $sc['id'] ?>"
                       data-cat="<?= $sc['categoria_id'] ?>"
@@ -240,10 +240,14 @@ $isEdit    = !empty($produto['id']);
       <!-- Visibilidade -->
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Visibilidade</h6>
+        <?php if (!empty($produto['id']) && temPermissao('produtos.publicar')): ?>
         <label class="d-flex align-items-center gap-2 mb-2">
           <input type="checkbox" name="ativo" <?= ($produto['ativo'] ?? 1) ? 'checked' : '' ?> style="width:18px;height:18px;">
           <span>Produto ativo / visível</span>
         </label>
+        <?php elseif (empty($produto['id'])): ?>
+        <p class="text-muted" style="font-size:.85rem;">Um produto novo fica inativo até ser ativado.</p>
+        <?php endif; ?>
         <label class="d-flex align-items-center gap-2 mb-3">
           <input type="checkbox" name="destaque" <?= ($produto['destaque'] ?? 0) ? 'checked' : '' ?> style="width:18px;height:18px;">
           <span>Em destaque na homepage</span>
@@ -251,11 +255,10 @@ $isEdit    = !empty($produto['id']);
         <div class="hx-form-group mb-3">
           <label class="hx-label" for="disponibilidade">Disponibilidade</label>
           <select id="disponibilidade" name="disponibilidade" class="hx-input">
-            <option value="em_stock"      <?= ($produto['disponibilidade'] ?? 'em_stock') === 'em_stock'      ? 'selected' : '' ?>>Em stock</option>
+            <option value="">Automática (em stock / esgotado)</option>
             <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
             <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>
             <option value="em_transito"   <?= ($produto['disponibilidade'] ?? '') === 'em_transito'   ? 'selected' : '' ?>>Em trânsito</option>
-            <option value="esgotado"      <?= ($produto['disponibilidade'] ?? '') === 'esgotado'      ? 'selected' : '' ?>>Esgotado</option>
           </select>
         </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100 mb-2"><i class="bi bi-floppy"></i> Guardar produto</button>

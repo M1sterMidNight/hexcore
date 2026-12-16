@@ -20,7 +20,7 @@ $user = currentUser();
       </div>
     <?php endif; ?>
     <p style="font-family:'Rajdhani',sans-serif;font-weight:700;margin:.5rem 0 0;"><?= htmlspecialchars($user['nome']) ?></p>
-    <span class="hx-badge hx-badge-muted" style="font-size:.7rem;"><?= ucfirst($user['role']) ?></span>
+    <span class="hx-badge hx-badge-muted" style="font-size:.7rem;"><?= htmlspecialchars($user['role_nome']) ?></span>
   </div>
 
   <?php
@@ -42,7 +42,7 @@ $user = currentUser();
   </a>
   <?php endforeach; ?>
 
-  <?php if (hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN)): ?>
+  <?php if (temPermissao('painel.aceder')): ?>
   <!-- link extra para o painel — só aparece se o utilizador for funcionário -->
   <div class="hx-divider my-2"></div>
   <a href="<?= BASE_URL ?>/painel" class="hx-dropdown-item" style="border-radius:var(--radius-sm);">

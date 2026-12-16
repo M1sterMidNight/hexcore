@@ -1,8 +1,8 @@
 <?php
 // ============================================================
 // painel/utilizadores/editar.php — edição de conta de utilizador
-// apenas altera role, departamento e estado ativo — nunca edita email/password
-// variáveis: $user (row do utilizador), $departamentos (lista de departamentos)
+// altera nome, email, role, departamento e estado ativo — nunca a password
+// variáveis: $user, $departamentos, $roles (os que posso atribuir), $proprio (é a minha conta?), $errors
 // ============================================================
 $pageTitle = 'Editar Utilizador'; ?>
 
@@ -35,21 +35,30 @@ $pageTitle = 'Editar Utilizador'; ?>
               <input type="email" id="email" name="email" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($user['email']) ?>" required>
             </div>
           </div>
+          <?php if ($proprio): ?>
+          <div class="col-12">
+            <p class="text-muted mb-0" style="font-size:.85rem;">Role: <strong><?= htmlspecialchars($user['role_nome']) ?></strong>. Não podes mudar o teu próprio role, departamento ou estado.</p>
+          </div>
+          <?php else: ?>
+          <?php $usaDept = false; ?>
           <div class="col-12">
             <div class="hx-form-group">
-              <label class="hx-label" for="role">Role</label>
-              <select id="role" name="role" class="hx-input">
-                <?php foreach ([ROLE_CLIENTE,ROLE_TRABALHADOR,ROLE_GERENTE,ROLE_GERENTE_GERAL,ROLE_ADMIN] as $r): ?>
-                <option value="<?=$r?>" <?=$user['role']===$r?'selected':''?>><?= ucfirst($r) ?></option>
+              <label class="hx-label" for="role_id">Role</label>
+              <select id="role_id" name="role_id" class="hx-input">
+                <?php foreach ($roles as $r):
+                  $sel = (int)$user['role_id'] === (int)$r['id'];
+                  if ($sel) $usaDept = (bool)$r['usa_departamento'];
+                ?>
+                <option value="<?= $r['id'] ?>" data-dept="<?= (int)$r['usa_departamento'] ?>" <?= $sel ? 'selected' : '' ?>><?= htmlspecialchars($r['nome']) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
           </div>
-          <div class="col-12" id="row-departamento" style="<?= in_array($user['role'], [ROLE_TRABALHADOR, ROLE_GERENTE]) ? '' : 'display:none;' ?>">
+          <div class="col-12" id="row-departamento" style="<?= $usaDept ? '' : 'display:none;' ?>">
             <div class="hx-form-group">
               <label class="hx-label" for="departamento_id">Departamento</label>
               <select id="departamento_id" name="departamento_id" class="hx-input">
-                <option value="">Nenhum</option>
+                <option value="">Selecionar...</option>
                 <?php foreach ($departamentos as $d): ?>
                 <option value="<?=$d['id']?>" <?=($user['departamento_id']??'')==$d['id']?'selected':''?>><?= htmlspecialchars($d['nome']) ?></option>
                 <?php endforeach; ?>
@@ -57,10 +66,10 @@ $pageTitle = 'Editar Utilizador'; ?>
             </div>
           </div>
           <script>
-            document.getElementById('role').addEventListener('change', function() {
-              var showDept = ['trabalhador','gerente'].includes(this.value);
-              document.getElementById('row-departamento').style.display = showDept ? '' : 'none';
-              if (!showDept) document.getElementById('departamento_id').value = '';
+            document.getElementById('role_id').addEventListener('change', function() {
+              var usaDept = this.selectedOptions[0].dataset.dept === '1';
+              document.getElementById('row-departamento').style.display = usaDept ? '' : 'none';
+              if (!usaDept) document.getElementById('departamento_id').value = '';
             });
           </script>
           <div class="col-12">
@@ -69,6 +78,7 @@ $pageTitle = 'Editar Utilizador'; ?>
               <span class="hx-label mb-0">Conta ativa</span>
             </label>
           </div>
+          <?php endif; ?>
           <div class="col-12 d-flex gap-2">
             <button type="submit" class="btn-hex btn-hex-primary flex-grow-1"><i class="bi bi-floppy"></i> Guardar alterações</button>
           </div>
