@@ -7,7 +7,8 @@
 // para ler categoria ou imagem principal usar sempre a vista v_produtos
 // ============================================================
 
-class Produto {
+class Produto
+{
 
     // campos do formulário e das views, pela ordem de produto_imagens.ordem (0 = principal)
     const CAMPOS_IMAGEM = ['imagem_principal', 'imagem2', 'imagem3', 'imagem4', 'imagem5'];
@@ -16,7 +17,8 @@ class Produto {
     const DISPONIBILIDADES = ['3_5_dias', 'por_encomenda', 'em_transito'];
 
     // encontra um produto activo pelo id — inclui nome da categoria
-    public static function findById(int $id): ?array {
+    public static function findById(int $id): ?array
+    {
         $st = getDB()->prepare(
             'SELECT p.*, c.titulo AS cat_titulo
              FROM v_produtos p
@@ -29,7 +31,8 @@ class Produto {
 
     // calcula o preço final tendo em conta promoção activa
     // devolve o preco_promo se existir e o período for válido, senão o preço normal
-    public static function precoFinal(array $produto): float {
+    public static function precoFinal(array $produto): float
+    {
         if (!empty($produto['preco_promo'])) {
             $inicio = $produto['promo_inicio'] ?? null;
             $fim    = $produto['promo_fim']    ?? null;
@@ -42,19 +45,22 @@ class Produto {
     }
 
     // devolve true se o produto tiver promoção activa neste momento
-    public static function hasPromo(array $produto): bool {
+    public static function hasPromo(array $produto): bool
+    {
         return self::precoFinal($produto) < (float)$produto['preco'];
     }
 
     // decrementa o stock — usa GREATEST para não ir negativo
     // chamado em CheckoutController::processarPagamento() para cada item
-    public static function decrementStock(int $id, int $qty): void {
+    public static function decrementStock(int $id, int $qty): void
+    {
         getDB()->prepare('UPDATE produtos SET stock = GREATEST(0, stock - ?) WHERE id = ?')
-               ->execute([$qty, $id]);
+            ->execute([$qty, $id]);
     }
 
     // devolve os produtos relacionados (mesma categoria, sem o próprio)
-    public static function relacionados(int $produtoId, int $categoriaId, int $limit = 4): array {
+    public static function relacionados(int $produtoId, int $categoriaId, int $limit = 4): array
+    {
         $st = getDB()->prepare(
             'SELECT p.*, c.titulo AS cat_titulo
              FROM v_produtos p JOIN categorias c ON p.categoria_id = c.id
@@ -68,14 +74,16 @@ class Produto {
     // ---------- imagens ----------
 
     // imagens de um produto: [ordem => caminho]
-    public static function imagens(int $produtoId): array {
+    public static function imagens(int $produtoId): array
+    {
         $st = getDB()->prepare('SELECT ordem, caminho FROM produto_imagens WHERE produto_id = ? ORDER BY ordem');
         $st->execute([$produtoId]);
         return $st->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     // imagens pela posição exacta no formulário (aqui um espaço vazio tem de continuar vazio)
-    public static function camposImagem(int $produtoId): array {
+    public static function camposImagem(int $produtoId): array
+    {
         $imagens = self::imagens($produtoId);
         $campos  = [];
         foreach (self::CAMPOS_IMAGEM as $ordem => $campo) $campos[$campo] = $imagens[$ordem] ?? null;
@@ -83,7 +91,8 @@ class Produto {
     }
 
     // $caminho null apaga a imagem dessa posição; o ficheiro antigo é removido do disco
-    public static function guardarImagem(int $produtoId, int $ordem, ?string $caminho): void {
+    public static function guardarImagem(int $produtoId, int $ordem, ?string $caminho): void
+    {
         $db     = getDB();
         $antiga = self::imagens($produtoId)[$ordem] ?? null;
         if ($caminho === null) {
@@ -99,7 +108,8 @@ class Produto {
 
     // junta imagem_principal, imagem2... a uma lista de produtos, com uma só query
     // os espaços vazios são ignorados: se faltar a principal, a seguinte ocupa o lugar dela
-    public static function comImagens(array $produtos): array {
+    public static function comImagens(array $produtos): array
+    {
         if (!$produtos) return [];
         $ids = array_values(array_unique(array_column($produtos, 'id')));
         $st  = getDB()->prepare(
@@ -119,7 +129,8 @@ class Produto {
     // ---------- keywords, conformidades e especificações ----------
 
     // junta a um produto tudo o que a página e o formulário mostram como texto
-    public static function completar(array $produto): array {
+    public static function completar(array $produto): array
+    {
         $produto = self::comImagens([$produto])[0];
         $listas  = [
             'keywords'            => [', ',  'SELECT keyword FROM produto_keywords WHERE produto_id = ? ORDER BY keyword'],
@@ -135,7 +146,8 @@ class Produto {
     }
 
     // substitui keywords, conformidades e resumo pelos valores do formulário
-    public static function guardarListas(int $id, string $keywords, string $conformidades, string $resumo): void {
+    public static function guardarListas(int $id, string $keywords, string $conformidades, string $resumo): void
+    {
         $db      = getDB();
         $separar = fn(string $sep, string $texto, int $max) => array_unique(array_filter(
             array_map(fn($s) => mb_substr(trim($s), 0, $max), explode($sep, $texto)),
@@ -161,13 +173,15 @@ class Produto {
     }
 
     // especificações detalhadas (as do resumo são mostradas à parte)
-    public static function especificacoes(int $produtoId): array {
+    public static function especificacoes(int $produtoId): array
+    {
         $st = getDB()->prepare('SELECT * FROM produto_especificacoes WHERE produto_id = ? AND resumo = 0 ORDER BY grupo, ordem, id');
         $st->execute([$produtoId]);
         return $st->fetchAll();
     }
 
-    public static function especificacoesAgrupadas(int $produtoId): array {
+    public static function especificacoesAgrupadas(int $produtoId): array
+    {
         $grupos = [];
         foreach (self::especificacoes($produtoId) as $e) $grupos[$e['grupo'] ?? 'Geral'][] = $e;
         return $grupos;
@@ -176,14 +190,16 @@ class Produto {
     // ---------- variantes ----------
 
     // variantes à venda, com nome ("Cor") e valor ("Preto")
-    public static function variantes(int $produtoId): array {
+    public static function variantes(int $produtoId): array
+    {
         $st = getDB()->prepare('SELECT * FROM v_produto_variantes WHERE produto_id = ? AND ativo = 1 ORDER BY nome, valor');
         $st->execute([$produtoId]);
         return $st->fetchAll();
     }
 
     // variantes agrupadas por tipo (ex: Cor → [Preto, Branco])
-    public static function variantesAgrupadas(int $produtoId): array {
+    public static function variantesAgrupadas(int $produtoId): array
+    {
         $grupos = [];
         foreach (self::variantes($produtoId) as $v) $grupos[$v['nome']][] = $v;
         return $grupos;
@@ -192,7 +208,8 @@ class Produto {
     // sincroniza as variantes com o formulário: $linhas = [[nome, valor, preco|null], ...]
     // não apaga e volta a criar: os ids estão nos carrinhos e nas encomendas
     // "Cor / Tamanho" com "Preto / M" cria uma variante com dois atributos
-    public static function guardarVariantes(int $id, array $linhas): void {
+    public static function guardarVariantes(int $id, array $linhas): void
+    {
         $db = getDB();
 
         // separa nome e valor em atributos, sempre pela mesma ordem para se poderem comparar
@@ -241,5 +258,27 @@ class Produto {
                 $db->prepare('DELETE FROM produto_variantes WHERE id = ?')->execute([$varId]);
             }
         }
+    }
+    // -------- disponibilidade e stock ----------
+    // calcula o estado do artigo e o máximo por encomenda, a partir do stock
+    // em armazém e do restock aprovado (com e sem data de entrega)
+    public const LIMITE_POR_ENCOMENDA = 5;
+
+    public static function estadoStock(int $stock, int $minimo, int $comData, int $semData, ?string $disponibilidade): array
+    {
+        // artigos que só se mandam vir a pedido
+        if ($disponibilidade === 'por_encomenda' && $stock <= 0) {
+            return ['estado' => 'por_encomenda', 'max' => self::LIMITE_POR_ENCOMENDA];
+        }
+
+        $total = $stock + $comData + $semData;
+
+        if ($total <= 0)                $estado = 'esgotado';
+        elseif ($stock > $minimo)       $estado = 'disponivel';
+        elseif ($stock > 0)             $estado = 'poucas_unidades';
+        elseif ($stock + $comData > 0)  $estado = '3_5_dias';
+        else                            $estado = 'em_transito';
+
+        return ['estado' => $estado, 'max' => max(0, min(self::LIMITE_POR_ENCOMENDA, $total))];
     }
 }

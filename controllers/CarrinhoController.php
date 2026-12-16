@@ -7,6 +7,12 @@
 
 class CarrinhoController {
 
+    // preço do produto: o promocional só conta dentro das datas (data vazia = sem limite)
+    private const PRECO_ATIVO = 'CASE WHEN p.preco_promo IS NOT NULL
+                                       AND (p.promo_inicio IS NULL OR p.promo_inicio <= CURDATE())
+                                       AND (p.promo_fim IS NULL OR p.promo_fim >= CURDATE())
+                                      THEN p.preco_promo ELSE p.preco END';
+
     // gera ou reutiliza um ID de sessão para o carrinho de guest
     // guardado em $_SESSION para persistir durante a visita
     private function getSessionId(): string {
@@ -21,7 +27,7 @@ class CarrinhoController {
         if (isLoggedIn()) {
             $stmt = $db->prepare(
                 'SELECT c.*, p.titulo, p.slug AS produto_slug, p.imagem_principal, p.stock, p.ativo,
-                        COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
+                        COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
                  JOIN v_produtos p ON p.id = c.produto_id
@@ -34,7 +40,7 @@ class CarrinhoController {
             // guest: identifica pelo cart_session_id e sem user_id
             $stmt = $db->prepare(
                 'SELECT c.*, p.titulo, p.slug AS produto_slug, p.imagem_principal, p.stock, p.ativo,
-                        COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
+                        COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
                  JOIN v_produtos p ON p.id = c.produto_id
@@ -172,7 +178,7 @@ class CarrinhoController {
 
         // busca preço e stock real do produto para validar e devolver ao JS
         $infoStmt = $db->prepare(
-            'SELECT COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final, p.stock
+            'SELECT COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') AS preco_final, p.stock
              FROM carrinho c JOIN produtos p ON p.id = c.produto_id
              LEFT JOIN produto_variantes pv ON pv.id = c.variante_id WHERE c.id = ? LIMIT 1'
         );
@@ -282,7 +288,7 @@ class CarrinhoController {
     private function cartSubtotal(PDO $db): float {
         if (isLoggedIn()) {
             $s = $db->prepare(
-                'SELECT COALESCE(SUM(COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) * c.qt), 0)
+                'SELECT COALESCE(SUM(COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') * c.qt), 0)
                  FROM carrinho c JOIN produtos p ON p.id = c.produto_id
                  LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.user_id = ? AND p.ativo = 1'
@@ -290,7 +296,7 @@ class CarrinhoController {
             $s->execute([currentUserId()]);
         } else {
             $s = $db->prepare(
-                'SELECT COALESCE(SUM(COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) * c.qt), 0)
+                'SELECT COALESCE(SUM(COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') * c.qt), 0)
                  FROM carrinho c JOIN produtos p ON p.id = c.produto_id
                  LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.session_id = ? AND c.user_id IS NULL AND p.ativo = 1'
