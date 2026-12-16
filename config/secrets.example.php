@@ -28,6 +28,11 @@ define('SECRET_MAIL_SMTP_PASS', 'xxxx xxxx xxxx xxxx');
 // PayPal (sandbox para testes, paypal.com para produção)
 define('SECRET_PAYPAL_EMAIL', 'teu-email@paypal.com');
 define('SECRET_PAYPAL_URL',   'https://www.sandbox.paypal.com/cgi-bin/webscr');
+// credenciais REST da app em developer.paypal.com — necessárias para pagar e reembolsar
+define('SECRET_PAYPAL_CLIENT_ID',     '');
+define('SECRET_PAYPAL_CLIENT_SECRET', '');
+// '1' simula os reembolsos sem contactar o PayPal (só para demonstrações)
+define('SECRET_PAYPAL_REEMBOLSO_SIMULADO', '0');
 
 // Google reCAPTCHA v2
 // Obter em: https://www.google.com/recaptcha/admin

@@ -26,9 +26,11 @@ $pageTitle = 'Restock';
 <?php endif; ?>
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <h1 class="pnl-page-title">Reabastecimento</h1>
+  <?php if (temPermissao('restock.pedir')): ?>
   <a href="<?= BASE_URL ?>/painel/restock/criar" class="btn-hex btn-hex-primary">
     <i class="bi bi-plus-lg"></i> Novo pedido
   </a>
+  <?php endif; ?>
 </div>
 
 <!-- alertas de contexto: quantos produtos estão abaixo do stock mínimo -->
@@ -130,9 +132,9 @@ if ($baixo > 0):
           <td class="px-3 py-2">
             <div class="d-flex gap-1 flex-wrap">
               <?php
-              $podeRever    = $r['status'] === 'pendente'  && (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN) || (hasRole(ROLE_GERENTE) && hasDept(DEPT_ARMAZEM)));
-              $podeReceber  = $r['status'] === 'aprovado'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
-              $podeCancelar = $r['status'] === 'pendente'  && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN));
+              $podeRever    = $r['status'] === 'pendente'  && temPermissao('restock.aprovar');
+              $podeReceber  = $r['status'] === 'aprovado'  && temPermissao('stock.gerir');
+              $podeCancelar = $r['status'] === 'pendente'  && temPermissao('restock.pedir');
               ?>
               <?php if ($podeRever): ?>
               <!-- aprovacao direta — concorda com tudo -->
@@ -160,7 +162,7 @@ if ($baixo > 0):
                 </button>
               </form>
               <?php endif; ?>
-              <?php if ($r['status'] === 'recebido' && (hasDept(DEPT_ARMAZEM) || hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN))): ?>
+              <?php if ($r['status'] === 'recebido' && temPermissao('stock.gerir')): ?>
               <?php if (empty($r['fatura_path'])): ?>
               <button class="btn-hex btn-hex-ghost" style="padding:.2rem .5rem;font-size:.8rem;color:var(--text-muted);"
                       title="Anexar fatura do distribuidor"

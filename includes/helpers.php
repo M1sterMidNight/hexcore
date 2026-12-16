@@ -30,3 +30,17 @@ function stockBadgeHtml(array $p): string {
     }
     return '<span class="hx-badge hx-badge-success"><i class="bi bi-check-circle-fill"></i> Disponível</span>';
 }
+
+// Tipos de ticket que o utilizador logado pode ver, conforme as permissões.
+function tiposTicketVisiveis(): array {
+    $tipos = [];
+    if (temPermissao('tickets.suporte')) $tipos[] = 'suporte';
+    if (temPermissao('tickets.vendas'))  array_push($tipos, 'reclamacao', 'devolucao');
+    return $tipos;
+}
+
+// Título da lista de tickets no sino de notificações.
+function ticketsLabel(array $tipos): string {
+    if (count($tipos) === 3) return 'Tickets Abertos';
+    return in_array('suporte', $tipos, true) ? 'Tickets Suporte' : 'Tickets Vendas';
+}

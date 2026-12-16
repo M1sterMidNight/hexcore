@@ -119,9 +119,9 @@ class CheckoutController {
 
         // crio a encomenda como "pendente" — só passa a "pago" quando o PayPal confirmar
         $db->prepare(
-            'INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto,
+            'INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto_id,
              status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas)
-             VALUES (?, ?, ?, ?, ?, ?, "pendente", ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, (SELECT id FROM codigos_desconto WHERE codigo = ?), "pendente", ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
                     $tipoEntrega,
                     $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
@@ -133,12 +133,6 @@ class CheckoutController {
 
         // guardar consentimento na sessão — subscrição só após pagamento confirmado
         $_SESSION['checkout_marketing'] = !empty($_POST['rgpd_marketing']);
-
-        // se usou código de desconto, incrementa o contador de usos
-        if ($codigo) {
-            $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')
-               ->execute([$codigo]);
-        }
 
         // guardo os itens com snapshot completo — preço, título e imagem no momento da compra
         foreach ($items as $item) {
@@ -249,7 +243,7 @@ class CheckoutController {
         $total         = max(0.01, $afterDiscount + $portes);
         $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
-        $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,?,"pendente",?,?,?,?,?,?,?,?,?)')
+        $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto_id, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,(SELECT id FROM codigos_desconto WHERE codigo = ?),"pendente",?,?,?,?,?,?,?,?,?)')
            ->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo, $tipoEntrega,
                       $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
                       $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
@@ -258,8 +252,6 @@ class CheckoutController {
 
         // guardar consentimento na sessão — subscrição só após pagamento confirmado
         $_SESSION['checkout_marketing'] = !empty($_POST['rgpd_marketing']);
-
-        if ($codigo) $db->prepare('UPDATE codigos_desconto SET usos_atuais = usos_atuais + 1 WHERE codigo = ?')->execute([$codigo]);
 
         foreach ($items as $item) {
             $db->prepare('INSERT INTO encomendas_itens (encomenda_id, produto_id, variante_id, quantidade, preco_unit, titulo_snapshot, imagem_snapshot) VALUES (?,?,?,?,?,?,?)')
@@ -506,8 +498,9 @@ class CheckoutController {
     // a view da fatura depois lê daqui para gerar o PDF/HTML
     private function gerarFatura(int $encId, PDO $db): void {
         $stmt = $db->prepare(
-            'SELECT e.*, u.nome, u.email FROM encomendas e
-             JOIN utilizadores u ON u.id = e.user_id WHERE e.id = ? LIMIT 1'
+            'SELECT e.*, u.nome, u.email, cd.codigo AS codigo_desconto FROM encomendas e
+             JOIN utilizadores u ON u.id = e.user_id
+             LEFT JOIN codigos_desconto cd ON cd.id = e.codigo_desconto_id WHERE e.id = ? LIMIT 1'
         );
         $stmt->execute([$encId]);
         $enc = $stmt->fetch();
@@ -549,8 +542,6 @@ class CheckoutController {
             'INSERT INTO faturas (encomenda_id, nr_fatura, dados_cliente, items, total)
              VALUES (?, ?, ?, ?, ?)'
         )->execute([$encId, $nrFatura, $dadosCliente, $itemsJson, $enc['total']]);
-
-        $db->prepare('UPDATE encomendas SET fatura_nr = ? WHERE id = ?')->execute([$nrFatura, $encId]);
     }
 
     // AJAX — validar e aplicar código de desconto
@@ -568,7 +559,7 @@ class CheckoutController {
 
         $db   = getDB();
         $stmt = $db->prepare(
-            'SELECT * FROM codigos_desconto
+            'SELECT * FROM v_codigos_desconto
              WHERE codigo = ? AND ativo = 1
                AND (validade IS NULL OR validade >= CURDATE())
                AND (usos_max IS NULL OR usos_atuais < usos_max)
@@ -583,8 +574,8 @@ class CheckoutController {
 
         // verificar limite por conta
         if ($cod['usos_max_por_conta'] && isLoggedIn()) {
-            $usosContaStmt = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=? AND codigo_desconto=? AND status NOT IN ('cancelado','pendente')");
-            $usosContaStmt->execute([currentUserId(), $codigo]);
+            $usosContaStmt = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=? AND codigo_desconto_id=? AND status NOT IN ('cancelado','pendente')");
+            $usosContaStmt->execute([currentUserId(), $cod['id']]);
             if ((int)$usosContaStmt->fetchColumn() >= $cod['usos_max_por_conta']) {
                 echo json_encode(['success' => false, 'message' => 'Já atingiste o limite de usos deste código.']); return;
             }
@@ -615,12 +606,14 @@ class CheckoutController {
     private function getCartItems(PDO $db): array {
         $stmt = $db->prepare(
             'SELECT c.*, p.titulo, p.imagem_principal, p.stock,
-                    CASE WHEN p.preco_promo IS NOT NULL
-                              AND (p.promo_inicio IS NULL OR p.promo_inicio <= CURDATE())
-                              AND (p.promo_fim   IS NULL OR p.promo_fim   >= CURDATE())
-                         THEN p.preco_promo ELSE p.preco END AS preco_final
+                    COALESCE(pv.preco,
+                        CASE WHEN p.preco_promo IS NOT NULL
+                                  AND (p.promo_inicio IS NULL OR p.promo_inicio <= CURDATE())
+                                  AND (p.promo_fim   IS NULL OR p.promo_fim   >= CURDATE())
+                             THEN p.preco_promo ELSE p.preco END) AS preco_final
              FROM carrinho c
-             JOIN produtos p ON p.id = c.produto_id
+             JOIN v_produtos p ON p.id = c.produto_id
+             LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
              WHERE c.user_id = ? AND p.ativo = 1'
         );
         $stmt->execute([currentUserId()]);

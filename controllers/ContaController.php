@@ -5,6 +5,8 @@
 // todas as funções têm requireLogin() — sem login sem acesso
 // ============================================================
 
+require_once BASE_PATH . '/models/Produto.php';
+
 class ContaController {
 
     // dashboard da conta — resumo das últimas actividades
@@ -53,7 +55,9 @@ class ContaController {
         $totalPages = max(1, ceil($total / $per));
 
         $stmt = $db->prepare(
-            'SELECT * FROM encomendas WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?'
+            'SELECT e.*, f.nr_fatura AS fatura_nr FROM encomendas e
+             LEFT JOIN faturas f ON f.encomenda_id = e.id
+             WHERE e.user_id = ? ORDER BY e.created_at DESC LIMIT ? OFFSET ?'
         );
         $stmt->execute([currentUserId(), $per, ($page - 1) * $per]);
         $encomendas = $stmt->fetchAll();
@@ -68,7 +72,9 @@ class ContaController {
         requireLogin();
         $db  = getDB();
         $enc = $db->prepare(
-            'SELECT * FROM encomendas WHERE id = ? AND user_id = ? LIMIT 1'
+            'SELECT e.*, f.nr_fatura AS fatura_nr FROM encomendas e
+             LEFT JOIN faturas f ON f.encomenda_id = e.id
+             WHERE e.id = ? AND e.user_id = ? LIMIT 1'
         ); $enc->execute([(int)$id, currentUserId()]); $encomenda = $enc->fetch();
         if (!$encomenda) redirect('/conta/encomendas');
 
@@ -77,11 +83,57 @@ class ContaController {
                     COALESCE(ei.titulo_snapshot, p.titulo) AS titulo,
                     COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal
              FROM encomendas_itens ei
-             LEFT JOIN produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
+             LEFT JOIN v_produtos p ON p.id = ei.produto_id WHERE ei.encomenda_id = ?'
         ); $items->execute([(int)$id]); $items = $items->fetchAll();
+
+        require_once BASE_PATH . '/models/Reembolso.php';
+        $reembolsos   = Reembolso::daEncomenda((int)$id);
+        $sitReembolso = Reembolso::situacao((int)$id);
 
         $pageTitle = 'Encomenda #' . $id;
         require BASE_PATH . '/views/conta/encomenda.php';
+    }
+
+    // POST — o cliente pede o reembolso de uma encomenda sua
+    // o valor é sempre calculado no servidor a partir dos produtos escolhidos
+    public function pedirReembolso(string $id): void {
+        requireLogin();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        $encId = (int)$id;
+        $chk   = getDB()->prepare('SELECT id FROM encomendas WHERE id = ? AND user_id = ? LIMIT 1');
+        $chk->execute([$encId, currentUserId()]);
+        if (!$chk->fetch()) redirect('/conta/encomendas');
+
+        require_once BASE_PATH . '/models/Reembolso.php';
+        try {
+            $reembolsoId = Reembolso::criar(
+                $encId, 'cliente', currentUserId(),
+                (string)($_POST['motivo'] ?? ''), trim($_POST['descricao'] ?? ''), (array)($_POST['itens'] ?? [])
+            );
+        } catch (DomainException $e) {
+            setFlash('error', $e->getMessage());
+            redirect('/conta/encomenda/' . $encId . '#reembolso');
+        }
+        require_once BASE_PATH . '/includes/email.php';
+        sendAlertaNovoReembolso($reembolsoId, $encId, currentUser()['nome']);
+        setFlash('success', 'Pedido de reembolso enviado. Vamos analisá-lo e respondemos por email.');
+        redirect('/conta/encomenda/' . $encId);
+    }
+
+    // POST — o cliente desiste de um pedido que ainda não foi analisado
+    public function cancelarReembolso(string $id): void {
+        requireLogin();
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
+        require_once BASE_PATH . '/models/Reembolso.php';
+        try {
+            Reembolso::cancelar((int)$id, currentUserId());
+            setFlash('success', 'Pedido de reembolso cancelado.');
+            $encId = (int)Reembolso::encontrar((int)$id)['encomenda_id'];
+        } catch (DomainException $e) {
+            setFlash('error', $e->getMessage());
+            redirect('/conta/encomendas');
+        }
+        redirect('/conta/encomenda/' . $encId);
     }
 
     // fatura de uma encomenda — faz download do PDF; só o dono consegue aceder
@@ -208,11 +260,11 @@ class ContaController {
         $stmt = $db->prepare(
             'SELECT p.*, w.created_at AS adicionado_em,
                     COALESCE(p.preco_promo, p.preco) AS preco_final
-             FROM wishlist w JOIN produtos p ON p.id = w.produto_id
+             FROM wishlist w JOIN v_produtos p ON p.id = w.produto_id
              WHERE w.user_id = ? ORDER BY w.created_at DESC'
         );
         $stmt->execute([currentUserId()]);
-        $produtos    = $stmt->fetchAll();
+        $produtos    = Produto::comImagens($stmt->fetchAll());
         $wishlistIds = array_column($produtos, 'id'); // para o _product_card.php marcar os corações
         $pageTitle   = 'Wishlist';
         require BASE_PATH . '/views/conta/wishlist.php';
@@ -258,7 +310,7 @@ class ContaController {
         $db   = getDB();
         $stmt = $db->prepare(
             'SELECT a.*, p.titulo AS produto_titulo, p.slug AS produto_slug, p.imagem_principal AS produto_img
-             FROM avaliacoes a JOIN produtos p ON p.id = a.produto_id
+             FROM avaliacoes a JOIN v_produtos p ON p.id = a.produto_id
              WHERE a.user_id = ? ORDER BY a.created_at DESC'
         );
         $stmt->execute([currentUserId()]);

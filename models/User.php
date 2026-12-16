@@ -25,9 +25,9 @@ class User {
     public static function create(string $nome, string $email, string $passwordHash): int {
         $db = getDB();
         $db->prepare(
-            'INSERT INTO utilizadores (nome, email, password_hash, role, ativo, email_verificado)
-             VALUES (?, ?, ?, "cliente", 1, 1)'
-        )->execute([$nome, strtolower($email), $passwordHash]);
+            'INSERT INTO utilizadores (nome, email, password_hash, role_id, ativo, email_verificado)
+             VALUES (?, ?, ?, (SELECT id FROM roles WHERE slug = ?), 1, 1)'
+        )->execute([$nome, strtolower($email), $passwordHash, ROLE_CLIENTE]);
         return (int)$db->lastInsertId();
     }
 
@@ -50,18 +50,44 @@ class User {
 
     // muda a password — recebe o hash bcrypt, nunca a password em texto
     public static function updatePassword(int $id, string $hash): void {
-        getDB()->prepare(
-            'UPDATE utilizadores SET password_hash = ?, token_recuperacao = NULL,
-             token_expira = NULL, login_tentativas = 0, bloqueado_ate = NULL WHERE id = ?'
-        )->execute([$hash, $id]);
+        $db = getDB();
+        $db->prepare('UPDATE utilizadores SET password_hash = ?, login_tentativas = 0, bloqueado_ate = NULL WHERE id = ?')
+           ->execute([$hash, $id]);
+        self::apagarTokens($id, 'recuperacao');
     }
 
-    // devolve true se o role do utilizador for suficiente para o role exigido
-    // a hierarquia é: cliente < trabalhador < gerente < admin
-    public static function hasRole(array $user, string $requiredRole): bool {
-        $hierarchy = [ROLE_CLIENTE, ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_ADMIN];
-        $userLevel = array_search($user['role'], $hierarchy, true);
-        $reqLevel  = array_search($requiredRole, $hierarchy, true);
-        return $userLevel !== false && $reqLevel !== false && $userLevel >= $reqLevel;
+    // ---------- tokens enviados por email (tabela utilizador_tokens) ----------
+    // $tipo: 'verificacao' (confirmar email) ou 'recuperacao' (nova password)
+
+    // cria um token novo e invalida os anteriores do mesmo tipo; $minutos null = não expira
+    public static function criarToken(int $id, string $tipo, ?int $minutos = null): string {
+        self::apagarTokens($id, $tipo);
+        $token = bin2hex(random_bytes(32)); // 64 caracteres hexadecimais
+        getDB()->prepare(
+            'INSERT INTO utilizador_tokens (user_id, tipo, token, expira) VALUES (?, ?, ?, NOW() + INTERVAL ? MINUTE)'
+        )->execute([$id, $tipo, $token, $minutos]);
+        return $token;
+    }
+
+    // devolve o id do dono do token, ou null se não existir ou já tiver expirado
+    public static function idDoToken(string $token, string $tipo): ?int {
+        $st = getDB()->prepare(
+            'SELECT user_id FROM utilizador_tokens WHERE token = ? AND tipo = ? AND (expira IS NULL OR expira > NOW()) LIMIT 1'
+        );
+        $st->execute([$token, $tipo]);
+        return (int)$st->fetchColumn() ?: null;
+    }
+
+    // true se já foi enviado um token deste tipo no último minuto
+    public static function tokenRecente(int $id, string $tipo): bool {
+        $st = getDB()->prepare(
+            'SELECT 1 FROM utilizador_tokens WHERE user_id = ? AND tipo = ? AND created_at > NOW() - INTERVAL 1 MINUTE LIMIT 1'
+        );
+        $st->execute([$id, $tipo]);
+        return (bool)$st->fetch();
+    }
+
+    public static function apagarTokens(int $id, string $tipo): void {
+        getDB()->prepare('DELETE FROM utilizador_tokens WHERE user_id = ? AND tipo = ?')->execute([$id, $tipo]);
     }
 }

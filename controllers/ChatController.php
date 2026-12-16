@@ -41,7 +41,7 @@ class ChatController {
 
     // canais que o utilizador pode VER (receber mensagens)
     private function canaisVisiveis(): array {
-        if (hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
+        if (temPermissao('chat.todos_canais')) {
             return array_merge(
                 ['geral', 'dept_1', 'dept_2', 'dept_3', 'dept_4'],
                 self::todosCrossCanais()
@@ -91,7 +91,7 @@ class ChatController {
     // --------------------------------------------------------
 
     public function index(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $db     = $this->db();
         $canais = $this->canaisVisiveis();
         $canal  = $_GET['canal'] ?? 'geral';
@@ -100,9 +100,9 @@ class ChatController {
         // mensagens mais recentes (50) — renderizadas via JS
         $stmt = $db->prepare("
             SELECT m.id, m.conteudo, m.created_at, m.dept_origem, m.canal,
-                   u.id AS uid, u.nome, u.imagem, u.role, u.departamento_id
+                   u.id AS uid, u.nome, u.imagem, r.nome AS role_nome, u.departamento_id
             FROM chat_mensagens m
-            JOIN utilizadores u ON u.id = m.user_id
+            JOIN utilizadores u ON u.id = m.user_id JOIN roles r ON r.id = u.role_id
             WHERE m.canal = ?
             ORDER BY m.id DESC LIMIT 50
         ");
@@ -124,7 +124,7 @@ class ChatController {
     }
 
     public function enviar(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         verifyCsrfToken($_POST['csrf_token'] ?? '');
 
         $canal   = trim($_POST['canal']   ?? '');
@@ -147,8 +147,8 @@ class ChatController {
 
         $stmt = $db->prepare("
             SELECT m.id, m.conteudo, m.created_at, m.dept_origem, m.canal,
-                   u.id AS uid, u.nome, u.imagem, u.role, u.departamento_id
-            FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id
+                   u.id AS uid, u.nome, u.imagem, r.nome AS role_nome, u.departamento_id
+            FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id JOIN roles r ON r.id = u.role_id
             WHERE m.id = ?
         ");
         $stmt->execute([$id]);
@@ -156,7 +156,7 @@ class ChatController {
     }
 
     public function escrever(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $canal = $_POST['canal'] ?? '';
         if (!$canal || !in_array($canal, $this->canaisVisiveis(), true)) {
             $this->json(['ok' => false]); return;
@@ -171,7 +171,7 @@ class ChatController {
     }
 
     public function sse(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $canal  = $_GET['canal'] ?? 'geral';
         $since  = (int)($_GET['since'] ?? 0);
         $uid    = currentUserId();
@@ -199,8 +199,8 @@ class ChatController {
         while (true) {
             $stmt = $db->prepare("
                 SELECT m.id, m.conteudo, m.created_at, m.dept_origem, m.canal,
-                       u.id AS uid, u.nome, u.imagem, u.role, u.departamento_id
-                FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id
+                       u.id AS uid, u.nome, u.imagem, r.nome AS role_nome, u.departamento_id
+                FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id JOIN roles r ON r.id = u.role_id
                 WHERE m.canal = ? AND m.id > ?
                 ORDER BY m.id ASC LIMIT 20
             ");
@@ -233,7 +233,7 @@ class ChatController {
     }
 
     public function historico(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $canal  = $_GET['canal'] ?? 'geral';
         $before = (int)($_GET['before'] ?? 2147483647);
         if (!in_array($canal, $this->canaisVisiveis(), true)) {
@@ -242,8 +242,8 @@ class ChatController {
         }
         $stmt = $this->db()->prepare("
             SELECT m.id, m.conteudo, m.created_at, m.dept_origem, m.canal,
-                   u.id AS uid, u.nome, u.imagem, u.role, u.departamento_id
-            FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id
+                   u.id AS uid, u.nome, u.imagem, r.nome AS role_nome, u.departamento_id
+            FROM chat_mensagens m JOIN utilizadores u ON u.id = m.user_id JOIN roles r ON r.id = u.role_id
             WHERE m.canal = ? AND m.id < ?
             ORDER BY m.id DESC LIMIT 30
         ");
@@ -252,12 +252,12 @@ class ChatController {
     }
 
     public function naoLidas(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $this->json($this->unreadCounts($this->canaisVisiveis()));
     }
 
     public function marcarLida(): void {
-        requirePainel();
+        requirePermissao('chat.usar');
         $canal  = $_POST['canal']   ?? '';
         $lastId = (int)($_POST['last_id'] ?? 0);
         if ($canal && $lastId > 0) $this->marcarLidaInterno($canal, $lastId);

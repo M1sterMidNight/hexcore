@@ -47,6 +47,8 @@ define('PAYPAL_URL',           _env('SECRET_PAYPAL_URL', 'PAYPAL_URL', 'https://
 define('PAYPAL_RETURN_URL',    BASE_URL . '/checkout/sucesso');
 define('PAYPAL_CANCEL_URL',    BASE_URL . '/checkout/cancelado');
 define('PAYPAL_CURRENCY',      'EUR');
+// '1' = os reembolsos são dados como feitos sem contactar o PayPal (só para demonstrações)
+define('PAYPAL_REEMBOLSO_SIMULADO', _env('SECRET_PAYPAL_REEMBOLSO_SIMULADO', 'PAYPAL_REEMBOLSO_SIMULADO', '0') === '1');
 
 // emails — Gmail SMTP via PHPMailer
 // App Password: Google Account → Segurança → Verificação 2 passos → Passwords de aplicações
@@ -103,14 +105,12 @@ function decryptVal(string $val): string {
     return openssl_decrypt($enc, 'AES-256-CBC', $key, 0, $iv) ?: '';
 }
 
-// roles do sistema — por esta ordem de acesso crescente
-// cliente < trabalhador < gerente < gerente_geral < admin
-define('ROLE_CLIENTE',       'cliente');
-define('ROLE_TRABALHADOR',   'trabalhador');
-define('ROLE_GERENTE',       'gerente');
-define('ROLE_GERENTE_GERAL', 'gerente_geral');
-define('ROLE_ADMIN',         'admin');
-
+// roles — geridos no painel em /painel/roles (tabelas roles, permissoes e role_permissoes)
+// o código nunca pergunta "que role tem?", pergunta "pode fazer isto?": temPermissao('encomendas.gerir')
+// a única excepção é o role atribuído a quem se regista na loja, que é protegido na BD
+define('ROLE_CLIENTE', 'cliente');
+// nível do administrador — reservado; os outros roles ficam sempre abaixo deste valor
+define('NIVEL_MAXIMO', 100);
 // IDs dos departamentos conforme a tabela departamentos na BD
 // se mudares a seed SQL tens de actualizar estes números
 define('DEPT_MARKETING', 1);

@@ -1,4 +1,6 @@
 <?php
+require_once BASE_PATH . '/models/Produto.php';
+
 class LojaController {
 
     public function index(): void {
@@ -62,8 +64,8 @@ class LojaController {
             'SELECT p.titulo, p.slug, p.imagem_principal,
                     COALESCE(p.preco_promo, p.preco) AS preco_final,
                     c.titulo AS cat_titulo
-             FROM produtos p JOIN categorias c ON p.categoria_id = c.id
-             WHERE p.ativo = 1 AND (p.titulo LIKE ? OR p.keywords LIKE ?)
+             FROM v_produtos p JOIN categorias c ON p.categoria_id = c.id
+             WHERE p.ativo = 1 AND (p.titulo LIKE ? OR EXISTS (SELECT 1 FROM produto_keywords k WHERE k.produto_id = p.id AND k.keyword LIKE ?))
              ORDER BY p.destaque DESC, p.created_at DESC LIMIT 6'
         );
         $st->execute([$like, $like]);
@@ -97,7 +99,7 @@ class LojaController {
         $params = [];
 
         if ($q) {
-            $where[]  = '(p.titulo LIKE ? OR p.keywords LIKE ? OR p.descricao LIKE ?)';
+            $where[]  = '(p.titulo LIKE ? OR EXISTS (SELECT 1 FROM produto_keywords k WHERE k.produto_id = p.id AND k.keyword LIKE ?) OR p.descricao LIKE ?)';
             $like     = "%$q%";
             $params   = array_merge($params, [$like, $like, $like]);
         }
@@ -116,7 +118,7 @@ class LojaController {
         $dispFiltro = array_values(array_intersect($dispFiltro, $dispValidos));
         if ($dispFiltro) {
             $ph = implode(',', array_fill(0, count($dispFiltro), '?'));
-            $where[] = "p.disponibilidade IN ($ph)";
+            $where[] = "p.disponibilidade_efetiva IN ($ph)";
             $params  = array_merge($params, $dispFiltro);
         }
 
@@ -131,7 +133,7 @@ class LojaController {
         $orderBy  = $orderMap[$sort] ?? 'p.created_at DESC';
         $whereStr = implode(' AND ', $where);
 
-        $stmtCount = $db->prepare("SELECT COUNT(*) FROM produtos p WHERE $whereStr");
+        $stmtCount = $db->prepare("SELECT COUNT(*) FROM v_produtos p WHERE $whereStr");
         $stmtCount->execute($params);
         $total      = (int)$stmtCount->fetchColumn();
         $totalPages = max(1, (int)ceil($total / $perPage));
@@ -142,7 +144,7 @@ class LojaController {
                     COALESCE(AVG(a.rating), 0) AS rating_avg,
                     COUNT(DISTINCT a.id) AS rating_count,
                     COALESCE(SUM(ei.quantidade), 0) AS total_vendido
-             FROM produtos p
+             FROM v_produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN marcas m ON m.id = p.marca_id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
@@ -152,7 +154,7 @@ class LojaController {
              LIMIT $perPage OFFSET $offset"
         );
         $stmtProd->execute($params);
-        $produtos = $stmtProd->fetchAll();
+        $produtos = Produto::comImagens($stmtProd->fetchAll());
 
         // marcas disponíveis para o filtro (só das que têm produtos ativos)
         $marcasDB = $db->query(
@@ -164,7 +166,7 @@ class LojaController {
         // categorias com contagem
         $categorias = $db->query(
             'SELECT c.*, COUNT(p.id) AS total
-             FROM categorias c LEFT JOIN produtos p ON p.categoria_id = c.id AND p.ativo = 1
+             FROM categorias c LEFT JOIN v_produtos p ON p.categoria_id = c.id AND p.ativo = 1
              WHERE c.ativo = 1 GROUP BY c.id ORDER BY c.titulo ASC'
         )->fetchAll();
 

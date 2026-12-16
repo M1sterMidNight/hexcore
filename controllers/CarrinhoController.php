@@ -24,8 +24,8 @@ class CarrinhoController {
                         COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
-                 JOIN produtos p ON p.id = c.produto_id
-                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
+                 JOIN v_produtos p ON p.id = c.produto_id
+                 LEFT JOIN v_produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.user_id = ? AND p.ativo = 1
                  ORDER BY c.created_at ASC'
             );
@@ -37,8 +37,8 @@ class CarrinhoController {
                         COALESCE(pv.preco, COALESCE(p.preco_promo, p.preco)) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
-                 JOIN produtos p ON p.id = c.produto_id
-                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
+                 JOIN v_produtos p ON p.id = c.produto_id
+                 LEFT JOIN v_produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.session_id = ? AND c.user_id IS NULL AND p.ativo = 1
                  ORDER BY c.created_at ASC'
             );
@@ -58,7 +58,7 @@ class CarrinhoController {
         // recalcula desconto sempre que há código activo — garante que percentuais ficam correctos
         if ($codigo && $subtotal > 0) {
             $db2  = getDB();
-            $stmt = $db2->prepare('SELECT * FROM codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
+            $stmt = $db2->prepare('SELECT * FROM v_codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
             $stmt->execute([$codigo]);
             $cod = $stmt->fetch();
             if ($cod) {
@@ -93,7 +93,7 @@ class CarrinhoController {
         $data    = json_decode(file_get_contents('php://input'), true) ?? [];
         $csrf    = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
         $prodId  = (int)($data['produto_id'] ?? 0);
-        $varId   = $data['variante_id'] ? (int)$data['variante_id'] : null;
+        $varId   = !empty($data['variante_id']) ? (int)$data['variante_id'] : null;
         $qt      = max(1, min(99, (int)($data['qt'] ?? 1))); // entre 1 e 99
 
         if (!verifyCsrfToken($csrf)) {
@@ -110,6 +110,15 @@ class CarrinhoController {
         }
         if ($produto['stock'] <= 0) {
             echo json_encode(['success' => false, 'error' => 'Produto esgotado.']); return;
+        }
+
+        // a variante tem de ser deste produto e continuar à venda
+        if ($varId) {
+            $var = $db->prepare('SELECT 1 FROM produto_variantes WHERE id = ? AND produto_id = ? AND ativo = 1');
+            $var->execute([$varId, $prodId]);
+            if (!$var->fetch()) {
+                echo json_encode(['success' => false, 'error' => 'Esta opção já não está disponível.']); return;
+            }
         }
 
         $userId    = isLoggedIn() ? currentUserId() : null;
@@ -236,7 +245,7 @@ class CarrinhoController {
             if ($codigo) { unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']); }
             return ['desconto' => 0.0, 'removido' => (bool)$codigo];
         }
-        $stmt = $db->prepare('SELECT * FROM codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
+        $stmt = $db->prepare('SELECT * FROM v_codigos_desconto WHERE codigo=? AND ativo=1 AND (validade IS NULL OR validade>=CURDATE()) AND (usos_max IS NULL OR usos_atuais<usos_max) LIMIT 1');
         $stmt->execute([$codigo]);
         $cod = $stmt->fetch();
         if (!$cod) {

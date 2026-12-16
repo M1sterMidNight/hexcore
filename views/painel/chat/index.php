@@ -114,7 +114,7 @@ foreach ($canais as $c) {
         <div class="chat-label" style="margin-top:.5rem;">Entre departamentos</div>
         <?php foreach ($canaisCross as $c):
           // se sou um dept normal, mostro só o outro dept; gerente/admin vê ambos
-          $isAdmin = hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN);
+          $isAdmin = temPermissao('chat.todos_canais');
           $cn  = $isAdmin ? canalNome($c, $deptNomes) : crossLabel($c, $myDept, $deptNomes);
           $nr  = $unread[$c] ?? 0;
         ?>
@@ -197,12 +197,8 @@ function fmtTime(ts){
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+h+':'+m;
 }
 
-function roleLabel(role, deptId){
-  if (role==='admin')         return 'Admin';
-  if (role==='gerente_geral') return 'Gerente Geral';
-  const dn = DEPT_MAP[deptId] || '';
-  if (role==='gerente')       return dn ? 'Gerente · '+dn : 'Gerente';
-  return dn;
+function roleLabel(roleNome, deptId){
+  return [roleNome, DEPT_MAP[deptId]].filter(Boolean).join(' · ');
 }
 
 // agrupamento: mesma pessoa dentro de 5 minutos e sem cross-dept
@@ -228,7 +224,7 @@ function buildMsg(m, grouped){
   const avHtml   = m.imagem
     ? '<img src="'+window.BASE_URL+'/uploads/'+escHtml(m.imagem)+'" class="chat-msg-av" title="'+escHtml(m.nome)+'">'
     : '<div class="chat-msg-av" style="background:'+bgColor+';color:'+fgColor+';" title="'+escHtml(m.nome)+'">'+initials+'</div>';
-  const rl      = roleLabel(m.role, m.departamento_id);
+  const rl      = roleLabel(m.role_nome, m.departamento_id);
   const content = escHtml(m.conteudo).replace(/\n/g,'<br>');
   const metaHtml = '<div class="chat-msg-meta">'
     + '<span class="chat-msg-nome">'+escHtml(m.nome)+'</span>'

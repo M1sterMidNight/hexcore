@@ -1,4 +1,6 @@
 <?php
+require_once BASE_PATH . '/models/Produto.php';
+
 class ProdutoController {
 
     public function index(string $slug): void {
@@ -6,7 +8,7 @@ class ProdutoController {
 
         $stmt = $db->prepare(
             'SELECT p.*, c.titulo AS cat_titulo, c.slug AS cat_slug, m.nome AS marca_nome, m.logo AS marca_logo, m.website AS marca_website, m.mostrar_nome AS marca_mostrar_nome, m.clicavel AS marca_clicavel
-             FROM produtos p
+             FROM v_produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN marcas m ON m.id = p.marca_id
              WHERE p.slug = ? AND p.ativo = 1 LIMIT 1'
@@ -20,19 +22,11 @@ class ProdutoController {
             return;
         }
 
-        $id = $produto['id'];
+        $id      = (int)$produto['id'];
+        $produto = Produto::completar($produto);
 
-        // variantes agrupadas por tipo
-        $varStmt = $db->prepare('SELECT * FROM produto_variantes WHERE produto_id = ? ORDER BY nome, valor');
-        $varStmt->execute([$id]);
-        $varGrupos = [];
-        foreach ($varStmt->fetchAll() as $v) { $varGrupos[$v['nome']][] = $v; }
-
-        // especificações detalhadas agrupadas por grupo
-        $specStmt = $db->prepare('SELECT * FROM produto_especificacoes WHERE produto_id = ? ORDER BY grupo, ordem, id');
-        $specStmt->execute([$id]);
-        $especGrupos = [];
-        foreach ($specStmt->fetchAll() as $s) { $especGrupos[$s['grupo']][] = $s; }
+        $varGrupos   = Produto::variantesAgrupadas($id);      // por tipo (Cor, Tamanho...)
+        $especGrupos = Produto::especificacoesAgrupadas($id);  // por grupo (Ecrã, Processador...)
 
         // avaliações aprovadas
         $avalStmt = $db->prepare(
@@ -81,11 +75,11 @@ class ProdutoController {
         // produtos relacionados
         $relStmt = $db->prepare(
             'SELECT p.*, COALESCE(p.preco_promo, p.preco) AS preco_final
-             FROM produtos p WHERE p.categoria_id = ? AND p.id != ? AND p.ativo = 1
+             FROM v_produtos p WHERE p.categoria_id = ? AND p.id != ? AND p.ativo = 1
              ORDER BY RAND() LIMIT 4'
         );
         $relStmt->execute([$produto['categoria_id'], $id]);
-        $relacionados = $relStmt->fetchAll();
+        $relacionados = Produto::comImagens($relStmt->fetchAll());
 
         // promoção activa
         $hasPromo = !empty($produto['preco_promo'])

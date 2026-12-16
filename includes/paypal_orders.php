@@ -74,3 +74,42 @@ function paypalCaptureOrder(string $orderId, string $token): array {
     curl_close($ch);
     return json_decode($res, true) ?? [];
 }
+
+// ---------- reembolsos (Payments API v2) ----------
+
+// devolve dinheiro de uma captura; $valor no formato "12.50"
+// $requestId é a chave de idempotência: repetir o pedido com a mesma chave nunca devolve duas vezes
+// devolve [código HTTP, resposta] — código 0 = sem ligação
+function paypalRefundCapture(string $captureId, string $valor, string $requestId, string $token, string $nota = ''): array {
+    return paypalPaymentsRequest('/v2/payments/captures/' . rawurlencode($captureId) . '/refund', $token, [
+        'amount'        => ['currency_code' => PAYPAL_CURRENCY, 'value' => $valor],
+        'note_to_payer' => $nota,
+    ], $requestId);
+}
+
+// consulta o estado de um reembolso que o PayPal deixou pendente
+function paypalGetRefund(string $refundId, string $token): array {
+    return paypalPaymentsRequest('/v2/payments/refunds/' . rawurlencode($refundId), $token);
+}
+
+// GET quando não há corpo, POST quando há
+function paypalPaymentsRequest(string $path, string $token, ?array $body = null, string $requestId = ''): array {
+    $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $token];
+    $ch      = curl_init(PAYPAL_API_BASE . $path);
+    if ($body !== null) {
+        $headers[] = 'PayPal-Request-Id: ' . $requestId;
+        $headers[] = 'Prefer: return=representation';
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($body)]);
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER     => $headers,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_SSL_VERIFYPEER => true,
+    ]);
+    $res  = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $data = is_string($res) ? json_decode($res, true) : null;
+    return [$http, is_array($data) ? $data : []];
+}
