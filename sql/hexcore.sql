@@ -323,7 +323,9 @@ CREATE TABLE `marcas` (
 -- produtos — núcleo da loja
 -- preco_promo só activo quando hoje está entre promo_inicio e promo_fim
 -- stock_minimo dispara os alertas no dashboard e painel/stock
+-- stock_reservado — unidades já pagas que o armazém não tinha; o restock que chega serve-as primeiro
 -- destaque=1 aparece na secção de destaques da homepage
+-- limite_por_encomenda — máximo de unidades deste artigo numa encomenda; NULL = sem limite
 -- [8]  categoria_id removido: a categoria obtém-se através da subcategoria
 --      (subcategoria_id passa a NOT NULL; cada categoria precisa de pelo menos uma subcategoria)
 -- [1]  imagem_principal e imagem2..imagem5 passaram para produto_imagens
@@ -344,7 +346,9 @@ CREATE TABLE `produtos` (
   `promo_inicio`        date          DEFAULT NULL,
   `promo_fim`           date          DEFAULT NULL,
   `stock`               int(11)       NOT NULL DEFAULT 0,
+  `stock_reservado`     int(11)       NOT NULL DEFAULT 0,
   `stock_minimo`        int(11)       NOT NULL DEFAULT 5,
+  `limite_por_encomenda` int(11)      DEFAULT NULL,
   `disponibilidade`     enum('3_5_dias','por_encomenda','em_transito') DEFAULT NULL,
   `sku`                 varchar(100)  DEFAULT NULL,
   `energia_classe`      enum('A','B','C','D','E','F','G') DEFAULT NULL,
