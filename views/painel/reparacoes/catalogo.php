@@ -31,7 +31,7 @@ $pageTitle = 'Catálogo de Reparações'; ?>
                 <i class="bi bi-pencil"></i>
               </button>
               <form method="POST" action="<?= BASE_URL ?>/painel/reparacoes/catalogo/tipo/eliminar"
-                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($t['nome'])) ?>', 'Serão eliminadas TODAS as marcas e modelos associados a este tipo.')">
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($t['nome'])) ?>', 'Os modelos deste tipo são eliminados. Só é possível se ainda não houver reparações deste tipo.')">
                 <?= csrfInput() ?>
                 <input type="hidden" name="id" value="<?= $t['id'] ?>">
                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
@@ -73,12 +73,14 @@ $pageTitle = 'Catálogo de Reparações'; ?>
               <?= htmlspecialchars($m['nome']) ?>
             </a>
             <div class="d-flex gap-1">
+              <?php if (!$m['ativo']): // marcas visíveis na loja editam-se em /painel/marcas ?>
               <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1"
                       onclick="openEditModal('marca',<?= $m['id'] ?>,<?= htmlspecialchars(json_encode($m['nome'])) ?>,<?= $activeTipoId ?>)">
                 <i class="bi bi-pencil"></i>
               </button>
+              <?php endif; ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/reparacoes/catalogo/marca/eliminar"
-                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($m['nome'])) ?>', 'Serão eliminados TODOS os modelos associados a esta marca.')">
+                    onsubmit="return confirmarEliminar('<?= addslashes(htmlspecialchars($m['nome'])) ?>', 'A marca deixa de aparecer neste tipo e os modelos dela neste tipo são eliminados.')">
                 <?= csrfInput() ?>
                 <input type="hidden" name="id"      value="<?= $m['id'] ?>">
                 <input type="hidden" name="tipo_id" value="<?= $activeTipoId ?>">

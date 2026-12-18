@@ -2,7 +2,7 @@
 // ============================================================
 // painel/tickets/detalhe.php — detalhe de um ticket de suporte
 // o admin/suporte lê a mensagem do cliente e responde aqui
-// variáveis: $ticket (row com dados do utilizador via JOIN)
+// variáveis: $ticket (row com dados do utilizador via JOIN), $respostas (histórico, com notas internas)
 // ============================================================
 $pageTitle = 'Ticket #'.$ticket['id']; ?>
 
@@ -30,6 +30,14 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
       </div>
     </div>
 
+    <!-- respostas já enviadas -->
+    <?php foreach ($respostas as $resp): ?>
+    <div class="pnl-card p-4 mb-3" style="border-left:3px solid var(<?= $resp['interna'] ? '--warning' : '--accent' ?>);">
+      <p class="hx-label"><?= htmlspecialchars($resp['autor']) ?> · <?= date('d/m/Y H:i', strtotime($resp['created_at'])) ?><?= $resp['interna'] ? ' · nota interna' : '' ?></p>
+      <div style="font-size:.9rem;line-height:1.7;"><?= $resp['mensagem'] ?></div>
+    </div>
+    <?php endforeach; ?>
+
     <!-- formulário de resposta — POST para PainelController::responderTicket() -->
     <div class="pnl-card">
       <div class="pnl-card-head"><h5 class="pnl-card-title">Responder</h5></div>
@@ -47,10 +55,11 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
           <div class="col-12">
             <label class="hx-label">Resposta</label>
             <div id="ticket-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:120px;"></div>
-            <input type="hidden" id="resposta" name="resposta" value="<?= htmlspecialchars($ticket['resposta'] ?? '') ?>">
+            <input type="hidden" id="resposta" name="resposta">
+            <small class="text-muted">Deixa em branco para mudar só o estado.</small>
           </div>
           <div class="col-12">
-            <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Enviar resposta</button>
+            <button type="submit" class="btn-hex btn-hex-primary"><i class="bi bi-send"></i> Guardar</button>
           </div>
         </div>
       </form>
@@ -69,8 +78,7 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
 <script>
 (function(){
   var q = new Quill('#ticket-quill-editor',{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['clean']]}});
-  var v = document.getElementById('resposta').value;
-  if(v) q.clipboard.dangerouslyPasteHTML(v);
+
   document.getElementById('resposta').closest('form').addEventListener('submit',function(){
     document.getElementById('resposta').value = q.root.innerHTML;
   });
@@ -95,7 +103,7 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
         <p class="hx-label mb-0">Email</p><p><a href="mailto:<?= htmlspecialchars($ticket['email']) ?>"><?= htmlspecialchars($ticket['email']) ?></a></p>
         <p class="hx-label mb-0">Aberto em</p><p class="text-muted"><?= date('d/m/Y H:i',strtotime($ticket['created_at'])) ?></p>
         <!-- última actualização só aparece se o ticket já tiver sido respondido/tratado -->
-        <?php if ($ticket['resposta']): ?><p class="hx-label mb-0">Última atualização</p><p class="text-muted"><?= date('d/m/Y H:i',strtotime($ticket['updated_at'])) ?></p><?php endif; ?>
+        <?php if ($respostas): ?><p class="hx-label mb-0">Última atualização</p><p class="text-muted"><?= date('d/m/Y H:i',strtotime($ticket['updated_at'])) ?></p><?php endif; ?>
       </div>
     </div>
   </div>

@@ -17,7 +17,7 @@ class SitemapController {
         ];
 
         // categorias
-        $cats = $db->query("SELECT slug, updated_at FROM categorias WHERE ativo=1")->fetchAll();
+        $cats = $db->query("SELECT slug FROM categorias WHERE ativo=1")->fetchAll();
 
         // produtos ativos
         $prods = $db->query(
@@ -26,7 +26,7 @@ class SitemapController {
 
         // posts publicados
         $posts = $db->query(
-            "SELECT slug, updated_at FROM blog_posts WHERE publicado=1 ORDER BY updated_at DESC LIMIT 500"
+            "SELECT slug, updated_at FROM blog_posts WHERE status='publicado' ORDER BY updated_at DESC LIMIT 500"
         )->fetchAll();
 
         header('Content-Type: application/xml; charset=UTF-8');
@@ -38,9 +38,9 @@ class SitemapController {
             echo "  <url><loc>{$base}{$p['loc']}</loc><changefreq>{$p['freq']}</changefreq><priority>{$p['priority']}</priority></url>\n";
         }
         foreach ($cats as $c) {
+            // as categorias não guardam a data de alteração, por isso não levam <lastmod>
             $loc = $base . '/loja/categoria/' . htmlspecialchars($c['slug']);
-            $mod = substr($c['updated_at'] ?? date('Y-m-d'), 0, 10);
-            echo "  <url><loc>$loc</loc><lastmod>$mod</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>\n";
+            echo "  <url><loc>$loc</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n";
         }
         foreach ($prods as $p) {
             $loc = $base . '/produto/' . htmlspecialchars($p['slug']);

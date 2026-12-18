@@ -10,8 +10,8 @@
 $inWishlist = in_array($p['id'], $wishlistIds ?? []);
 
 $hasPromo = !empty($p['preco_promo'])
-            && (empty($p['promocao_inicio']) || $p['promocao_inicio'] <= date('Y-m-d'))
-            && (empty($p['promocao_fim'])    || $p['promocao_fim']    >= date('Y-m-d'));
+            && (empty($p['promo_inicio']) || $p['promo_inicio'] <= date('Y-m-d'))
+            && (empty($p['promo_fim'])    || $p['promo_fim']    >= date('Y-m-d'));
 
 $precoFinal = $hasPromo ? $p['preco_promo'] : $p['preco'];
 $discount   = $hasPromo ? round((1 - $p['preco_promo'] / $p['preco']) * 100) : 0;

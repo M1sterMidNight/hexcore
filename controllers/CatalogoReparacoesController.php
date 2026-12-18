@@ -1,6 +1,7 @@
 <?php
 require_once BASE_PATH . '/config/auth.php';
 require_once BASE_PATH . '/config/db.php';
+require_once BASE_PATH . '/models/Reparacao.php';
 
 // ============================================================
 // CatalogoReparacoesController — gestão admin de tipos, marcas
@@ -25,7 +26,8 @@ class CatalogoReparacoesController {
         $this->checkAccess();
         $db = getDB();
 
-        $tipos  = $db->query('SELECT * FROM reparacao_tipos  ORDER BY ordem, nome')->fetchAll(PDO::FETCH_ASSOC);
+        // "Outro" fica sempre no fim da lista
+        $tipos   = $db->query("SELECT id, nome FROM tipos_dispositivo ORDER BY nome = 'Outro', nome")->fetchAll();
         $marcas  = [];
         $modelos = [];
 
@@ -33,18 +35,45 @@ class CatalogoReparacoesController {
         $activeMarcaId = (int)($_GET['marca_id'] ?? 0);
 
         if ($activeTipoId) {
-            $stmt = $db->prepare('SELECT * FROM reparacao_marcas WHERE tipo_id = ? ORDER BY ordem, nome');
+            $stmt = $db->prepare(
+                'SELECT m.id, m.nome, m.ativo FROM tipo_dispositivo_marcas tm
+                 JOIN marcas m ON m.id = tm.marca_id
+                 WHERE tm.tipo_dispositivo_id = ? ORDER BY m.nome'
+            );
             $stmt->execute([$activeTipoId]);
-            $marcas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $marcas = $stmt->fetchAll();
         }
+        // a marca só faz sentido dentro do tipo selecionado
+        if (!in_array($activeMarcaId, array_map('intval', array_column($marcas, 'id')), true)) $activeMarcaId = 0;
         if ($activeMarcaId) {
-            $stmt = $db->prepare('SELECT * FROM reparacao_modelos WHERE marca_id = ? ORDER BY ordem, nome');
-            $stmt->execute([$activeMarcaId]);
-            $modelos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt = $db->prepare('SELECT id, nome FROM dispositivo_modelos WHERE tipo_dispositivo_id = ? AND marca_id = ? ORDER BY id');
+            $stmt->execute([$activeTipoId, $activeMarcaId]);
+            $modelos = $stmt->fetchAll();
         }
 
         $pageTitle = 'Catálogo de Reparações';
         $this->render('reparacoes/catalogo', compact('tipos', 'marcas', 'modelos', 'activeTipoId', 'activeMarcaId', 'pageTitle'));
+    }
+
+    // volta ao catálogo com o mesmo tipo e marca selecionados
+    private function voltar(int $tipoId = 0, int $marcaId = 0): never {
+        $query = array_filter(['tipo_id' => $tipoId, 'marca_id' => $marcaId]);
+        redirect(BASE_URL . '/painel/reparacoes/catalogo' . ($query ? '?' . http_build_query($query) : ''));
+    }
+
+    // nome enviado pelo formulário, cortado ao tamanho da coluna
+    private function nomeDoPost(): string {
+        return mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
+    }
+
+    // executa a query; se violar uma chave única ou estrangeira mostra $erro em vez de rebentar
+    private function executar(string $sql, array $params, string $erro): void {
+        try {
+            getDB()->prepare($sql)->execute($params);
+        } catch (PDOException $e) {
+            if ((string)$e->getCode() !== '23000') throw $e;
+            setFlash('error', $erro);
+        }
     }
 
     // ── Tipos ──────────────────────────────────────────────────
@@ -52,78 +81,74 @@ class CatalogoReparacoesController {
     public function adicionarTipo(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        $nome = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
-        if (!$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo'); return; }
+        $nome = $this->nomeDoPost();
+        if (!$nome) $this->voltar();
 
-        $db    = getDB();
-        $ordem = (int)$db->query('SELECT COALESCE(MAX(ordem),0)+1 FROM reparacao_tipos')->fetchColumn();
-        $db->prepare('INSERT INTO reparacao_tipos (nome, ordem) VALUES (?, ?)')->execute([$nome, $ordem]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo');
+        $this->executar('INSERT INTO tipos_dispositivo (nome) VALUES (?)', [$nome], 'Já existe um tipo com esse nome.');
+        $this->voltar();
     }
 
     public function editarTipo(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
-        $id   = (int)($_POST['id']   ?? 0);
-        $nome = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
-        if (!$id || !$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo'); return; }
+        $id   = (int)($_POST['id'] ?? 0);
+        $nome = $this->nomeDoPost();
+        if (!$id || !$nome) $this->voltar();
 
-        $db = getDB();
-        $db->prepare('UPDATE reparacao_tipos SET nome = ? WHERE id = ?')->execute([$nome, $id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $id);
+        $this->executar('UPDATE tipos_dispositivo SET nome = ? WHERE id = ?', [$nome, $id], 'Já existe um tipo com esse nome.');
+        $this->voltar($id);
     }
 
     public function eliminarTipo(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id = (int)($_POST['id'] ?? 0);
-        if (!$id) { redirect(BASE_URL . '/painel/reparacoes/catalogo'); return; }
+        if (!$id) $this->voltar();
 
-        $db = getDB();
-        $db->prepare('DELETE FROM reparacao_tipos WHERE id = ?')->execute([$id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo');
+        $this->executar('DELETE FROM tipos_dispositivo WHERE id = ?', [$id], 'Este tipo já tem reparações registadas e não pode ser eliminado.');
+        $this->voltar();
     }
 
     // ── Marcas ─────────────────────────────────────────────────
+    // as marcas são as mesmas da loja (tabela marcas); aqui só se escolhe em que tipos aparecem
 
     public function adicionarMarca(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $tipoId = (int)($_POST['tipo_id'] ?? 0);
-        $nome   = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
-        if (!$tipoId || !$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId); return; }
+        $nome   = $this->nomeDoPost();
+        if (!$tipoId || !$nome) $this->voltar($tipoId);
 
-        $db    = getDB();
-        $stmt  = $db->prepare('SELECT COALESCE(MAX(ordem),0)+1 FROM reparacao_marcas WHERE tipo_id = ?');
-        $stmt->execute([$tipoId]);
-        $ordem = (int)$stmt->fetchColumn();
-        $db->prepare('INSERT INTO reparacao_marcas (tipo_id, nome, ordem) VALUES (?, ?, ?)')->execute([$tipoId, $nome, $ordem]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId);
+        $marcaId = Reparacao::idDaMarca($nome);
+        $this->executar(
+            'INSERT INTO tipo_dispositivo_marcas (tipo_dispositivo_id, marca_id) VALUES (?, ?)',
+            [$tipoId, $marcaId], 'Essa marca já está neste tipo de dispositivo.'
+        );
+        $this->voltar($tipoId);
     }
 
+    // só muda o nome de marcas que a loja não mostra; as outras editam-se em /painel/marcas
     public function editarMarca(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id     = (int)($_POST['id']      ?? 0);
-        $nome   = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
         $tipoId = (int)($_POST['tipo_id'] ?? 0);
-        if (!$id || !$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId); return; }
+        $nome   = $this->nomeDoPost();
+        if (!$id || !$nome) $this->voltar($tipoId);
 
-        $db = getDB();
-        $db->prepare('UPDATE reparacao_marcas SET nome = ? WHERE id = ?')->execute([$nome, $id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $id);
+        $this->executar('UPDATE marcas SET nome = ? WHERE id = ? AND ativo = 0', [$nome, $id], 'Já existe uma marca com esse nome.');
+        $this->voltar($tipoId, $id);
     }
 
+    // tira a marca deste tipo (e os modelos dela neste tipo); a marca continua a existir
     public function eliminarMarca(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id     = (int)($_POST['id']      ?? 0);
         $tipoId = (int)($_POST['tipo_id'] ?? 0);
-        if (!$id) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId); return; }
 
-        $db = getDB();
-        $db->prepare('DELETE FROM reparacao_marcas WHERE id = ?')->execute([$id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId);
+        getDB()->prepare('DELETE FROM tipo_dispositivo_marcas WHERE tipo_dispositivo_id = ? AND marca_id = ?')->execute([$tipoId, $id]);
+        $this->voltar($tipoId);
     }
 
     // ── Modelos ────────────────────────────────────────────────
@@ -133,29 +158,27 @@ class CatalogoReparacoesController {
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $marcaId = (int)($_POST['marca_id'] ?? 0);
         $tipoId  = (int)($_POST['tipo_id']  ?? 0);
-        $nome    = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
-        if (!$marcaId || !$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId); return; }
+        $nome    = $this->nomeDoPost();
+        if (!$marcaId || !$tipoId || !$nome) $this->voltar($tipoId, $marcaId);
 
-        $db    = getDB();
-        $stmt  = $db->prepare('SELECT COALESCE(MAX(ordem),0)+1 FROM reparacao_modelos WHERE marca_id = ?');
-        $stmt->execute([$marcaId]);
-        $ordem = (int)$stmt->fetchColumn();
-        $db->prepare('INSERT INTO reparacao_modelos (marca_id, nome, ordem) VALUES (?, ?, ?)')->execute([$marcaId, $nome, $ordem]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId);
+        $this->executar(
+            'INSERT INTO dispositivo_modelos (tipo_dispositivo_id, marca_id, nome) VALUES (?, ?, ?)',
+            [$tipoId, $marcaId, $nome], 'Não foi possível adicionar: o modelo já existe ou a marca não está neste tipo.'
+        );
+        $this->voltar($tipoId, $marcaId);
     }
 
     public function editarModelo(): void {
         $this->checkAccess();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         $id      = (int)($_POST['id']       ?? 0);
-        $nome    = mb_substr(trim($_POST['nome'] ?? ''), 0, 100);
         $marcaId = (int)($_POST['marca_id'] ?? 0);
         $tipoId  = (int)($_POST['tipo_id']  ?? 0);
-        if (!$id || !$nome) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId); return; }
+        $nome    = $this->nomeDoPost();
+        if (!$id || !$nome) $this->voltar($tipoId, $marcaId);
 
-        $db = getDB();
-        $db->prepare('UPDATE reparacao_modelos SET nome = ? WHERE id = ?')->execute([$nome, $id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId);
+        $this->executar('UPDATE dispositivo_modelos SET nome = ? WHERE id = ?', [$nome, $id], 'Já existe um modelo com esse nome.');
+        $this->voltar($tipoId, $marcaId);
     }
 
     public function eliminarModelo(): void {
@@ -164,10 +187,8 @@ class CatalogoReparacoesController {
         $id      = (int)($_POST['id']       ?? 0);
         $marcaId = (int)($_POST['marca_id'] ?? 0);
         $tipoId  = (int)($_POST['tipo_id']  ?? 0);
-        if (!$id) { redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId); return; }
 
-        $db = getDB();
-        $db->prepare('DELETE FROM reparacao_modelos WHERE id = ?')->execute([$id]);
-        redirect(BASE_URL . '/painel/reparacoes/catalogo?tipo_id=' . $tipoId . '&marca_id=' . $marcaId);
+        getDB()->prepare('DELETE FROM dispositivo_modelos WHERE id = ?')->execute([$id]);
+        $this->voltar($tipoId, $marcaId);
     }
 }

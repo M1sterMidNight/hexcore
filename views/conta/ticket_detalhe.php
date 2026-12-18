@@ -2,7 +2,7 @@
 // ============================================================
 // conta/ticket_detalhe.php — detalhe de um ticket de suporte
 // o ContaController já verificou user_id == currentUserId()
-// variáveis: $ticket
+// variáveis: $ticket, $respostas (sem as notas internas)
 // ============================================================
 require BASE_PATH . '/views/layouts/header.php'; ?>
 
@@ -27,13 +27,14 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <p class="text-muted"><?= nl2br(htmlspecialchars($ticket['descricao'])) ?></p>
       </div>
 
-      <!-- resposta da equipa — preenchida no painel admin pelo trabalhador/gerente -->
-      <?php if ($ticket['resposta']): ?>
-      <div class="hx-card p-4" style="border-left:3px solid var(--accent);">
-        <p class="hx-label"><i class="bi bi-headset"></i> Resposta da equipa HEXCORE</p>
-        <div style="font-size:.9rem;line-height:1.7;"><?= $ticket['resposta'] ?></div>
+      <!-- respostas da equipa — escritas no painel admin pelo trabalhador/gerente -->
+      <?php foreach ($respostas as $resp): ?>
+      <div class="hx-card p-4 mb-3" style="border-left:3px solid var(--accent);">
+        <p class="hx-label"><i class="bi bi-headset"></i> Resposta da equipa HEXCORE · <?= date('d/m/Y H:i', strtotime($resp['created_at'])) ?></p>
+        <div style="font-size:.9rem;line-height:1.7;"><?= $resp['mensagem'] ?></div>
       </div>
-      <?php else: ?>
+      <?php endforeach; ?>
+      <?php if (!$respostas): ?>
         <div class="hx-alert hx-alert-info"><i class="bi bi-clock"></i> A aguardar resposta da nossa equipa.</div>
       <?php endif; ?>
     </div>

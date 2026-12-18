@@ -31,7 +31,11 @@ class ContaController {
         ); $encomendas->execute([$uid]); $encomendas = $encomendas->fetchAll();
 
         $reparacoes = $db->prepare(
-            'SELECT * FROM reparacoes WHERE cliente_id = ? ORDER BY data_entrada DESC LIMIT 5'
+            'SELECT r.*, td.nome AS tipo_dispositivo, m.nome AS marca
+             FROM reparacoes r
+             JOIN tipos_dispositivo td ON td.id = r.tipo_dispositivo_id
+             JOIN marcas m ON m.id = r.marca_id
+             WHERE r.cliente_id = ? ORDER BY r.data_entrada DESC LIMIT 5'
         ); $reparacoes->execute([$uid]); $reparacoes = $reparacoes->fetchAll();
 
         $tickets = $db->prepare(
@@ -170,7 +174,13 @@ class ContaController {
     public function reparacoes(): void {
         requireLogin();
         $db   = getDB();
-        $stmt = $db->prepare('SELECT * FROM reparacoes WHERE cliente_id = ? ORDER BY data_entrada DESC');
+        $stmt = $db->prepare(
+            'SELECT r.*, td.nome AS tipo_dispositivo, m.nome AS marca
+             FROM reparacoes r
+             JOIN tipos_dispositivo td ON td.id = r.tipo_dispositivo_id
+             JOIN marcas m ON m.id = r.marca_id
+             WHERE r.cliente_id = ? ORDER BY r.data_entrada DESC'
+        );
         $stmt->execute([currentUserId()]);
         $reparacoes = $stmt->fetchAll();
         $pageTitle  = 'As minhas reparações';
@@ -180,10 +190,8 @@ class ContaController {
     // detalhe de uma reparação
     public function reparacao(string $id): void {
         requireLogin();
-        $db   = getDB();
-        $stmt = $db->prepare('SELECT * FROM reparacoes WHERE id = ? AND cliente_id = ? LIMIT 1');
-        $stmt->execute([(int)$id, currentUserId()]);
-        $reparacao = $stmt->fetch();
+        require_once BASE_PATH . '/models/Reparacao.php';
+        $reparacao = Reparacao::findById((int)$id, currentUserId());
         if (!$reparacao) redirect('/conta/reparacoes');
         $pageTitle = 'Reparação #' . $id;
         require BASE_PATH . '/views/conta/reparacao_detalhe.php';
@@ -208,6 +216,8 @@ class ContaController {
         $stmt->execute([(int)$id, currentUserId()]);
         $ticket = $stmt->fetch();
         if (!$ticket) redirect('/conta/tickets');
+        require_once BASE_PATH . '/models/Ticket.php';
+        $respostas = Ticket::mensagens((int)$ticket['id']);
         $pageTitle = 'Ticket #' . $id;
         require BASE_PATH . '/views/conta/ticket_detalhe.php';
     }

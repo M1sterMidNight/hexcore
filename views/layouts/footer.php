@@ -15,24 +15,12 @@
           A tua loja de gaming e tecnologia. Produtos, reparações e blog especializado.
         </p>
         <?php
-        $_sc = getSiteConfigs();
-        $_sociais = [
-            'instagram' => ['Instagram', 'bi-instagram'],
-            'tiktok'    => ['TikTok',    'bi-tiktok'],
-            'facebook'  => ['Facebook',  'bi-facebook'],
-            'twitter'   => ['X/Twitter', 'bi-twitter-x'],
-            'youtube'   => ['YouTube',   'bi-youtube'],
-        ];
-        $hasSocial = false;
-        foreach ($_sociais as $k => [$t, $i]) {
-            if (!empty($_sc['social_'.$k]) && ($_sc['social_'.$k.'_ativo'] ?? '1') === '1') { $hasSocial = true; break; }
-        }
-        if ($hasSocial): ?>
+        require_once BASE_PATH . '/models/RedeSocial.php';
+        $_redes = RedeSocial::visiveis();
+        if ($_redes): ?>
         <div class="hx-footer-social d-flex gap-2 mt-3">
-          <?php foreach ($_sociais as $k => [$titulo, $icon]):
-            if (empty($_sc['social_'.$k]) || ($_sc['social_'.$k.'_ativo'] ?? '1') !== '1') continue;
-          ?>
-          <a href="<?= htmlspecialchars($_sc['social_'.$k]) ?>" title="<?= $titulo ?>" target="_blank" rel="noopener noreferrer">
+          <?php foreach ($_redes as $k => $_url): [$titulo, $icon] = RedeSocial::PLATAFORMAS[$k]; ?>
+          <a href="<?= htmlspecialchars($_url) ?>" title="<?= $titulo ?>" target="_blank" rel="noopener noreferrer">
             <i class="bi <?= $icon ?>"></i>
           </a>
           <?php endforeach; ?>

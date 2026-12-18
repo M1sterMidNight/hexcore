@@ -20,7 +20,7 @@ $configs = $db->query(
     "SELECT chave, valor FROM configuracoes WHERE chave LIKE 'buffer_%'"
 )->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$apiKey = $configs['buffer_api_key'] ?? '';
+$apiKey = decryptVal($configs['buffer_api_key'] ?? ''); // guardada encriptada na BD
 if (!$apiKey) {
     echo "[buffer_sync] Chave API do Buffer não configurada. A sair.\n";
     exit(0);

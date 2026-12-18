@@ -102,10 +102,10 @@ if ($baixo > 0):
             </a>
             <br><span class="text-muted" style="font-size:.75rem;">Stock atual: <?= $r['stock_atual'] ?></span>
           </td>
-          <td class="px-3 py-2"><strong><?= $r['qt_pedida'] ?></strong></td>
+          <td class="px-3 py-2"><strong><?= $r['qt_aprovada'] ?? $r['qt_pedida'] ?></strong></td>
           <td class="px-3 py-2"><?= htmlspecialchars($r['fornecedor'] ?? '—') ?></td>
           <td class="px-3 py-2">
-            <?= $r['total'] ? number_format($r['total'], 2, ',', '.') . '€' : '—' ?>
+            <?= $r['valor'] ? number_format((float)$r['valor'], 2, ',', '.') . '€' : '—' ?>
           </td>
           <td class="px-3 py-2">
             <?= $r['data_entrega_estimada'] ? date('d/m/Y', strtotime($r['data_entrega_estimada'])) : '—' ?>
