@@ -273,7 +273,7 @@ $routes = [
 
     // chat interno
     'GET /painel/chat'                         => ['ChatController',   'index'],
-    'GET /painel/chat/sse'                     => ['ChatController',   'sse'],
+    'GET /painel/chat/novas'                   => ['ChatController',   'novas'],
     'POST /painel/chat/enviar'                 => ['ChatController',   'enviar'],
     'GET /painel/chat/historico'               => ['ChatController',   'historico'],
     'GET /painel/chat/nao-lidas'               => ['ChatController',   'naoLidas'],

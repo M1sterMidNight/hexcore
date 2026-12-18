@@ -38,7 +38,7 @@
 (function(){
   const badge = document.getElementById('chatNavBadge');
   if (!badge) return;
-  // não faz polling se já estamos na página do chat (o SSE trata de tudo lá)
+  // não faz polling se já estamos na página do chat (lá a própria página pergunta de 3 em 3 segundos)
   if (window.location.pathname.includes('/painel/chat')) return;
   function update(){
     fetch(window.BASE_URL + '/painel/chat/nao-lidas', {credentials:'same-origin'})
