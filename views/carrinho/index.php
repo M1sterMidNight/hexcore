@@ -27,7 +27,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <?php foreach ($items as $item): ?>
         <!-- cada item tem id="item-X" para o JS conseguir remover do DOM sem reload -->
         <div class="d-flex align-items-center gap-3 p-3 cart-item" id="item-<?= $item['id'] ?>"
-             data-stock="<?= (int)$item['stock'] ?>"
+             data-max="<?= (int)$item['max_linha'] ?>"
              style="border-bottom:1px solid var(--border);">
           <a href="<?= BASE_URL ?>/produto/<?= $item['produto_slug'] ?>">
             <img src="<?= $item['imagem_principal'] ? BASE_URL.'/uploads/'.htmlspecialchars($item['imagem_principal']) : BASE_URL.'/assets/imagens/placeholder.png' ?>"
@@ -161,14 +161,15 @@ function applyTotals(subtotal, count, descontoRemovido, desconto) {
 async function changeQty(itemId, delta) {
   const qtyEl  = document.getElementById('qty-' + itemId);
   const row    = document.getElementById('item-' + itemId);
-  const stock  = parseInt(row?.dataset.stock ?? 9999);
+  const max    = parseInt(row?.dataset.max ?? 9999);
   const curQt  = parseInt(qtyEl.textContent);
   const newQt  = curQt + delta;
 
   if (newQt < 1) { removeItem(itemId); return; }
 
   // avisa antes de enviar — evita pedido desnecessário ao servidor
-  if (newQt > stock) {
+  // só trava o "+": o "−" tem de funcionar mesmo que a linha já esteja acima do máximo
+  if (delta > 0 && newQt > max) {
     showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
     return;
   }
@@ -182,10 +183,10 @@ async function changeQty(itemId, delta) {
   if (r.success) {
     setCSRF(r.csrf);
     qtyEl.textContent = r.qt;
-    if (row) row.dataset.stock = r.stock;
+    if (row) row.dataset.max = r.max;
     document.getElementById('itotal-' + itemId).textContent = fmt(r.item_total);
     applyTotals(r.subtotal, r.count, r.desconto_removido, r.desconto || 0);
-    if (r.at_max) {
+    if (r.at_max && delta > 0) {
       showToast('Não é possível adicionar mais unidades deste produto.', 'warning');
     } else {
       showToast(delta > 0 ? 'Unidade adicionada.' : 'Unidade removida.', 'info');

@@ -10,6 +10,7 @@
 // que os controllers podem mostrar directamente ao utilizador
 // as contas são feitas em cêntimos (int) para não haver erros de arredondamento
 // ============================================================
+require_once BASE_PATH . '/models/Produto.php';
 
 class Reembolso {
 
@@ -306,7 +307,8 @@ class Reembolso {
 
             if ($r['repor_stock']) {
                 foreach (self::itens($id) as $it) {
-                    $db->prepare('UPDATE produtos SET stock = stock + ? WHERE id = ?')->execute([$it['quantidade'], $it['produto_id']]);
+                    // as unidades devolvidas servem primeiro quem já pagou e estava à espera
+                    Produto::darEntrada((int)$it['produto_id'], (int)$it['quantidade']);
                     // o alerta de stock baixo deixa de fazer sentido se o produto voltou acima do mínimo
                     $db->prepare(
                         'DELETE FROM stock_alertas

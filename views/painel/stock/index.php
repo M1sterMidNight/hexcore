@@ -48,6 +48,8 @@ $pageTitle = 'Stock'; ?>
             <span class="pnl-stock-val <?= $baixo ? 'danger' : '' ?>" data-produto-id="<?= $p['id'] ?>" id="stock-<?= $p['id'] ?>">
               <?= $p['stock'] ?>
             </span>
+            <!-- unidades já pagas que o armazém não tinha — as próximas que entrarem vão para estas encomendas -->
+            <small class="text-muted d-block" id="reservado-<?= $p['id'] ?>" style="font-size:.72rem;"><?= $p['stock_reservado'] > 0 ? $p['stock_reservado'] . ' reservada(s)' : '' ?></small>
           </td>
           <td class="text-muted"><?= $p['stock_minimo'] ?></td>
           <td style="font-family:'Rajdhani',sans-serif;font-weight:700;"><?= number_format((float)$p['preco'],2,',','.') ?>€</td>
@@ -133,6 +135,8 @@ document.getElementById('stockForm').addEventListener('submit', async e=>{
     const stockEl  = document.getElementById('stock-'+pid);
     const btn      = document.querySelector('.pnl-stock-btn[data-id=\"'+pid+'\"]');
     if(stockEl) stockEl.textContent = j.stock;
+    const resEl = document.getElementById('reservado-'+pid);
+    if(resEl) resEl.textContent = j.reservado > 0 ? j.reservado+' reservada(s)' : '';
     if(btn)     btn.dataset.minimo  = j.minimo;
     // actualiza a coluna Mínimo na linha da tabela
     if(btn){
