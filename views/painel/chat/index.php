@@ -147,7 +147,6 @@ let lastId   = 0;
 let oldestId = Infinity;
 let sending  = false;
 let lastRenderedMsg = null; // para agrupamento
-let es;
 
 // ---- helpers ----
 
@@ -218,8 +217,12 @@ function markRead(id){
 }
 
 // ---- typing indicator ----
-let typingTimer;
+let ultimoTyping = 0;
 function sendTyping(){
+  // no máximo um aviso de 3 em 3 segundos — antes ia um pedido por cada tecla
+  const agora = Date.now();
+  if (agora - ultimoTyping < 3000) return;
+  ultimoTyping = agora;
   const fd=new FormData(); fd.append('csrf_token',CSRF); fd.append('canal',CANAL);
   fetch(window.BASE_URL+'/painel/chat/a-escrever',{method:'POST',body:fd});
 }
@@ -275,9 +278,10 @@ window.sendMsg = async function(){
     const d = await r.json();
     if (d.ok){
       input.value=''; input.style.height='auto';
-      lastId = d.msg.id;
-      appendMsg(d.msg, false);
-      scrollBottom();
+      ultimoTyping = 0;
+      // a mensagem aparece pela pergunta seguinte, que vem já a seguir
+      // (se a juntasse aqui e avançasse o lastId, perdia mensagens de outros enviadas no mesmo segundo)
+      poll();
     } else {
       alert('Erro: '+(d.err||'Tenta novamente.'));
     }
@@ -305,33 +309,59 @@ window.loadMore = async function(){
   btn.disabled=false; btn.textContent='Carregar mensagens anteriores';
 };
 
-// ---- SSE ----
-function startSSE(){
-  es = new EventSource(window.BASE_URL+'/painel/chat/sse?canal='+encodeURIComponent(CANAL)+'&since='+lastId);
-  es.onmessage = function(e){
-    const m = JSON.parse(e.data);
-    if (m.id > lastId){
-      lastId = m.id;
+// ---- mensagens novas: pergunta ao servidor de 3 em 3 segundos ----
+// cada pergunta é um pedido curto que termina logo; com o separador escondido pergunta de 15 em 15
+let pollTimer = null;
+let polling   = false; // já há uma pergunta a caminho
+let pollOutra = false; // pediram outra enquanto essa ainda não tinha voltado
+
+function agendarPoll(ms){
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, ms);
+}
+
+async function poll(){
+  clearTimeout(pollTimer);
+  if (polling){ pollOutra = true; return; }
+  polling = true;
+  let falhou = false, haMais = false;
+  try {
+    const r = await fetch(window.BASE_URL+'/painel/chat/novas?canal='+encodeURIComponent(CANAL)+'&since='+lastId, {credentials:'same-origin'});
+    const d = await r.json();
+    if (d.ok){
       const el = document.getElementById('chatMsgs');
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-      appendMsg(m, false);
-      if (atBottom || m.uid == ME_ID) scrollBottom();
-      if (document.hasFocus()) markRead(m.id);
+      let novas = false, minha = false;
+      d.msgs.forEach(function(m){
+        if (m.id <= lastId) return;
+        lastId = m.id;
+        appendMsg(m, false);
+        novas = true;
+        if (m.uid == ME_ID) minha = true;
+      });
+      if (novas){
+        if (atBottom || minha) scrollBottom();
+        if (document.hasFocus()) markRead(lastId);
+      }
+      showTyping(d.typing);
+      haMais = d.msgs.length >= 50; // chegaram 50 de uma vez: pode haver mais à espera
+    } else {
+      falhou = true;
     }
-  };
-  es.addEventListener('typing', function(e){
-    showTyping(JSON.parse(e.data));
-  });
-  es.onerror = function(){ es.close(); setTimeout(startSSE, 5000); };
+  } catch(e){
+    falhou = true; // sem ligação, sessão expirada ou servidor ocupado
+  }
+  polling = false;
+  if (pollOutra || haMais){ pollOutra = false; agendarPoll(0); return; }
+  // se falhou espera mais tempo, para não carregar um servidor que já está com problemas
+  agendarPoll(falhou ? 10000 : (document.hidden ? 15000 : 3000));
 }
 
 // ---- auto-resize textarea + typing ----
 document.getElementById('chatInput').addEventListener('input', function(){
   this.style.height='auto';
   this.style.height=Math.min(this.scrollHeight,120)+'px';
-  clearTimeout(typingTimer);
   sendTyping();
-  typingTimer = setTimeout(()=>{}, 3500);
 });
 
 // ---- init ----
@@ -345,10 +375,12 @@ if (MSGS_INIT.length > 0){
   markRead(lastId);
 }
 
-startSSE();
+agendarPoll(3000);
 
 document.addEventListener('visibilitychange', function(){
-  if (!document.hidden && lastId>0) markRead(lastId);
+  if (document.hidden) return;
+  if (lastId>0) markRead(lastId);
+  poll(); // voltou ao separador: vê logo se há mensagens novas
 });
 })();
 </script>

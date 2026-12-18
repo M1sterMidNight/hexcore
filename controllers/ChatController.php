@@ -2,7 +2,8 @@
 // ============================================================
 // ChatController.php — chat interno do painel entre departamentos
 // canais: geral, um por departamento e os partilhados entre departamentos (models/ChatCanal.php)
-// SSE para recepção em tempo real, POST AJAX para envio
+// a página pergunta de 3 em 3 segundos se há mensagens novas (novas), POST AJAX para envio
+// não usa SSE: cada separador aberto prendia um processo PHP para sempre e o alojamento dava 503
 // ============================================================
 require_once BASE_PATH . '/config/auth.php';
 require_once BASE_PATH . '/config/db.php';
@@ -94,6 +95,10 @@ class ChatController {
            ->execute([currentUserId(), $canalId, $conteudo]);
         $id = (int)$db->lastInsertId();
 
+        // a mensagem já foi enviada — os outros deixam de ver "está a escrever…"
+        $db->prepare("DELETE FROM chat_typing WHERE user_id = ? AND canal_id = ?")
+           ->execute([currentUserId(), $canalId]);
+
         $stmt = $db->prepare(self::SELECT_MENSAGEM . ' WHERE m.id = ?');
         $stmt->execute([$id]);
         $this->json(['ok' => true, 'msg' => $stmt->fetch()]);
@@ -112,60 +117,34 @@ class ChatController {
         $this->json(['ok' => true]);
     }
 
-    public function sse(): void {
+    // mensagens do canal depois de "since" e quem está a escrever — responde logo e termina
+    public function novas(): void {
         requirePermissao('chat.usar');
         $canalId = $this->idDoCanal($_GET['canal'] ?? 'geral');
         $since   = (int)($_GET['since'] ?? 0);
-        $uid     = currentUserId();
-        if (!$canalId) { http_response_code(403); exit; }
-
-        // fecha a sessão para não bloquear outros pedidos do mesmo utilizador
-        session_write_close();
-        ignore_user_abort(true);
-        set_time_limit(0);
-
-        // limpa buffers para garantir que os dados chegam ao cliente imediatamente
-        while (ob_get_level()) ob_end_clean();
-
-        header('Content-Type: text/event-stream');
-        header('Cache-Control: no-cache');
-        header('Connection: keep-alive');
-        header('X-Accel-Buffering: no');
-
-        $db     = $this->db();
-        $lastId = $since;
-        $ticks  = 0;
-        $prevTyping = [];
-
-        while (true) {
-            $stmt = $db->prepare(self::SELECT_MENSAGEM . ' WHERE m.canal_id = ? AND m.id > ? ORDER BY m.id ASC LIMIT 20');
-            $stmt->execute([$canalId, $lastId]);
-            foreach ($stmt->fetchAll() as $row) {
-                $lastId = $row['id'];
-                echo 'data: ' . json_encode($row, JSON_UNESCAPED_UNICODE) . "\n\n";
-            }
-
-            // typing indicator — emite quando muda
-            $tStmt = $db->prepare("
-                SELECT u.nome FROM chat_typing t
-                JOIN utilizadores u ON u.id = t.user_id
-                WHERE t.canal_id = ? AND t.user_id != ? AND t.updated_at > DATE_SUB(NOW(), INTERVAL 4 SECOND)
-            ");
-            $tStmt->execute([$canalId, $uid]);
-            $typing = $tStmt->fetchAll(PDO::FETCH_COLUMN);
-            if ($typing !== $prevTyping) {
-                echo 'event: typing' . "\n" . 'data: ' . json_encode($typing, JSON_UNESCAPED_UNICODE) . "\n\n";
-                $prevTyping = $typing;
-            }
-
-            // heartbeat a cada 30s para manter a ligação viva através de proxies
-            if (++$ticks % 15 === 0) echo ": heartbeat\n\n";
-
-            flush();
-            if (connection_aborted()) break;
-            sleep(2);
+        $uid     = currentUserId(); // antes de fechar a sessão — depois disso currentUserId() abria-a outra vez
+        if (!$canalId) {
+            $this->json(['ok' => false]);
+            return;
         }
-        exit;
+
+        // fecha a sessão para não atrasar os outros pedidos do mesmo utilizador (enviar, marcar como lida)
+        session_write_close();
+
+        $db   = $this->db();
+        $stmt = $db->prepare(self::SELECT_MENSAGEM . ' WHERE m.canal_id = ? AND m.id > ? ORDER BY m.id ASC LIMIT 50');
+        $stmt->execute([$canalId, $since]);
+        $msgs = $stmt->fetchAll();
+
+        // quem escreveu nos últimos 5 segundos (o browser avisa no máximo de 3 em 3 segundos)
+        $tStmt = $db->prepare("
+            SELECT u.nome FROM chat_typing t
+            JOIN utilizadores u ON u.id = t.user_id
+            WHERE t.canal_id = ? AND t.user_id != ? AND t.updated_at > DATE_SUB(NOW(), INTERVAL 5 SECOND)
+        ");
+        $tStmt->execute([$canalId, $uid]);
+
+        $this->json(['ok' => true, 'msgs' => $msgs, 'typing' => $tStmt->fetchAll(PDO::FETCH_COLUMN)]);
     }
 
     public function historico(): void {
