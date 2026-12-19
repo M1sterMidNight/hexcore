@@ -1669,7 +1669,7 @@ class PainelController {
         $this->checkAccess('restock.aprovar');
         $db     = $this->db();
         $pedido = $db->prepare("
-            SELECT r.*, p.titulo, p.stock, COALESCE(p.preco_promo, p.preco) AS preco_venda,
+            SELECT r.*, p.titulo, p.stock, " . Produto::sqlPrecoAtivo('p') . " AS preco_venda,
                    u.nome AS criado_por_nome, f.nome AS fornecedor
             FROM restock_pedidos r
             JOIN produtos p ON p.id = r.produto_id
