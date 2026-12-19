@@ -86,6 +86,7 @@ class ProdutoController {
                     && (empty($produto['promo_inicio']) || $produto['promo_inicio'] <= date('Y-m-d'))
                     && (empty($produto['promo_fim'])    || $produto['promo_fim']    >= date('Y-m-d'));
         $precoFinal  = $hasPromo ? $produto['preco_promo'] : $produto['preco'];
+        $estadoStock = Produto::estadoAtual($id); // etiqueta, quantidade máxima e botão "Adicionar"
         $wishlistIds = $inWishlist ? [$id] : [];
 
         $pageTitle = $produto['titulo'];

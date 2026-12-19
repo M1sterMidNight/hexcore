@@ -287,7 +287,7 @@ class PainelController {
         $totalPaginas = (int)ceil($total / $limit);
         $offset       = ($p - 1) * $limit;
 
-        $st = $db->prepare("SELECT p.id,p.titulo,p.sku,p.stock,p.stock_minimo,p.preco,p.imagem_principal,c.titulo AS cat FROM v_produtos p LEFT JOIN categorias c ON p.categoria_id=c.id WHERE $where ORDER BY p.stock ASC LIMIT $limit OFFSET $offset");
+        $st = $db->prepare("SELECT p.id,p.titulo,p.sku,p.stock,p.stock_reservado,p.stock_minimo,p.preco,p.imagem_principal,c.titulo AS cat FROM v_produtos p LEFT JOIN categorias c ON p.categoria_id=c.id WHERE $where ORDER BY p.stock ASC LIMIT $limit OFFSET $offset");
         $st->execute($params);
         $produtos = $st->fetchAll();
 
@@ -304,7 +304,9 @@ class PainelController {
         $minimo  = isset($_POST['stock_minimo']) ? max(0, (int)$_POST['stock_minimo']) : null;
         $db      = $this->db();
 
-        if ($tipo === 'add') {
+        if ($tipo === 'add' && $qt > 0) {
+            Produto::darEntrada($id, $qt); // as unidades que entram servem primeiro as encomendas à espera
+        } elseif ($tipo === 'add') {
             $db->prepare("UPDATE produtos SET stock=stock+? WHERE id=?")->execute([$qt, $id]);
         } else {
             $db->prepare("UPDATE produtos SET stock=? WHERE id=?")->execute([$qt, $id]);
@@ -313,11 +315,11 @@ class PainelController {
             $db->prepare("UPDATE produtos SET stock_minimo=? WHERE id=?")->execute([$minimo, $id]);
         }
 
-        $row = $db->prepare("SELECT stock, stock_minimo FROM produtos WHERE id=?");
+        $row = $db->prepare("SELECT stock, stock_minimo, stock_reservado FROM produtos WHERE id=?");
         $row->execute([$id]);
         $row = $row->fetch();
         auditLog('stock_update', 'produtos', $id);
-        $this->json(['ok' => true, 'stock' => (int)$row['stock'], 'minimo' => (int)$row['stock_minimo']]);
+        $this->json(['ok' => true, 'stock' => (int)$row['stock'], 'minimo' => (int)$row['stock_minimo'], 'reservado' => (int)$row['stock_reservado']]);
     }
 
     // produtos (CRUD)
@@ -411,6 +413,8 @@ class PainelController {
         $promo_fim       = $_POST['promo_fim']    ?: null;
         // vazio = automática (calculada pelo stock), guardada como NULL
         $disponibilidade = in_array($_POST['disponibilidade'] ?? '', Produto::DISPONIBILIDADES, true) ? $_POST['disponibilidade'] : null;
+        // vazio = sem limite, guardado como NULL
+        $limite_encomenda = ($_POST['limite_por_encomenda'] ?? '') !== '' ? max(1, (int)$_POST['limite_por_encomenda']) : null;
         $especificacoes_mini = trim($_POST['especificacoes_mini'] ?? '');
         $energia_classe  = trim($_POST['energia_classe'] ?? '') ?: null;
         $energia_kwh     = ($_POST['energia_kwh'] ?? '') !== '' ? (float)$_POST['energia_kwh'] : null;
@@ -495,7 +499,7 @@ class PainelController {
             'subcategoria_id' => $subcategoria_id, 'marca_id' => $marca_id,
             'ativo' => $ativo, 'destaque' => $destaque,
             'promo_inicio' => $promo_inicio, 'promo_fim' => $promo_fim,
-            'disponibilidade' => $disponibilidade,
+            'disponibilidade' => $disponibilidade, 'limite_por_encomenda' => $limite_encomenda,
             'energia_classe' => $energia_classe, 'energia_kwh' => $energia_kwh,
         ];
         $novo = !$id;
@@ -1757,9 +1761,8 @@ class PainelController {
             "UPDATE restock_pedidos SET status='recebido', recebido_em=NOW() WHERE id=?"
         )->execute([$id]);
         $qtReal = $pedido['qt_aprovada'] ?? $pedido['qt_pedida'];
-        $db->prepare(
-            "UPDATE produtos SET stock = stock + ? WHERE id=?"
-        )->execute([$qtReal, $pedido['produto_id']]);
+        // as unidades que chegam servem primeiro as encomendas já pagas que estavam à espera
+        Produto::darEntrada((int)$pedido['produto_id'], (int)$qtReal);
         $db->commit();
 
         // se o stock voltou ao normal, limpa os alertas pendentes para este produto
