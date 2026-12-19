@@ -27,7 +27,7 @@ class Encomenda {
             'SELECT ei.*,
                     COALESCE(ei.titulo_snapshot, p.titulo) AS titulo,
                     COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal
-             FROM encomendas_itens ei LEFT JOIN produtos p ON p.id=ei.produto_id
+             FROM encomendas_itens ei LEFT JOIN v_produtos p ON p.id=ei.produto_id
              WHERE ei.encomenda_id=?'
         );
         $st->execute([$encId]);

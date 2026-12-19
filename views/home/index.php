@@ -188,7 +188,8 @@ document.getElementById('newsletter-inline')?.addEventListener('submit', async e
   e.preventDefault();
   const r = await fetch('<?= BASE_URL ?>/newsletter', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest',
+               'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
     body: new URLSearchParams({ email: e.target.email.value })
   }).then(r => r.json()).catch(() => ({ success: false }));
   showToast(r.message || (r.success ? 'Subscrito!' : 'Erro.'), r.success ? 'success' : 'error');

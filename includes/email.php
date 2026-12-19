@@ -115,6 +115,13 @@ function sendOrderConfirmationWithInvoice(string $to, string $nome, int $encId, 
     return sendOrderConfirmation($to, $nome, $encId);
 }
 
+// prepara uma resposta escrita no editor do painel (Quill) para ir dentro de um email:
+// mantém só a formatação que o editor permite e tira todos os atributos (onclick, style, ...)
+function htmlDoEditor(string $html): string {
+    $html = strip_tags($html, '<p><br><strong><b><em><i><u><ol><ul><li>');
+    return preg_replace('#<(/?[a-z]+)\b[^>]*>#i', '<$1>', $html) ?? '';
+}
+
 // notifica o cliente quando o suporte responde ao ticket
 function sendTicketReply(string $to, string $nome, int $ticketId, string $resposta): bool {
     $link    = BASE_URL . '/conta/ticket/' . $ticketId;
@@ -126,7 +133,7 @@ function sendTicketReply(string $to, string $nome, int $ticketId, string $respos
       <p>A nossa equipa respondeu ao teu ticket <strong>#' . $ticketId . '</strong>:</p>
       <blockquote style="border-left:3px solid #00E5FF;padding:.8rem 1.2rem;
                          background:#f5f5f5;margin:1rem 0;border-radius:0 8px 8px 0;">
-        ' . nl2br(htmlspecialchars($resposta)) . '
+        ' . htmlDoEditor($resposta) . '
       </blockquote>
       <p style="text-align:center;margin:2rem 0;">
         <a href="' . $link . '"
@@ -338,4 +345,49 @@ function sendAlertaNovaEncomenda(int $encId, float $total): void {
       <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
     </div>';
     sendDeptAlert(DEPT_VENDAS, "Nova encomenda #HX-$encId - " . number_format($total,2,',','.') . 'EUR', $corpo);
+}
+
+// avisa o cliente do resultado do pedido de reembolso — $status é 'concluido' ou 'rejeitado'
+function sendReembolsoUpdate(string $to, string $nome, int $encId, string $status, string $valor, string $notas = ''): bool {
+    $link      = BASE_URL . '/conta/encomenda/' . $encId;
+    $concluido = $status === 'concluido';
+    $subject   = ($concluido ? 'Reembolso efetuado' : 'Pedido de reembolso recusado') . " — encomenda #HX-$encId";
+    $texto     = $concluido
+        ? 'Devolvemos <strong>' . $valor . '</strong> da encomenda <strong>#HX-' . $encId . '</strong> para a tua conta PayPal.'
+        : 'O pedido de reembolso da encomenda <strong>#HX-' . $encId . '</strong> não foi aceite.';
+    $body = '
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:\'Rajdhani\',sans-serif;color:#00E5FF;margin:0 0 1rem;">HEXCORE</h2>
+      <p>Olá <strong>' . htmlspecialchars($nome) . '</strong>,</p>
+      <p>' . $texto . '</p>' . ($notas !== '' ? '
+      <blockquote style="border-left:3px solid #00E5FF;padding:.8rem 1.2rem;
+                         background:#f5f5f5;margin:1rem 0;border-radius:0 8px 8px 0;">
+        ' . nl2br(htmlspecialchars($notas)) . '
+      </blockquote>' : '') . '
+      <p style="text-align:center;margin:2rem 0;">
+        <a href="' . $link . '"
+           style="background:#00E5FF;color:#000;padding:.8rem 1.8rem;border-radius:8px;
+                  text-decoration:none;font-weight:700;font-size:1rem;">
+          Ver encomenda
+        </a>
+      </p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">
+        HEXCORE &middot; Projeto Escolar CNW &middot; Aveiro, Portugal
+      </p>
+    </div>';
+    return sendMail($to, $subject, $body);
+}
+
+// avisa a equipa de vendas de um novo pedido de reembolso feito por um cliente
+function sendAlertaNovoReembolso(int $reembolsoId, int $encId, string $nomeCliente): void {
+    $link  = BASE_URL . '/painel/reembolso/' . $reembolsoId;
+    $corpo = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:2rem;">
+      <h2 style="font-family:Rajdhani,sans-serif;color:#00E5FF;margin:0 0 1rem;">Pedido de Reembolso - HEXCORE</h2>
+      <p>O cliente <strong>' . htmlspecialchars($nomeCliente) . '</strong> pediu o reembolso da encomenda <strong>#HX-' . $encId . '</strong>.</p>
+      <p style="text-align:center;margin:1.5rem 0;"><a href="' . $link . '" style="background:#00E5FF;color:#000;padding:.7rem 1.6rem;border-radius:8px;text-decoration:none;font-weight:700;">Ver pedido</a></p>
+      <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
+      <p style="color:#aaa;font-size:.75rem;text-align:center;">HEXCORE - Projeto Escolar CNW - Aveiro, Portugal</p>
+    </div>';
+    sendDeptAlert(DEPT_VENDAS, "Pedido de reembolso - encomenda #HX-$encId", $corpo);
 }

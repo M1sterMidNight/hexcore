@@ -111,6 +111,9 @@ $routes = [
     'GET /conta'                     => ['ContaController',     'index'],
     'GET /conta/encomendas'          => ['ContaController',     'encomendas'],
     'GET /conta/encomenda/{id}'      => ['ContaController',     'encomenda'],
+    'POST /conta/encomenda/{id}/reembolso' => ['ContaController', 'pedirReembolso'],
+    'POST /conta/reembolso/{id}/cancelar'  => ['ContaController', 'cancelarReembolso'],
+    'GET /conta/devolucoes'          => ['ContaController',     'devolucoes'],
     'GET /conta/fatura/{id}'         => ['ContaController',     'fatura'],
     'GET /conta/reparacoes'          => ['ContaController',     'reparacoes'],
     'GET /conta/reparacao/{id}'      => ['ContaController',     'reparacao'],
@@ -143,6 +146,24 @@ $routes = [
     'GET /painel/encomenda/{id}'               => ['PainelController', 'encomenda'],
     'POST /painel/encomenda/{id}/atualizar'       => ['PainelController', 'atualizarEncomenda'],
     'POST /painel/encomenda/{id}/reenviar-fatura' => ['PainelController', 'reenviarFatura'],
+
+    // reembolsos
+    'POST /painel/encomenda/{id}/reembolso'    => ['ReembolsoController', 'criar'],
+    'GET /painel/reembolsos'                   => ['ReembolsoController', 'index'],
+    'GET /painel/reembolso/{id}'               => ['ReembolsoController', 'detalhe'],
+    'POST /painel/reembolso/{id}/aprovar'      => ['ReembolsoController', 'aprovar'],
+    'POST /painel/reembolso/{id}/rejeitar'     => ['ReembolsoController', 'rejeitar'],
+    'POST /painel/reembolso/{id}/verificar'    => ['ReembolsoController', 'verificar'],
+
+    // roles e permissões
+    'GET /painel/roles'                        => ['RolesController', 'index'],
+    'GET /painel/roles/criar'                  => ['RolesController', 'criarForm'],
+    'POST /painel/roles/guardar'               => ['RolesController', 'guardar'],
+    'GET /painel/roles/departamentos'          => ['RolesController', 'departamentos'],
+    'POST /painel/roles/departamentos'         => ['RolesController', 'guardarDepartamentos'],
+    'GET /painel/role/{id}/editar'             => ['RolesController', 'editarForm'],
+    'POST /painel/role/{id}/guardar'           => ['RolesController', 'guardar'],
+    'POST /painel/role/{id}/eliminar'          => ['RolesController', 'eliminar'],
 
     // stock
     'GET /painel/stock'                        => ['PainelController', 'stock'],
@@ -253,7 +274,7 @@ $routes = [
 
     // chat interno
     'GET /painel/chat'                         => ['ChatController',   'index'],
-    'GET /painel/chat/sse'                     => ['ChatController',   'sse'],
+    'GET /painel/chat/novas'                   => ['ChatController',   'novas'],
     'POST /painel/chat/enviar'                 => ['ChatController',   'enviar'],
     'GET /painel/chat/historico'               => ['ChatController',   'historico'],
     'GET /painel/chat/nao-lidas'               => ['ChatController',   'naoLidas'],

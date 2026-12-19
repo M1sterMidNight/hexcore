@@ -768,6 +768,8 @@ textarea.hx-input { resize: vertical; min-height: 100px; }
   transition: background var(--transition), color var(--transition);
 }
 .hx-dropdown-item:hover { background: var(--surface2); color: var(--text); }
+/* página atual no menu da conta (o conta/_sidebar.php põe-lhe text-accent); tem de vir depois da cor normal */
+.hx-dropdown-item.text-accent { color: var(--accent); }
 .hx-dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
 
 /* Modal — o backdrop .open tem opacity:1; o modal dentro desliza para cima */

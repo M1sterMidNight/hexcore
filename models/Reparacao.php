@@ -21,12 +21,24 @@ class Reparacao {
     // encontra uma reparação pelo id
     // $clienteId opcional — garante que só o dono a vê
     public static function findById(int $id, ?int $clienteId = null): ?array {
-        $sql    = 'SELECT r.*, u.nome AS cliente, u.email FROM reparacoes r LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE r.id=?';
+        $sql    = 'SELECT r.*, td.nome AS tipo_dispositivo, m.nome AS marca, u.nome AS cliente, u.email
+                   FROM reparacoes r
+                   JOIN tipos_dispositivo td ON td.id=r.tipo_dispositivo_id
+                   JOIN marcas m ON m.id=r.marca_id
+                   LEFT JOIN utilizadores u ON r.cliente_id=u.id WHERE r.id=?';
         $params = [$id];
         if ($clienteId !== null) { $sql .= ' AND r.cliente_id=?'; $params[] = $clienteId; }
         $st = getDB()->prepare($sql . ' LIMIT 1');
         $st->execute($params);
         return $st->fetch() ?: null;
+    }
+
+    // id da marca com este nome — se ainda não existir cria-a com ativo=0, para não aparecer na loja
+    public static function idDaMarca(string $nome): int {
+        $db = getDB();
+        $db->prepare('INSERT INTO marcas (nome, ativo) VALUES (?, 0) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)')
+           ->execute([$nome]);
+        return (int)$db->lastInsertId();
     }
 
     // actualiza diagnóstico, orçamento, tracking e status num só UPDATE

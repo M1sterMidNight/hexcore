@@ -322,8 +322,13 @@
         </div>
         <?php endif; ?>
 
-        <!-- stock -->
-        <div class="mb-2"><?= stockBadgeHtml($produto) ?></div>
+        <!-- stock — a mesma regra que o carrinho usa (Produto::estadoAtual) -->
+        <div class="mb-2 d-flex align-items-center gap-2 flex-wrap">
+          <?= stockBadgeHtml($estadoStock['estado']) ?>
+          <?php if ($estadoStock['limite'] !== null && $estadoStock['max'] > 0): ?>
+          <span class="text-muted" style="font-size:.8rem;">Máx. <?= $estadoStock['limite'] ?> por encomenda</span>
+          <?php endif; ?>
+        </div>
 
         <!-- preço -->
         <div class="d-flex align-items-baseline gap-2 mb-3">
@@ -362,14 +367,14 @@
         <div class="d-flex gap-2 align-items-center flex-wrap mt-3">
           <div class="d-flex align-items-center" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;">
             <button class="btn-hex btn-hex-ghost" style="border-radius:0;border:none;" data-qty="#qty-input" data-dir="-">−</button>
-            <input type="number" id="qty-input" value="1" min="1" max="<?= $produto['stock'] ?>" readonly
+            <input type="number" id="qty-input" value="1" min="1" max="<?= $estadoStock['max'] ?>" readonly
                    style="width:50px;text-align:center;background:transparent;border:none;color:var(--text);outline:none;cursor:default;">
             <button class="btn-hex btn-hex-ghost" style="border-radius:0;border:none;" data-qty="#qty-input" data-dir="+">+</button>
           </div>
           <button class="btn-hex btn-hex-primary flex-grow-1" id="add-cart-btn"
-                  data-add-cart="<?= $produto['id'] ?>" <?= $produto['stock'] <= 0 ? 'disabled' : '' ?>>
+                  data-add-cart="<?= $produto['id'] ?>" <?= $estadoStock['max'] <= 0 ? 'disabled' : '' ?>>
             <i class="bi bi-bag-plus"></i>
-            <?= $produto['stock'] <= 0 ? 'Esgotado' : 'Adicionar ao carrinho' ?>
+            <?= $estadoStock['max'] <= 0 ? 'Esgotado' : 'Adicionar ao carrinho' ?>
           </button>
           <button class="btn-wishlist <?= $inWishlist ? 'active' : '' ?>"
                   data-wishlist="<?= $produto['id'] ?>" title="Wishlist" style="width:44px;height:44px;">

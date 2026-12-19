@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 // errors/403.php — acesso negado
-// incluído directamente pelo requireRole() / requirePainel() em auth.php
+// incluído directamente pelo acessoNegado() em auth.php
 // não segue o padrão require header/footer — é incluído directamente
 // ============================================================
 $pageTitle = 'Acesso negado';

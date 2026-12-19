@@ -1,4 +1,4 @@
-# Credenciais — NUNCA commitar
+# Credenciais â€” NUNCA commitar
 config/secrets.php
 
 # Uploads dos utilizadores
@@ -13,12 +13,14 @@ error_log
 .idea/
 *.swp
 
-# Docs de planeamento interno (não são código do site)
+# Docs de planeamento interno (nÃ£o sÃ£o cÃ³digo do site)
 docs/
 
-# Script de deploy (contém IP do servidor)
+# Script de deploy (contÃ©m IP do servidor)
 deploy.ps1
 
-# Imagens de redes sociais (não são código do site)
+# Imagens de redes sociais (nÃ£o sÃ£o cÃ³digo do site)
 hexcore-cover.png
 hexcore-profile-fb.png
+
+sql/hexcore with data.sql

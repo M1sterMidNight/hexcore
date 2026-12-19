@@ -91,18 +91,16 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               <div class="hx-form-group">
                 <label class="hx-label" for="sel-tipo">Tipo de dispositivo *</label>
                 <?php
-                  $dbRep   = getDB();
-                  $tiposDB = $dbRep->query('SELECT id, nome FROM reparacao_tipos WHERE ativo=1 ORDER BY ordem, nome')->fetchAll(PDO::FETCH_ASSOC);
+                  // "Outro" fica sempre no fim da lista
+                  $tiposDB = getDB()->query("SELECT id, nome FROM tipos_dispositivo ORDER BY nome = 'Outro', nome")->fetchAll();
                 ?>
-                <select id="sel-tipo" name="tipo_dispositivo" class="hx-input" required>
+                <select id="sel-tipo" name="tipo_dispositivo_id" class="hx-input" required>
                   <option value="">Seleccionar...</option>
                   <?php foreach ($tiposDB as $t): ?>
-                  <option value="<?= htmlspecialchars($t['nome']) ?>" data-id="<?= $t['id'] ?>"
-                          <?= (($_POST['tipo_dispositivo'] ?? '') === $t['nome']) ? 'selected' : '' ?>>
+                  <option value="<?= $t['id'] ?>" <?= ((int)($_POST['tipo_dispositivo_id'] ?? 0) === (int)$t['id']) ? 'selected' : '' ?>>
                     <?= htmlspecialchars($t['nome']) ?>
                   </option>
                   <?php endforeach; ?>
-                  <option value="Outro" <?= (($_POST['tipo_dispositivo'] ?? '') === 'Outro') ? 'selected' : '' ?>>Outro</option>
                 </select>
               </div>
             </div>
@@ -222,6 +220,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     const data = await fetch(`${BASE}/reparacoes/marcas?tipo_id=${tipoId}`).then(r => r.json());
     selMarca.innerHTML = '<option value="">Seleccionar marca...</option>';
     data.forEach(m => addOpt(selMarca, m.nome, m.id));
+    addOpt(selMarca, 'Outro', 0); // marca fora do catálogo — o cliente escreve-a
     selMarca.disabled = false;
   }
 
@@ -230,9 +229,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     selMod.disabled  = true;
     hide('modelo-outro-wrap');
     if (!marcaId) { selMod.innerHTML = '<option value="">Selecciona primeiro a marca...</option>'; return; }
-    const data = await fetch(`${BASE}/reparacoes/modelos?marca_id=${marcaId}`).then(r => r.json());
+    const data = await fetch(`${BASE}/reparacoes/modelos?tipo_id=${selTipo.value}&marca_id=${marcaId}`).then(r => r.json());
     selMod.innerHTML = '<option value="">Seleccionar modelo...</option>';
     data.forEach(m => addOpt(selMod, m.nome, m.id));
+    addOpt(selMod, 'Outro', 0); // modelo fora do catálogo — o cliente escreve-o
     selMod.disabled = false;
   }
 
@@ -246,10 +246,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
   function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'block'; }
 
   selTipo.addEventListener('change', () => {
-    const tipoId = selTipo.selectedOptions[0]?.dataset?.id || 0;
     document.getElementById('marca-hidden').value = '';
     document.getElementById('modelo-hidden').value = '';
-    loadMarcas(tipoId);
+    loadMarcas(selTipo.value);
   });
 
   selMarca.addEventListener('change', () => {

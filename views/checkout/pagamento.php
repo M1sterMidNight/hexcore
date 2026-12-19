@@ -7,6 +7,9 @@
   </div>
 
   <div class="hx-card p-4 mb-4">
+    <?php if (PAYPAL_CLIENT_ID === ''): ?>
+    <p style="font-size:.83rem;color:var(--danger);text-align:center;margin:0;">O PayPal não está configurado (faltam as chaves em config/secrets.php).</p>
+    <?php endif; ?>
     <div id="paypal-button-container"></div>
     <p style="font-size:.75rem;color:var(--text-dim);text-align:center;margin:.8rem 0 0;">
       <i class="bi bi-shield-lock"></i> Pagamento seguro via PayPal. Não guardamos dados do cartão.
@@ -20,13 +23,14 @@
   </div>
 </div>
 
+<?php if (PAYPAL_CLIENT_ID !== ''): // sem a chave o script do PayPal não carrega e o resto dava erro ?>
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 paypal.Buttons({
   createOrder: function() {
     return fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': '<?= generateCsrfToken() ?>' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<?= generateCsrfToken() ?>' },
       body: JSON.stringify({ enc_id: <?= $encId ?> })
     })
     .then(r => r.json())
@@ -38,7 +42,7 @@ paypal.Buttons({
   onApprove: function(data) {
     return fetch('<?= BASE_URL ?>/checkout/paypal/capturar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': '<?= generateCsrfToken() ?>' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<?= generateCsrfToken() ?>' },
       body: JSON.stringify({ order_id: data.orderID, enc_id: <?= $encId ?> })
     })
     .then(r => r.json())
@@ -63,5 +67,6 @@ paypal.Buttons({
   }
 }).render('#paypal-button-container');
 </script>
+<?php endif; ?>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

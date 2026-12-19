@@ -55,16 +55,16 @@ $isEdit    = !empty($produto['id']);
           <div class="col-12 col-md-6">
             <label class="hx-label" for="categoria_id">Categoria</label>
             <select id="categoria_id" name="categoria_id" class="hx-input">
-              <option value="">Sem categoria</option>
+              <option value="">Todas as categorias</option>
               <?php foreach ($categorias as $c): ?>
               <option value="<?= $c['id'] ?>" <?= ($produto['categoria_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nome']) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="col-12">
-            <label class="hx-label" for="subcategoria_id">Subcategoria</label>
-            <select id="subcategoria_id" name="subcategoria_id" class="hx-input">
-              <option value="">Sem subcategoria</option>
+            <label class="hx-label" for="subcategoria_id">Subcategoria *</label>
+            <select id="subcategoria_id" name="subcategoria_id" class="hx-input" required>
+              <option value="">Selecionar…</option>
               <?php foreach ($subcategorias as $sc): ?>
               <option value="<?= $sc['id'] ?>"
                       data-cat="<?= $sc['categoria_id'] ?>"
@@ -77,7 +77,10 @@ $isEdit    = !empty($produto['id']);
           </div>
           <div class="col-12">
             <label class="hx-label">Descrição</label>
-            <div id="produto-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:140px;"></div>
+            <!-- o Quill põe a barra de ferramentas antes do #produto-quill-editor, por isso o estilo vai no invólucro -->
+            <div class="produto-editor">
+              <div id="produto-quill-editor"></div>
+            </div>
             <input type="hidden" id="descricao" name="descricao" value="<?= htmlspecialchars($produto['descricao'] ?? '') ?>">
           </div>
           <div class="col-12">
@@ -133,6 +136,9 @@ $isEdit    = !empty($produto['id']);
           <div class="col-6 col-md-3">
             <label class="hx-label" for="stock">Stock</label>
             <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
+            <?php if (($produto['stock_reservado'] ?? 0) > 0): ?>
+            <small class="text-muted" style="font-size:.75rem;"><?= (int)$produto['stock_reservado'] ?> já paga(s), à espera de restock</small>
+            <?php endif; ?>
           </div>
           <div class="col-6 col-md-3">
             <label class="hx-label" for="stock_minimo">Stock mínimo</label>
@@ -240,10 +246,14 @@ $isEdit    = !empty($produto['id']);
       <!-- Visibilidade -->
       <div class="pnl-card p-4 mb-3">
         <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;margin-bottom:1rem;">Visibilidade</h6>
+        <?php if (!empty($produto['id']) && temPermissao('produtos.publicar')): ?>
         <label class="d-flex align-items-center gap-2 mb-2">
           <input type="checkbox" name="ativo" <?= ($produto['ativo'] ?? 1) ? 'checked' : '' ?> style="width:18px;height:18px;">
           <span>Produto ativo / visível</span>
         </label>
+        <?php elseif (empty($produto['id'])): ?>
+        <p class="text-muted" style="font-size:.85rem;">Um produto novo fica inativo até ser ativado.</p>
+        <?php endif; ?>
         <label class="d-flex align-items-center gap-2 mb-3">
           <input type="checkbox" name="destaque" <?= ($produto['destaque'] ?? 0) ? 'checked' : '' ?> style="width:18px;height:18px;">
           <span>Em destaque na homepage</span>
@@ -251,12 +261,14 @@ $isEdit    = !empty($produto['id']);
         <div class="hx-form-group mb-3">
           <label class="hx-label" for="disponibilidade">Disponibilidade</label>
           <select id="disponibilidade" name="disponibilidade" class="hx-input">
-            <option value="em_stock"      <?= ($produto['disponibilidade'] ?? 'em_stock') === 'em_stock'      ? 'selected' : '' ?>>Em stock</option>
-            <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
-            <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>
-            <option value="em_transito"   <?= ($produto['disponibilidade'] ?? '') === 'em_transito'   ? 'selected' : '' ?>>Em trânsito</option>
-            <option value="esgotado"      <?= ($produto['disponibilidade'] ?? '') === 'esgotado'      ? 'selected' : '' ?>>Esgotado</option>
+            <option value="">Automática (pelo stock e pelo restock a caminho)</option>
+            <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda (vende-se mesmo sem stock)</option>
           </select>
+        </div>
+        <div class="hx-form-group mb-3">
+          <label class="hx-label" for="limite_por_encomenda">Limite por encomenda <small class="text-muted" style="font-weight:400;">vazio = sem limite</small></label>
+          <input type="number" id="limite_por_encomenda" name="limite_por_encomenda" class="hx-input" min="1" autocomplete="off"
+                 placeholder="Sem limite" value="<?= htmlspecialchars((string)($produto['limite_por_encomenda'] ?? '')) ?>">
         </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100 mb-2"><i class="bi bi-floppy"></i> Guardar produto</button>
         <?php if ($isEdit && !empty($produto['slug'])): ?>
@@ -348,13 +360,15 @@ $isEdit    = !empty($produto['id']);
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
 /* integrar Quill no tema dark do painel */
-#produto-quill-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
-#produto-quill-editor .ql-container { border-color: var(--border) !important; border-radius: 0 0 var(--radius) var(--radius); font-size: .9rem; }
-#produto-quill-editor .ql-editor { color: var(--text); min-height: 120px; }
-#produto-quill-editor .ql-editor.ql-blank::before { color: var(--text-dim); }
-#produto-quill-editor .ql-stroke { stroke: var(--text-muted) !important; }
-#produto-quill-editor .ql-fill { fill: var(--text-muted) !important; }
-#produto-quill-editor .ql-picker-label { color: var(--text-muted) !important; }
+/* o Quill dá height:100% à caixa do texto; dentro de uma coluna do Bootstrap ela crescia por cima do campo seguinte */
+.produto-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
+.produto-editor .ql-container { height: auto; background: var(--surface2); border-color: var(--border) !important; border-radius: 0 0 var(--radius) var(--radius); font-size: .9rem; }
+.produto-editor .ql-editor { color: var(--text); min-height: 140px; }
+.produto-editor .ql-editor.ql-blank::before { color: var(--text-dim); }
+.produto-editor .ql-stroke { stroke: var(--text-muted) !important; }
+.produto-editor .ql-fill { fill: var(--text-muted) !important; }
+.produto-editor .ql-picker-label, .produto-editor .ql-picker-item { color: var(--text-muted) !important; }
+.produto-editor .ql-picker-options { background: var(--surface) !important; border-color: var(--border) !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>

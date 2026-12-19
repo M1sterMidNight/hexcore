@@ -7,7 +7,8 @@ Loja online de tecnologia e gaming desenvolvida em PHP puro com MySQL. Projeto a
 - Gestão de stock com alertas automáticos
 - Serviço de reparações com tracking de estado
 - Blog com posts e categorias
-- Painel de administração multi-role (cliente, trabalhador, gerente, admin) ( roles hardcoded o meu objetivo era depois melhorar as roles) 
+- Painel de administração com roles e permissões geridos na base de dados (`/painel/roles`), por departamento
+- Reembolsos totais e parciais via PayPal: pedido do cliente, aprovação no painel, reposição de stock
 - Agendamento de posts em redes sociais via Buffer API
 - Sistema de chat interno entre departamentos
 - Faturação automática em PDF
@@ -26,7 +27,11 @@ Loja online de tecnologia e gaming desenvolvida em PHP puro com MySQL. Projeto a
 2. Importar `sql/hexcore.sql` no phpMyAdmin
 3. Copiar `config/secrets.example.php` para `config/secrets.php` e preencher as credenciais
 4. Aceder a `http://localhost/hexcore`
+5. Criar uma subcategoria em `/painel/subcategorias` antes do primeiro produto (é obrigatória e o SQL não traz nenhuma)
+
+Para demonstrar reembolsos sem o PayPal, definir `SECRET_PAYPAL_REEMBOLSO_SIMULADO` como `'1'` em `config/secrets.php`. Com `'0'` é usada a API sandbox.
+
 Credenciais de teste após importar o SQL:
 - **Admin:** `admin@hexcore.pt` / `admin123`
-- **Cliente:** `cliente@hexcore.pt` / `admin123`
+- **Cliente:** o SQL não traz nenhum; criar em `/registo`
 > Alterar as passwords imediatamente em produção.

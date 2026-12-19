@@ -13,22 +13,22 @@ class Carrinho {
         if ($userId) {
             $st = getDB()->prepare(
                 'SELECT c.*, p.titulo, p.imagem_principal, p.stock,
-                        COALESCE(p.preco_promo, p.preco) AS preco_final,
+                        COALESCE(pv.preco, p.preco_promo, p.preco) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
-                 JOIN produtos p ON p.id = c.produto_id
-                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
+                 JOIN v_produtos p ON p.id = c.produto_id
+                 LEFT JOIN v_produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.user_id = ? AND p.ativo = 1'
             );
             $st->execute([$userId]);
         } else {
             $st = getDB()->prepare(
                 'SELECT c.*, p.titulo, p.imagem_principal, p.stock,
-                        COALESCE(p.preco_promo, p.preco) AS preco_final,
+                        COALESCE(pv.preco, p.preco_promo, p.preco) AS preco_final,
                         pv.nome AS var_nome, pv.valor AS var_valor
                  FROM carrinho c
-                 JOIN produtos p ON p.id = c.produto_id
-                 LEFT JOIN produto_variantes pv ON pv.id = c.variante_id
+                 JOIN v_produtos p ON p.id = c.produto_id
+                 LEFT JOIN v_produto_variantes pv ON pv.id = c.variante_id
                  WHERE c.session_id = ? AND c.user_id IS NULL AND p.ativo = 1'
             );
             $st->execute([$sessionId]);

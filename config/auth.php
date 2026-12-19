@@ -46,6 +46,11 @@ function verifyCsrfToken(string $token): bool {
     return true;
 }
 
+// token CSRF de um pedido AJAX: no corpo (JSON ou formulário) ou no cabeçalho X-CSRF-Token
+function csrfDoPedido(array $dados = []): string {
+    return (string)($dados['csrf_token'] ?? $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+}
+
 // helper para meter directamente no HTML dos formulários
 // <input type="hidden" name="csrf_token" value="...">
 function csrfInput(): string {
@@ -71,23 +76,40 @@ function currentUserId(): ?int {
     return $_SESSION['user_id'] ?? null;
 }
 
-// atalho para o role — 'cliente', 'trabalhador', 'gerente' ou 'admin'
-function currentRole(): ?string {
-    return currentUser()['role'] ?? null;
+// permissões efectivas do utilizador logado, em array codigo => true
+// vêm da vista v_utilizador_permissoes, que cruza o role com o departamento
+// lidas da BD uma vez por request — retirar uma permissão no painel tem efeito imediato
+function permissoesAtuais(): array {
+    static $cache = [];
+    $uid = currentUserId();
+    if (!$uid) return [];
+    if (!isset($cache[$uid])) {
+        $st = getDB()->prepare('SELECT codigo FROM v_utilizador_permissoes WHERE user_id = ?');
+        $st->execute([$uid]);
+        $cache[$uid] = array_fill_keys($st->fetchAll(PDO::FETCH_COLUMN), true);
+    }
+    return $cache[$uid];
 }
 
-// verifica se o utilizador tem um dos roles passados
-// uso: hasRole(ROLE_ADMIN, ROLE_GERENTE) — devolve true se tiver qualquer um deles
-function hasRole(string ...$roles): bool {
-    $role = currentRole();
-    return $role !== null && in_array($role, $roles, true);
+// verifica se o utilizador tem pelo menos uma das permissões passadas
+// uso: temPermissao('restock.aprovar') ou temPermissao('tickets.suporte', 'tickets.vendas')
+function temPermissao(string ...$codigos): bool {
+    $permissoes = permissoesAtuais();
+    foreach ($codigos as $codigo) {
+        if (isset($permissoes[$codigo])) return true;
+    }
+    return false;
 }
 
-// verifica se o utilizador pertence a um dos departamentos
-// uso: hasDept(DEPT_TECNICO, DEPT_ARMAZEM) — útil no painel para limitar secções
-function hasDept(int ...$depts): bool {
-    $dept = currentUser()['departamento_id'] ?? null;
-    return $dept !== null && in_array((int)$dept, $depts, true);
+// nível hierárquico do role do utilizador logado (0 = cliente, NIVEL_MAXIMO = administrador)
+function currentNivel(): int {
+    return (int)(currentUser()['role_nivel'] ?? 0);
+}
+
+// um utilizador só gere contas e roles de nível inferior ao seu — impede que alguém se promova
+// o administrador é a excepção: pode gerir outros administradores
+function podeGerirNivel(int $nivel): bool {
+    return $nivel < currentNivel() || currentNivel() >= NIVEL_MAXIMO;
 }
 
 // para ser chamado no início de páginas privadas — se não estiver logado redireciona
@@ -107,26 +129,23 @@ function requireLogin(): void {
     }
 }
 
-// para ser chamado em páginas que exigem role específico
-// primeiro verifica login, depois verifica role — 403 se não tiver acesso
-function requireRole(string ...$roles): void {
-    requireLogin();
-    if (!hasRole(...$roles)) {
-        http_response_code(403);
-        include BASE_PATH . '/views/errors/403.php';
-        exit;
-    }
+// mostra a página 403 e termina o pedido
+function acessoNegado(): never {
+    http_response_code(403);
+    include BASE_PATH . '/views/errors/403.php';
+    exit;
 }
 
-// qualquer trabalhador, gerente ou admin pode entrar no painel
-// clientes não entram mesmo que tentem ir directamente ao URL
+// entrar no painel — clientes não entram mesmo que tentem ir directamente ao URL
 function requirePainel(): void {
     requireLogin();
-    if (!hasRole(ROLE_TRABALHADOR, ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)) {
-        http_response_code(403);
-        include BASE_PATH . '/views/errors/403.php';
-        exit;
-    }
+    if (!temPermissao('painel.aceder')) acessoNegado();
+}
+
+// páginas do painel que exigem uma permissão — basta ter uma das que forem passadas
+function requirePermissao(string ...$codigos): void {
+    requirePainel();
+    if (!temPermissao(...$codigos)) acessoNegado();
 }
 
 // chamado depois de validar as credenciais — regenera o ID da sessão para prevenir
@@ -134,12 +153,17 @@ function requirePainel(): void {
 function loginUser(array $user): void {
     startSession();
     session_regenerate_id(true); // IMPORTANTE: sempre regenerar após autenticação
+    $st = getDB()->prepare('SELECT nome, nivel FROM roles WHERE id = ? LIMIT 1');
+    $st->execute([$user['role_id']]);
+    $role = $st->fetch();
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['user'] = [
         'id'               => $user['id'],
         'nome'             => $user['nome'],
         'email'            => $user['email'],
-        'role'             => $user['role'],
+        'role_id'          => (int)$user['role_id'],
+        'role_nome'        => $role['nome'],
+        'role_nivel'       => (int)$role['nivel'],
         'departamento_id'  => $user['departamento_id'],
         'imagem'           => $user['imagem'],
         'email_verificado' => (bool)($user['email_verificado'] ?? false),
@@ -152,7 +176,10 @@ function loginUser(array $user): void {
 function checkSessionValidity(): void {
     if (!isLoggedIn()) return;
     $cached = $_SESSION['user']['session_version'] ?? null;
-    $row = getDB()->prepare('SELECT session_version, ativo, role, departamento_id FROM utilizadores WHERE id = ? LIMIT 1');
+    $row = getDB()->prepare(
+        'SELECT u.session_version, u.ativo, u.departamento_id, u.role_id, r.nome AS role_nome, r.nivel AS role_nivel
+         FROM utilizadores u JOIN roles r ON r.id = u.role_id WHERE u.id = ? LIMIT 1'
+    );
     $row->execute([currentUserId()]);
     $db = $row->fetch();
 
@@ -162,8 +189,11 @@ function checkSessionValidity(): void {
         redirect('/login');
     }
 
-    // departamento actualiza silenciosamente a cada request — não requer logout
+    // departamento e dados do role actualizam silenciosamente a cada request — não requer logout
     $_SESSION['user']['departamento_id'] = $db['departamento_id'];
+    $_SESSION['user']['role_id']         = (int)$db['role_id'];
+    $_SESSION['user']['role_nome']       = $db['role_nome'];
+    $_SESSION['user']['role_nivel']      = (int)$db['role_nivel'];
 
     // sessão antiga sem session_version (antes da migração) — sincroniza sem fazer logout
     if ($cached === null) {

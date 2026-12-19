@@ -5,19 +5,19 @@
 // variáveis que têm de vir de fora:
 //   $p           — row do produto (array associativo da BD)
 //   $wishlistIds — array de IDs de produtos na wishlist do user (pode ser [] se guest)
+// a etiqueta de stock e o botão seguem Produto::estadoAtual(), a mesma regra do carrinho
 // ============================================================
 
 $inWishlist = in_array($p['id'], $wishlistIds ?? []);
 
 $hasPromo = !empty($p['preco_promo'])
-            && (empty($p['promocao_inicio']) || $p['promocao_inicio'] <= date('Y-m-d'))
-            && (empty($p['promocao_fim'])    || $p['promocao_fim']    >= date('Y-m-d'));
+            && (empty($p['promo_inicio']) || $p['promo_inicio'] <= date('Y-m-d'))
+            && (empty($p['promo_fim'])    || $p['promo_fim']    >= date('Y-m-d'));
 
 $precoFinal = $hasPromo ? $p['preco_promo'] : $p['preco'];
 $discount   = $hasPromo ? round((1 - $p['preco_promo'] / $p['preco']) * 100) : 0;
-$disp         = $p['disponibilidade'] ?? 'em_stock';
-$outOfStock   = $p['stock'] <= 0 && !in_array($disp, ['por_encomenda', '3_5_dias', 'em_transito']);
-$poucasUnid   = $disp === 'em_stock' && $p['stock'] > 0 && $p['stock'] <= 10;
+$cardEstado   = Produto::estadoAtual((int)$p['id']);
+[$cardEstadoTexto, $cardEstadoClasse] = Produto::ESTADOS_STOCK[$cardEstado['estado']];
 $ratingAvg    = round((float)($p['rating_avg'] ?? 0), 1);
 
 // array de imagens do produto para o hover cycling
@@ -71,21 +71,15 @@ foreach (['imagem_principal','imagem2','imagem3','imagem4','imagem5'] as $_k) {
             <span class="product-price-old"><?= number_format((float)$p['preco'], 2, ',', '.') ?>€</span>
           <?php endif; ?>
         </div>
-        <?php if ($outOfStock): ?>
-          <span class="hx-badge hx-badge-danger" style="font-size:.68rem;">Sem Stock</span>
-        <?php elseif ($poucasUnid): ?>
-          <span class="hx-badge hx-badge-warning" style="font-size:.68rem;">Poucas unidades</span>
-        <?php elseif (!in_array($disp, ['por_encomenda', '3_5_dias', 'em_transito'])): ?>
-          <span class="hx-badge hx-badge-success" style="font-size:.68rem;">Disponível</span>
-        <?php endif; ?>
+        <span class="hx-badge <?= $cardEstadoClasse ?>" style="font-size:.68rem;"><?= $cardEstadoTexto ?></span>
       </div>
     </div>
 
     <div class="product-actions">
       <button class="btn-hex btn-hex-primary flex-grow-1"
               data-add-cart="<?= $p['id'] ?>"
-              <?= $p['stock'] <= 0 ? 'disabled' : '' ?>>
-        <?= $p['stock'] <= 0 ? '<i class="bi bi-x-circle"></i> Esgotado' : '<i class="bi bi-bag-plus"></i> Adicionar' ?>
+              <?= $cardEstado['max'] <= 0 ? 'disabled' : '' ?>>
+        <?= $cardEstado['max'] <= 0 ? '<i class="bi bi-x-circle"></i> Esgotado' : '<i class="bi bi-bag-plus"></i> Adicionar' ?>
       </button>
       <!-- data-wishlist é lido pelo main.js para o toggle AJAX -->
       <button class="btn-wishlist <?= $inWishlist ? 'active' : '' ?>"

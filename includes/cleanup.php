@@ -31,7 +31,7 @@ function runCleanup(): array {
     // apaga contas não verificadas, vazias e com mais de 7 dias
     $s2 = $db->prepare("
         DELETE FROM utilizadores
-        WHERE role = 'cliente'
+        WHERE role_id = (SELECT id FROM roles WHERE slug = '" . ROLE_CLIENTE . "')
           AND email_verificado = 0
           AND created_at < ?
           AND id NOT IN (SELECT user_id FROM encomendas WHERE user_id IS NOT NULL)

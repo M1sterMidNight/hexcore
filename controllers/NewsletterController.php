@@ -10,6 +10,7 @@ require_once BASE_PATH . '/config/auth.php';
 class NewsletterController {
 
     public function subscrever(): void {
+        verifyCsrfToken(csrfDoPedido());
         $email  = trim($_POST['email'] ?? '');
         $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']);
 

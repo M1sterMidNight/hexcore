@@ -8,6 +8,9 @@ class Ticket {
 
     const ESTADOS = ['aberto', 'em_analise', 'resolvido', 'fechado'];
 
+    // tipo => texto para mostrar
+    const TIPOS = ['suporte' => 'Suporte', 'reclamacao' => 'Reclamação', 'devolucao' => 'Devolução'];
+
     // encontra um ticket pelo id
     // $userId opcional — garante que o cliente só vê os seus tickets
     public static function findById(int $id, ?int $userId = null): ?array {
@@ -29,12 +32,36 @@ class Ticket {
         return (int)$db->lastInsertId();
     }
 
-    // responde ao ticket e muda o estado
+    // histórico de respostas, da mais antiga para a mais recente
+    // $comInternas=true inclui as notas que só a equipa pode ver — nunca usar nas páginas do cliente
+    public static function mensagens(int $id, bool $comInternas = false): array {
+        $st = getDB()->prepare(
+            'SELECT tm.mensagem, tm.interna, tm.created_at, u.nome AS autor
+             FROM ticket_mensagens tm JOIN utilizadores u ON u.id=tm.user_id
+             WHERE tm.ticket_id=?' . ($comInternas ? '' : ' AND tm.interna=0') . '
+             ORDER BY tm.id'
+        );
+        $st->execute([$id]);
+        return $st->fetchAll();
+    }
+
+    // junta uma resposta ao histórico (se houver) e muda o estado
     // atribuido_a = id do trabalhador que respondeu
     public static function responder(int $id, string $resposta, string $status, int $atribuidoA): void {
-        getDB()->prepare(
-            'UPDATE tickets SET resposta=?,status=?,atribuido_a=? WHERE id=?'
-        )->execute([$resposta, $status, $atribuidoA, $id]);
+        $db = getDB();
+        $db->beginTransaction();
+        try {
+            if ($resposta !== '') {
+                $db->prepare('INSERT INTO ticket_mensagens (ticket_id, user_id, mensagem) VALUES (?, ?, ?)')
+                   ->execute([$id, $atribuidoA, $resposta]);
+            }
+            $db->prepare('UPDATE tickets SET status=?,atribuido_a=? WHERE id=?')
+               ->execute([$status, $atribuidoA, $id]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
     }
 
     // label legível para o estado — troca underscore por espaço

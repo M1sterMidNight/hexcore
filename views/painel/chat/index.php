@@ -1,44 +1,17 @@
 <?php
 // ============================================================
 // painel/chat/index.php — chat interno entre departamentos
-// variáveis: $canal, $canais, $mensagens, $unread,
-//            $departamentos, $deptMap
+// variáveis: $canal (o canal aberto), $canais (codigo => canal, ver models/ChatCanal.php),
+//            $mensagens, $unread (codigo => por ler), $departamentos, $deptMap
 // ============================================================
 $pageTitle = 'Chat Interno';
 
-$deptNomes = [DEPT_MARKETING=>'Marketing', DEPT_VENDAS=>'Vendas', DEPT_ARMAZEM=>'Armazém', DEPT_TECNICO=>'Técnico'];
-$myDept    = (int)(currentUser()['departamento_id'] ?? 0);
-
-function canalNome(string $c, array $dn): string {
-    if ($c === 'geral') return 'Canal Geral';
-    if (str_starts_with($c, 'dept_')) return $dn[(int)substr($c,5)] ?? $c;
-    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m))
-        return ($dn[(int)$m[1]] ?? 'Dept '.$m[1]) . ' / ' . ($dn[(int)$m[2]] ?? 'Dept '.$m[2]);
-    return $c;
-}
-
-// label do cross-canal na perspectiva do meu dept (mostra só o outro lado)
-function crossLabel(string $c, int $myDept, array $dn): string {
-    if (preg_match('/^cross_(\d+)_(\d+)$/', $c, $m)) {
-        $a = (int)$m[1]; $b = (int)$m[2];
-        $other = ($a === $myDept) ? $b : $a;
-        return $dn[$other] ?? 'Dept '.$other;
-    }
-    return $c;
-}
-
-$canalNome    = canalNome($canal, $deptNomes);
-$canalIsCross = str_starts_with($canal, 'cross_');
+$canalIsCross = $canal['tipo'] === 'partilhado';
+$canalDept    = $canal['tipo'] === 'departamento' ? array_key_first($canal['departamentos']) : 0;
 
 // separa os canais por tipo para a sidebar
-$canaisGeral  = [];
-$canaisDept   = [];
-$canaisCross  = [];
-foreach ($canais as $c) {
-    if ($c === 'geral')                    $canaisGeral[]  = $c;
-    elseif (str_starts_with($c,'dept_'))   $canaisDept[]   = $c;
-    elseif (str_starts_with($c,'cross_'))  $canaisCross[]  = $c;
-}
+$canaisCross    = array_filter($canais, fn($c) => $c['tipo'] === 'partilhado');
+$canaisProprios = array_diff_key($canais, $canaisCross);
 ?>
 <style>
 .chat-wrap{display:flex;height:calc(100vh - 178px);min-height:420px}
@@ -94,33 +67,27 @@ foreach ($canais as $c) {
     <div class="chat-sidebar">
       <div class="chat-sidebar-inner">
 
-        <?php if ($canaisGeral || $canaisDept): ?>
         <div class="chat-label">Os meus canais</div>
         <?php
-        foreach (array_merge($canaisGeral, $canaisDept) as $c):
-          $cn   = canalNome($c, $deptNomes);
-          $icon = $c === 'geral' ? 'hash' : 'people-fill';
-          $nr   = $unread[$c] ?? 0;
+        foreach ($canaisProprios as $cod => $c):
+          $icon = $c['tipo'] === 'geral' ? 'hash' : 'people-fill';
+          $nr   = $unread[$cod] ?? 0;
         ?>
-        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
+        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($cod) ?>" class="chat-canal-link <?= $canal['codigo']===$cod?'active':'' ?>">
           <i class="bi bi-<?= $icon ?>"></i>
-          <?= htmlspecialchars($cn) ?>
+          <?= htmlspecialchars($c['nome']) ?>
           <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
         <?php endforeach; ?>
-        <?php endif; ?>
 
         <?php if ($canaisCross): ?>
         <div class="chat-label" style="margin-top:.5rem;">Entre departamentos</div>
-        <?php foreach ($canaisCross as $c):
-          // se sou um dept normal, mostro só o outro dept; gerente/admin vê ambos
-          $isAdmin = hasRole(ROLE_GERENTE_GERAL, ROLE_ADMIN);
-          $cn  = $isAdmin ? canalNome($c, $deptNomes) : crossLabel($c, $myDept, $deptNomes);
-          $nr  = $unread[$c] ?? 0;
+        <?php foreach ($canaisCross as $cod => $c):
+          $nr = $unread[$cod] ?? 0;
         ?>
-        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($c) ?>" class="chat-canal-link <?= $canal===$c?'active':'' ?>">
+        <a href="<?= BASE_URL ?>/painel/chat?canal=<?= urlencode($cod) ?>" class="chat-canal-link <?= $canal['codigo']===$cod?'active':'' ?>">
           <i class="bi bi-arrow-left-right"></i>
-          <?= htmlspecialchars($cn) ?>
+          <?= htmlspecialchars($c['nome']) ?>
           <?php if ($nr > 0): ?><span class="chat-badge"><?= min($nr,99) ?></span><?php endif; ?>
         </a>
         <?php endforeach; ?>
@@ -133,10 +100,10 @@ foreach ($canais as $c) {
     <div class="chat-main">
       <div class="chat-topbar">
         <?php
-        $topIcon = $canal === 'geral' ? 'hash' : ($canalIsCross ? 'arrow-left-right' : 'people-fill');
+        $topIcon = $canal['tipo'] === 'geral' ? 'hash' : ($canalIsCross ? 'arrow-left-right' : 'people-fill');
         ?>
         <i class="bi bi-<?= $topIcon ?>" style="color:var(--accent);"></i>
-        <span class="chat-topbar-name"><?= htmlspecialchars($canalNome) ?></span>
+        <span class="chat-topbar-name"><?= htmlspecialchars($canal['nome']) ?></span>
         <?php if ($canalIsCross): ?>
         <span style="font-size:.72rem;background:rgba(0,229,255,.08);color:var(--accent);border-radius:20px;padding:.15rem .65rem;">canal partilhado</span>
         <?php endif; ?>
@@ -169,7 +136,8 @@ foreach ($canais as $c) {
 
 <script>
 (function(){
-const CANAL      = <?= json_encode($canal) ?>;
+const CANAL      = <?= json_encode($canal['codigo']) ?>;
+const CANAL_DEPT = <?= (int)$canalDept ?>; // departamento dono do canal; 0 no geral e nos partilhados
 const ME_ID      = <?= (int)currentUserId() ?>;
 const DEPT_MAP   = <?= json_encode((object)$deptMap, JSON_UNESCAPED_UNICODE) ?>;
 const MSGS_INIT  = <?= json_encode($mensagens, JSON_UNESCAPED_UNICODE) ?>;
@@ -179,7 +147,6 @@ let lastId   = 0;
 let oldestId = Infinity;
 let sending  = false;
 let lastRenderedMsg = null; // para agrupamento
-let es;
 
 // ---- helpers ----
 
@@ -197,30 +164,28 @@ function fmtTime(ts){
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+h+':'+m;
 }
 
-function roleLabel(role, deptId){
-  if (role==='admin')         return 'Admin';
-  if (role==='gerente_geral') return 'Gerente Geral';
-  const dn = DEPT_MAP[deptId] || '';
-  if (role==='gerente')       return dn ? 'Gerente · '+dn : 'Gerente';
-  return dn;
+// num canal de departamento, assinala quem escreve a partir de outro departamento
+function deOutroDept(m){
+  return CANAL_DEPT > 0 && m.departamento_id > 0 && m.departamento_id != CANAL_DEPT;
+}
+
+function roleLabel(roleNome, deptId){
+  return [roleNome, DEPT_MAP[deptId]].filter(Boolean).join(' · ');
 }
 
 // agrupamento: mesma pessoa dentro de 5 minutos e sem cross-dept
 function isGrouped(m, prev){
   if (!prev) return false;
   if (m.uid != prev.uid) return false;
-  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
-  if (chanDept > 0 && m.dept_origem && m.dept_origem != chanDept) return false;
+  if (deOutroDept(m)) return false;
   const diff = new Date(m.created_at.replace(' ','T')) - new Date(prev.created_at.replace(' ','T'));
   return diff < 5 * 60 * 1000;
 }
 
 function buildMsg(m, grouped){
   const isMe     = m.uid == ME_ID;
-  const chanDept = CANAL.startsWith('dept_') ? parseInt(CANAL.replace('dept_','')) : 0;
-  const isCross  = chanDept > 0 && m.dept_origem && m.dept_origem != chanDept;
-  const crossHtml = isCross
-    ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.dept_origem]||'outro dept.')+'</div>'
+  const crossHtml = deOutroDept(m)
+    ? '<div class="chat-msg-crossdept"><i class="bi bi-arrow-up-right"></i> de '+escHtml(DEPT_MAP[m.departamento_id]||'outro dept.')+'</div>'
     : '';
   const initials = m.nome.substring(0,2).toUpperCase();
   const bgColor  = isMe ? 'var(--accent)' : 'rgba(255,255,255,.12)';
@@ -228,14 +193,14 @@ function buildMsg(m, grouped){
   const avHtml   = m.imagem
     ? '<img src="'+window.BASE_URL+'/uploads/'+escHtml(m.imagem)+'" class="chat-msg-av" title="'+escHtml(m.nome)+'">'
     : '<div class="chat-msg-av" style="background:'+bgColor+';color:'+fgColor+';" title="'+escHtml(m.nome)+'">'+initials+'</div>';
-  const rl      = roleLabel(m.role, m.departamento_id);
+  const rl      = roleLabel(m.role_nome, m.departamento_id);
   const content = escHtml(m.conteudo).replace(/\n/g,'<br>');
   const metaHtml = '<div class="chat-msg-meta">'
     + '<span class="chat-msg-nome">'+escHtml(m.nome)+'</span>'
     + (rl?'<span class="chat-msg-dept">'+escHtml(rl)+'</span>':'')
     + '<span class="chat-msg-time">'+fmtTime(m.created_at)+'</span>'
     + '</div>';
-  return '<div class="chat-msg'+(isMe?' mine':'')+(grouped?' grouped':'')+'" data-id="'+m.id+'" data-uid="'+m.uid+'" data-ts="'+escHtml(m.created_at)+'" data-dept="'+(m.dept_origem||0)+'">'
+  return '<div class="chat-msg'+(isMe?' mine':'')+(grouped?' grouped':'')+'" data-id="'+m.id+'" data-uid="'+m.uid+'" data-ts="'+escHtml(m.created_at)+'" data-dept="'+(m.departamento_id||0)+'">'
     + avHtml
     + '<div class="chat-msg-body">'
     + crossHtml
@@ -252,8 +217,12 @@ function markRead(id){
 }
 
 // ---- typing indicator ----
-let typingTimer;
+let ultimoTyping = 0;
 function sendTyping(){
+  // no máximo um aviso de 3 em 3 segundos — antes ia um pedido por cada tecla
+  const agora = Date.now();
+  if (agora - ultimoTyping < 3000) return;
+  ultimoTyping = agora;
   const fd=new FormData(); fd.append('csrf_token',CSRF); fd.append('canal',CANAL);
   fetch(window.BASE_URL+'/painel/chat/a-escrever',{method:'POST',body:fd});
 }
@@ -281,7 +250,7 @@ function appendMsg(m, prepend){
     // corrige agrupamento do elemento que agora vem a seguir
     if (first) {
       const grouped = isGrouped(
-        {uid: first.dataset.uid, created_at: first.dataset.ts, dept_origem: parseInt(first.dataset.dept||0)},
+        {uid: first.dataset.uid, created_at: first.dataset.ts, departamento_id: parseInt(first.dataset.dept||0)},
         m
       );
       if (grouped) first.classList.add('grouped');
@@ -309,9 +278,10 @@ window.sendMsg = async function(){
     const d = await r.json();
     if (d.ok){
       input.value=''; input.style.height='auto';
-      lastId = d.msg.id;
-      appendMsg(d.msg, false);
-      scrollBottom();
+      ultimoTyping = 0;
+      // a mensagem aparece pela pergunta seguinte, que vem já a seguir
+      // (se a juntasse aqui e avançasse o lastId, perdia mensagens de outros enviadas no mesmo segundo)
+      poll();
     } else {
       alert('Erro: '+(d.err||'Tenta novamente.'));
     }
@@ -339,33 +309,59 @@ window.loadMore = async function(){
   btn.disabled=false; btn.textContent='Carregar mensagens anteriores';
 };
 
-// ---- SSE ----
-function startSSE(){
-  es = new EventSource(window.BASE_URL+'/painel/chat/sse?canal='+encodeURIComponent(CANAL)+'&since='+lastId);
-  es.onmessage = function(e){
-    const m = JSON.parse(e.data);
-    if (m.id > lastId){
-      lastId = m.id;
+// ---- mensagens novas: pergunta ao servidor de 3 em 3 segundos ----
+// cada pergunta é um pedido curto que termina logo; com o separador escondido pergunta de 15 em 15
+let pollTimer = null;
+let polling   = false; // já há uma pergunta a caminho
+let pollOutra = false; // pediram outra enquanto essa ainda não tinha voltado
+
+function agendarPoll(ms){
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, ms);
+}
+
+async function poll(){
+  clearTimeout(pollTimer);
+  if (polling){ pollOutra = true; return; }
+  polling = true;
+  let falhou = false, haMais = false;
+  try {
+    const r = await fetch(window.BASE_URL+'/painel/chat/novas?canal='+encodeURIComponent(CANAL)+'&since='+lastId, {credentials:'same-origin'});
+    const d = await r.json();
+    if (d.ok){
       const el = document.getElementById('chatMsgs');
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-      appendMsg(m, false);
-      if (atBottom || m.uid == ME_ID) scrollBottom();
-      if (document.hasFocus()) markRead(m.id);
+      let novas = false, minha = false;
+      d.msgs.forEach(function(m){
+        if (m.id <= lastId) return;
+        lastId = m.id;
+        appendMsg(m, false);
+        novas = true;
+        if (m.uid == ME_ID) minha = true;
+      });
+      if (novas){
+        if (atBottom || minha) scrollBottom();
+        if (document.hasFocus()) markRead(lastId);
+      }
+      showTyping(d.typing);
+      haMais = d.msgs.length >= 50; // chegaram 50 de uma vez: pode haver mais à espera
+    } else {
+      falhou = true;
     }
-  };
-  es.addEventListener('typing', function(e){
-    showTyping(JSON.parse(e.data));
-  });
-  es.onerror = function(){ es.close(); setTimeout(startSSE, 5000); };
+  } catch(e){
+    falhou = true; // sem ligação, sessão expirada ou servidor ocupado
+  }
+  polling = false;
+  if (pollOutra || haMais){ pollOutra = false; agendarPoll(0); return; }
+  // se falhou espera mais tempo, para não carregar um servidor que já está com problemas
+  agendarPoll(falhou ? 10000 : (document.hidden ? 15000 : 3000));
 }
 
 // ---- auto-resize textarea + typing ----
 document.getElementById('chatInput').addEventListener('input', function(){
   this.style.height='auto';
   this.style.height=Math.min(this.scrollHeight,120)+'px';
-  clearTimeout(typingTimer);
   sendTyping();
-  typingTimer = setTimeout(()=>{}, 3500);
 });
 
 // ---- init ----
@@ -379,10 +375,12 @@ if (MSGS_INIT.length > 0){
   markRead(lastId);
 }
 
-startSSE();
+agendarPoll(3000);
 
 document.addEventListener('visibilitychange', function(){
-  if (!document.hidden && lastId>0) markRead(lastId);
+  if (document.hidden) return;
+  if (lastId>0) markRead(lastId);
+  poll(); // voltou ao separador: vê logo se há mensagens novas
 });
 })();
 </script>

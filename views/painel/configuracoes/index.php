@@ -1,17 +1,10 @@
 <?php
 // ============================================================
 // painel/configuracoes/index.php — configurações globais do site
-// só admin tem acesso | variáveis: $configs (chave→valor)
+// só admin tem acesso | variáveis: $configs (chave→valor), $redes (plataforma→linha de redes_sociais)
 // ============================================================
 $pageTitle = 'Configurações';
 
-$sociais = [
-    'instagram' => ['Instagram', 'bi-instagram',  '#E1306C'],
-    'tiktok'    => ['TikTok',    'bi-tiktok',      '#000'],
-    'facebook'  => ['Facebook',  'bi-facebook',    '#1877F2'],
-    'twitter'   => ['X/Twitter', 'bi-twitter-x',   '#000'],
-    'youtube'   => ['YouTube',   'bi-youtube',      '#FF0000'],
-];
 $slogans = [
     'Gaming, hardware e reparações de confiança',
     'O teu paraíso tech em Aveiro',
@@ -190,7 +183,7 @@ $slogans = [
                 <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
                 <input type="number" step="0.01" min="0" name="envio_custo" class="hx-input"
                        style="padding-left:1.8rem;"
-                       value="<?= htmlspecialchars($configs['envio_custo'] ?? '4.99') ?>">
+                       value="<?= htmlspecialchars($configs['envio_custo'] ?? (string)PORTES_VALOR) ?>">
               </div>
             </div>
           </div>
@@ -201,7 +194,7 @@ $slogans = [
                 <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
                 <input type="number" step="0.01" min="0" name="envio_gratis_acima" class="hx-input"
                        style="padding-left:1.8rem;"
-                       value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? '50') ?>">
+                       value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? (string)PORTES_GRATIS_ACIMA) ?>">
               </div>
             </div>
           </div>
@@ -223,10 +216,10 @@ $slogans = [
         </p>
 
         <div class="d-flex flex-column gap-2">
-          <?php foreach ($sociais as $key => [$nome, $icon, $cor]): ?>
+          <?php foreach (RedeSocial::PLATAFORMAS as $key => [$nome, $icon, $cor]): ?>
           <?php
-            $ativo = ($configs['social_'.$key.'_ativo'] ?? '1') === '1';
-            $url   = $configs['social_'.$key] ?? '';
+            $ativo = !empty($redes[$key]['ativo']);
+            $url   = $redes[$key]['url'] ?? '';
           ?>
           <div class="social-row d-flex align-items-center gap-3"
                style="padding:.7rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);transition:opacity .2s;"
@@ -238,20 +231,20 @@ $slogans = [
             </div>
             <!-- toggle ativo/inativo -->
             <div class="form-check form-switch mb-0" style="flex-shrink:0;">
-              <input type="hidden" name="social_<?= $key ?>_ativo" value="0">
+              <input type="hidden" name="redes[<?= $key ?>][ativo]" value="0">
               <input class="form-check-input social-toggle" type="checkbox"
                      role="switch" id="ativo-<?= $key ?>"
-                     name="social_<?= $key ?>_ativo" value="1"
+                     name="redes[<?= $key ?>][ativo]" value="1"
                      data-target="url-<?= $key ?>"
                      <?= $ativo ? 'checked' : '' ?>>
             </div>
             <!-- URL -->
             <div style="flex:1;min-width:0;">
               <input type="url" id="url-<?= $key ?>"
-                     name="social_<?= $key ?>"
+                     name="redes[<?= $key ?>][url]"
                      class="hx-input" style="font-size:.83rem;height:34px;<?= !$ativo ? 'opacity:.4;' : '' ?>"
                      value="<?= htmlspecialchars($url) ?>"
-                     placeholder="https://<?= $key === 'twitter' ? 'x.com' : ($key.'.com') ?>/hexcore"
+                     placeholder="https://<?= $key ?>.com/hexcore"
                      <?= !$ativo ? 'disabled' : '' ?>>
             </div>
           </div>
@@ -282,22 +275,14 @@ $slogans = [
               <p style="font-size:.73rem;color:var(--text-muted);margin-top:.3rem;">Mantida encriptada na base de dados — nunca incluída no código.</p>
             </div>
           </div>
-          <?php
-          $bufferPlataformas = [
-              'buffer_channel_instagram' => ['Instagram', 'bi-instagram',  '#E1306C'],
-              'buffer_channel_facebook'  => ['Facebook',  'bi-facebook',   '#1877F2'],
-              'buffer_channel_tiktok'    => ['TikTok',    'bi-tiktok',      'var(--text)'],
-              'buffer_channel_x'         => ['X/Twitter', 'bi-twitter-x',   'var(--text)'],
-          ];
-          foreach ($bufferPlataformas as $chave => [$nome, $icon, $cor]):
-          ?>
+          <?php foreach (RedeSocial::COM_BUFFER as $key): [$nome, $icon, $cor] = RedeSocial::PLATAFORMAS[$key]; ?>
           <div class="col-12 col-md-6">
             <div class="hx-form-group">
               <label class="hx-label">
                 <i class="bi <?= $icon ?>" style="color:<?= $cor ?>;"></i> <?= $nome ?> — Channel ID
               </label>
-              <input type="password" name="<?= $chave ?>" class="hx-input"
-                     value="<?= htmlspecialchars($configs[$chave] ?? '') ?>"
+              <input type="password" name="redes[<?= $key ?>][buffer_channel_id]" class="hx-input" maxlength="47"
+                     value="<?= htmlspecialchars($redes[$key]['buffer_channel_id'] ?? '') ?>"
                      placeholder="Encontrado no URL do canal em buffer.com">
             </div>
           </div>
@@ -377,7 +362,7 @@ $slogans = [
 </form>
 
 <!-- Limpeza de registos abandonados -->
-<?php if (hasRole(ROLE_ADMIN)): ?>
+<?php if (temPermissao('sistema.manutencao')): ?>
 <div class="hx-card p-4 mt-4" style="border:1px solid var(--border);">
   <div class="d-flex align-items-start gap-3">
     <i class="bi bi-trash3" style="font-size:1.4rem;color:var(--danger);flex-shrink:0;margin-top:.1rem;"></i>

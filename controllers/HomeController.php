@@ -4,6 +4,8 @@
 // agrega tudo o que aparece na homepage num único método
 // ============================================================
 
+require_once BASE_PATH . '/models/Produto.php';
+
 class HomeController {
 
     public function index(): void {
@@ -20,7 +22,7 @@ class HomeController {
             'SELECT p.*, c.titulo AS cat_titulo,
                     COALESCE(AVG(a.rating), 0) AS rating_avg,
                     COUNT(a.id) AS rating_count
-             FROM produtos p
+             FROM v_produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
              WHERE p.ativo = 1 AND p.destaque = 1
@@ -33,7 +35,7 @@ class HomeController {
         $ultimos = $db->query(
             'SELECT p.*, c.titulo AS cat_titulo,
                     COALESCE(AVG(a.rating), 0) AS rating_avg
-             FROM produtos p
+             FROM v_produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
              WHERE p.ativo = 1
@@ -47,7 +49,7 @@ class HomeController {
         $promos = $db->query(
             'SELECT p.*, c.titulo AS cat_titulo,
                     COALESCE(AVG(a.rating), 0) AS rating_avg
-             FROM produtos p
+             FROM v_produtos p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
              WHERE p.ativo = 1
@@ -59,11 +61,15 @@ class HomeController {
              LIMIT 8'
         )->fetchAll();
 
+        $destaque = Produto::comImagens($destaque);
+        $ultimos  = Produto::comImagens($ultimos);
+        $promos   = Produto::comImagens($promos);
+
         // todas as categorias activas com contagem de produtos (para o menu/grid de categorias)
         $categorias = $db->query(
             'SELECT c.*, COUNT(p.id) AS total
              FROM categorias c
-             LEFT JOIN produtos p ON p.categoria_id = c.id AND p.ativo = 1
+             LEFT JOIN v_produtos p ON p.categoria_id = c.id AND p.ativo = 1
              WHERE c.ativo = 1
              GROUP BY c.id
              ORDER BY total DESC'

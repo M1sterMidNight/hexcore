@@ -50,7 +50,7 @@ $pageTitle = 'Produtos'; ?>
             <div class="d-flex gap-1">
               <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/preview" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Preview" target="_blank"><i class="bi bi-eye"></i></a>
               <a href="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/editar" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"><i class="bi bi-pencil"></i></a>
-              <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+              <?php if (temPermissao('produtos.publicar')): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/toggle">
                 <?= csrfInput() ?>
                 <button type="submit" class="btn-hex <?=$pr['ativo']?'btn-hex-ghost':'btn-hex-primary'?>" style="padding:.2rem .6rem;font-size:.8rem;" title="<?=$pr['ativo']?'Desativar':'Ativar'?>">
@@ -58,7 +58,7 @@ $pageTitle = 'Produtos'; ?>
                 </button>
               </form>
               <?php endif; ?>
-              <?php if (hasRole(ROLE_GERENTE, ROLE_GERENTE_GERAL, ROLE_ADMIN)): ?>
+              <?php if (temPermissao('produtos.publicar')): ?>
               <form method="POST" action="<?= BASE_URL ?>/painel/produto/<?=$pr['id']?>/eliminar"
                     onsubmit="return confirmarEliminarProduto('<?= addslashes(htmlspecialchars($pr['titulo'])) ?>')">
                 <?= csrfInput() ?>

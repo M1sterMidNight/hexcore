@@ -76,7 +76,10 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
     </div>
     <div class="hx-form-group mb-3">
       <label class="hx-label">Resposta para <strong><?= htmlspecialchars($mensagem['nome']) ?></strong> (<?= htmlspecialchars($mensagem['email']) ?>)</label>
-      <div id="msg-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:140px;"></div>
+      <!-- o Quill põe a barra de ferramentas antes do #msg-quill-editor, por isso o estilo vai no invólucro -->
+      <div class="msg-editor">
+        <div id="msg-quill-editor"></div>
+      </div>
       <input type="hidden" id="resposta" name="resposta" required>
     </div>
     <div class="d-flex gap-2 align-items-center">
@@ -90,13 +93,13 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
-#msg-quill-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
-#msg-quill-editor .ql-container{border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
-#msg-quill-editor .ql-editor{color:var(--text);min-height:120px;}
-#msg-quill-editor .ql-editor.ql-blank::before{color:var(--text-dim);}
-#msg-quill-editor .ql-stroke{stroke:var(--text-muted)!important;}
-#msg-quill-editor .ql-fill{fill:var(--text-muted)!important;}
-#msg-quill-editor .ql-picker-label{color:var(--text-muted)!important;}
+.msg-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
+.msg-editor .ql-container{height:auto;background:var(--surface2);border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
+.msg-editor .ql-editor{color:var(--text);min-height:140px;}
+.msg-editor .ql-editor.ql-blank::before{color:var(--text-dim);}
+.msg-editor .ql-stroke{stroke:var(--text-muted)!important;}
+.msg-editor .ql-fill{fill:var(--text-muted)!important;}
+.msg-editor .ql-picker-label{color:var(--text-muted)!important;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>
