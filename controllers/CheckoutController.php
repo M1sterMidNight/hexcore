@@ -23,7 +23,7 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = $afterDiscount < PORTES_GRATIS_ACIMA ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount);
         $total         = $afterDiscount + $portes;
         $user          = currentUser();
 
@@ -119,7 +119,7 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
         $total         = max(0.01, $afterDiscount + $portes);
         $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
@@ -130,7 +130,7 @@ class CheckoutController {
              VALUES (?, ?, ?, ?, ?, (SELECT id FROM codigos_desconto WHERE codigo = ?), "pendente", ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
                     $tipoEntrega,
-                    $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                    $tipoEntrega === 'levantamento' ? lojaMorada() : $morada,
                     $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
                     $codigoPostal ?: null,
                     $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
@@ -246,13 +246,13 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
         $total         = max(0.01, $afterDiscount + $portes);
         $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
         $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto_id, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,(SELECT id FROM codigos_desconto WHERE codigo = ?),"pendente",?,?,?,?,?,?,?,?,?)')
            ->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo, $tipoEntrega,
-                      $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                      $tipoEntrega === 'levantamento' ? lojaMorada() : $morada,
                       $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
                       $codigoPostal ?: null, $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
         $encId = (int)$db->lastInsertId();
