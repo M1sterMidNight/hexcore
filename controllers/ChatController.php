@@ -106,6 +106,7 @@ class ChatController {
 
     public function escrever(): void {
         requirePermissao('chat.usar');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $canalId = $this->idDoCanal($_POST['canal'] ?? '');
         if (!$canalId) {
             $this->json(['ok' => false]); return;
@@ -167,6 +168,7 @@ class ChatController {
 
     public function marcarLida(): void {
         requirePermissao('chat.usar');
+        verifyCsrfToken($_POST['csrf_token'] ?? '');
         $canalId = $this->idDoCanal($_POST['canal'] ?? '');
         $lastId  = (int)($_POST['last_id'] ?? 0);
         if ($canalId && $lastId > 0) $this->marcarLidaInterno($canalId, $lastId);

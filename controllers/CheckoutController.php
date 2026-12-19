@@ -21,7 +21,7 @@ class CheckoutController {
         if (empty($items)) redirect('/carrinho');
 
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
+        $desconto      = $this->descontoAtual($db, $subtotal);
         $afterDiscount = max(0, $subtotal - $desconto);
         $portes        = calcularPortes($afterDiscount);
         $total         = $afterDiscount + $portes;
@@ -46,6 +46,7 @@ class CheckoutController {
 
         $csrf = $_POST['csrf_token'] ?? '';
         if (!verifyCsrfToken($csrf)) redirect('/checkout');
+        if (!currentUser()['email_verificado']) redirect('/checkout'); // a página do checkout explica porquê
 
         $db    = getDB();
         $items = $this->getCartItems($db);
@@ -87,6 +88,18 @@ class CheckoutController {
             redirect('/checkout');
         }
 
+        // totais calculados antes de guardar seja o que for, para um erro aqui não deixar dados a meio
+        $codigo        = $_SESSION['checkout_codigo'] ?? null;
+        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto      = $this->descontoAtual($db, $subtotal);
+        if ($codigo && empty($_SESSION['checkout_codigo'])) {
+            setFlash('error', 'O código de desconto ' . htmlspecialchars($codigo) . ' já não é válido. Confirma o novo total.');
+            redirect('/checkout');
+        }
+        $afterDiscount = max(0, $subtotal - $desconto);
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
+        $total         = max(0.01, $afterDiscount + $portes);
+
         // guardar NIF e contacto no perfil se solicitado
         if (!empty($_POST['guardar_dados_pessoais'])) {
             $db->prepare('UPDATE utilizadores SET nif=?, contacto=? WHERE id=?')
@@ -115,13 +128,6 @@ class CheckoutController {
             $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')
                ->execute([currentUserId(), $fatMorada, $fatCp ?: null, $fatCidade, $fatPais]);
         }
-
-        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
-        $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
-        $total         = max(0.01, $afterDiscount + $portes);
-        $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
         // crio a encomenda como "pendente" — só passa a "pago" quando o PayPal confirmar
         $db->prepare(
@@ -202,6 +208,10 @@ class CheckoutController {
     public function processarAjax(): void {
         requireLogin();
         header('Content-Type: application/json');
+        verifyCsrfToken(csrfDoPedido());
+        if (!currentUser()['email_verificado']) {
+            echo json_encode(['success' => false, 'error' => 'Tens de confirmar o teu email antes de fazer uma encomenda.']); exit;
+        }
 
         $db    = getDB();
         $items = $this->getCartItems($db);
@@ -225,6 +235,17 @@ class CheckoutController {
             echo json_encode(['success' => false, 'error' => 'Preenche a morada e a cidade.']); exit;
         }
 
+        // totais calculados antes de guardar seja o que for, para um erro aqui não deixar dados a meio
+        $codigo        = $_SESSION['checkout_codigo'] ?? null;
+        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+        $desconto      = $this->descontoAtual($db, $subtotal);
+        if ($codigo && empty($_SESSION['checkout_codigo'])) {
+            echo json_encode(['success' => false, 'error' => 'O código de desconto ' . $codigo . ' já não é válido. Atualiza a página para veres o novo total.']); exit;
+        }
+        $afterDiscount = max(0, $subtotal - $desconto);
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
+        $total         = max(0.01, $afterDiscount + $portes);
+
         if (!empty($_POST['guardar_dados_pessoais'])) {
             $db->prepare('UPDATE utilizadores SET nif=?, contacto=? WHERE id=?')->execute([$nif ?: null, $contacto ?: null, currentUserId()]);
         }
@@ -242,13 +263,6 @@ class CheckoutController {
         if (!empty($_POST['guardar_morada_fat']) && !$fatIgual && !empty($fatMorada)) {
             $db->prepare('INSERT INTO moradas (user_id, morada, codigo_postal, cidade, pais) VALUES (?,?,?,?,?)')->execute([currentUserId(), $fatMorada, $fatCp ?: null, $fatCidade, $fatPais]);
         }
-
-        $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-        $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
-        $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
-        $total         = max(0.01, $afterDiscount + $portes);
-        $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
         $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto_id, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,(SELECT id FROM codigos_desconto WHERE codigo = ?),"pendente",?,?,?,?,?,?,?,?,?)')
            ->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo, $tipoEntrega,
@@ -280,10 +294,11 @@ class CheckoutController {
         $total = (float)($_SESSION['pending_encomenda_total'] ?? 0);
         if (!$encId || $total <= 0) redirect('/checkout');
         $db  = getDB();
-        $enc = $db->prepare('SELECT status FROM encomendas WHERE id=? AND user_id=? LIMIT 1');
+        $enc = $db->prepare('SELECT status, total FROM encomendas WHERE id=? AND user_id=? LIMIT 1');
         $enc->execute([$encId, currentUserId()]);
         $row = $enc->fetch();
         if (!$row || $row['status'] !== 'pendente') redirect('/');
+        $total = (float)$row['total']; // o valor mostrado é o da BD, o mesmo que vai ser cobrado
         $pageTitle = 'Pagamento';
         require BASE_PATH . '/views/checkout/pagamento.php';
     }
@@ -293,47 +308,74 @@ class CheckoutController {
         requireLogin();
         header('Content-Type: application/json');
         $data  = json_decode(file_get_contents('php://input'), true) ?? [];
+        verifyCsrfToken(csrfDoPedido($data));
         $encId = (int)($data['enc_id'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
-        $total = (float)($_SESSION['pending_encomenda_total'] ?? 0);
-        if (!$encId || $total <= 0) { echo json_encode(['error' => 'Sessão inválida']); exit; }
+
+        // o valor a cobrar vem sempre da encomenda na BD, nunca do browser nem da sessão
+        $encomenda = $this->encomendaPendente(getDB(), $encId);
+        if (!$encomenda) { echo json_encode(['error' => 'Encomenda inválida ou já paga.']); exit; }
 
         require_once BASE_PATH . '/includes/paypal_orders.php';
         $token   = paypalGetAccessToken();
-        $orderId = $token ? paypalCreateOrder($total, $encId, $token) : '';
+        $orderId = $token ? paypalCreateOrder((float)$encomenda['total'], $encId, $token) : '';
 
         if (!$orderId) { echo json_encode(['error' => 'Erro ao contactar PayPal']); exit; }
         echo json_encode(['id' => $orderId]);
         exit;
     }
 
-    // AJAX — captura a ordem aprovada e processa o pagamento
+    // AJAX — confirma a ordem no PayPal, cobra, e só então dá a encomenda como paga
     public function capturarOrdemPaypal(): void {
         requireLogin();
         header('Content-Type: application/json');
         $data    = json_decode(file_get_contents('php://input'), true) ?? [];
-        $orderId = trim($data['order_id'] ?? '');
+        verifyCsrfToken(csrfDoPedido($data));
+        $orderId = trim((string)($data['order_id'] ?? ''));
         $encId   = (int)($_SESSION['pending_encomenda_id'] ?? $data['enc_id'] ?? 0);
-        if (!$orderId || !$encId) { echo json_encode(['error' => 'Dados inválidos']); exit; }
+        // o ID da ordem vai no endereço do pedido ao PayPal: só letras e números
+        if (!preg_match('/^[A-Za-z0-9]{1,50}$/', $orderId) || !$encId) { echo json_encode(['error' => 'Dados inválidos']); exit; }
+
+        // antes de cobrar: a encomenda tem de ser deste cliente e estar por pagar
+        $db        = getDB();
+        $encomenda = $this->encomendaPendente($db, $encId);
+        if (!$encomenda) { echo json_encode(['error' => 'Encomenda inválida ou já paga.']); exit; }
+        $total = (float)$encomenda['total'];
 
         require_once BASE_PATH . '/includes/paypal_orders.php';
-        $token  = paypalGetAccessToken();
-        $result = $token ? paypalCaptureOrder($orderId, $token) : [];
-        $status = $result['status'] ?? '';
+        $token = paypalGetAccessToken();
+        if (!$token) { echo json_encode(['error' => 'Erro ao contactar PayPal']); exit; }
 
-        if ($status !== 'COMPLETED') {
-            echo json_encode(['error' => 'Pagamento não completado: ' . $status]);
+        // a ordem aprovada tem de ser desta encomenda e do valor certo (o browser podia mandar outra ordem)
+        $unidade = paypalGetOrder($orderId, $token)['purchase_units'][0] ?? [];
+        if (($unidade['reference_id'] ?? '') !== 'HX-' . $encId
+            || !$this->valorIgual($unidade['amount']['value'] ?? '', $total)
+            || ($unidade['amount']['currency_code'] ?? '') !== PAYPAL_CURRENCY) {
+            error_log('[PayPal] a ordem ' . $orderId . ' não corresponde à encomenda ' . $encId . ' (' . number_format($total, 2, '.', '') . ' ' . PAYPAL_CURRENCY . ')');
+            echo json_encode(['error' => 'Esta ordem do PayPal não corresponde à encomenda.']); exit;
+        }
+
+        $result  = paypalCaptureOrder($orderId, $token);
+        $captura = $result['purchase_units'][0]['payments']['captures'][0] ?? [];
+        if (($result['status'] ?? '') !== 'COMPLETED' || ($captura['status'] ?? '') !== 'COMPLETED') {
+            echo json_encode(['error' => 'Pagamento não completado: ' . ($captura['status'] ?? $result['status'] ?? 'sem resposta')]);
             exit;
         }
 
-        $db  = getDB();
-        $enc = $db->prepare('SELECT * FROM encomendas WHERE id=? AND user_id=? AND status="pendente" LIMIT 1');
-        $enc->execute([$encId, currentUserId()]);
-        if (!$enc->fetch()) { echo json_encode(['error' => 'Encomenda inválida']); exit; }
+        // o registo do pagamento guarda o que o PayPal cobrou de facto
+        $valorPago = (string)($captura['amount']['value'] ?? '');
+        $txId      = (string)($captura['id'] ?? $orderId);
+        if (!$this->valorIgual($valorPago, $total) || ($captura['amount']['currency_code'] ?? '') !== PAYPAL_CURRENCY) {
+            error_log('[PayPal] a captura ' . $txId . ' da encomenda ' . $encId . ' cobrou ' . $valorPago . ' em vez de ' . number_format($total, 2, '.', ''));
+            echo json_encode(['error' => 'O valor cobrado não corresponde ao total. Contacta-nos com o número da encomenda (#' . $encId . ').']); exit;
+        }
 
-        $txId = $result['purchase_units'][0]['payments']['captures'][0]['id'] ?? $orderId;
-        $db->prepare('UPDATE encomendas SET status="pago" WHERE id=?')->execute([$encId]);
+        if (!$this->marcarPago($db, $encId)) {
+            // a encomenda mudou de estado entretanto (ex.: foi cancelada noutra janela), mas o dinheiro já foi cobrado
+            error_log('[PayPal] a captura ' . $txId . ' foi cobrada mas a encomenda ' . $encId . ' já não estava pendente');
+            echo json_encode(['error' => 'O pagamento foi cobrado, mas a encomenda #' . $encId . ' já não estava à espera dele. Contacta-nos para resolvermos.']); exit;
+        }
         $db->prepare('INSERT INTO pagamentos (encomenda_id, valor, metodo, paypal_tx_id, status) VALUES (?,?,"paypal",?,"pago")')
-           ->execute([$encId, $_SESSION['pending_encomenda_total'] ?? 0, $txId]);
+           ->execute([$encId, $valorPago, $txId]);
 
         $this->processarPagamento($encId, $db);
 
@@ -344,28 +386,32 @@ class CheckoutController {
         exit;
     }
 
-    // página de sucesso — o PayPal redireciona para cá depois do pagamento
+    // página de sucesso — só mostra a encomenda ao dono e nunca lhe muda o estado
+    // quem a dá como paga é o capturarOrdemPaypal() (ou o IPN), depois de o PayPal confirmar
     public function sucesso(): void {
+        requireLogin();
         $encId = (int)($_GET['enc'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
         if (!$encId) redirect('/');
 
         $db  = getDB();
-        // sem AND user_id porque a sessão pode estar vazia momentaneamente após redirect do PayPal
-        $enc = $db->prepare('SELECT * FROM encomendas WHERE id = ? LIMIT 1');
-        $enc->execute([$encId]);
+        $enc = $db->prepare('SELECT * FROM encomendas WHERE id = ? AND user_id = ? LIMIT 1');
+        $enc->execute([$encId, currentUserId()]);
         $encomenda = $enc->fetch();
-
         if (!$encomenda) redirect('/');
 
-        // às vezes o redirect do PayPal chega antes do IPN (webhook)
-        // nesse caso processo o pagamento aqui mesmo para não deixar o utilizador à espera
-        if ($encomenda['status'] === 'pendente') {
-            $db->prepare('UPDATE encomendas SET status = "pago" WHERE id = ?')->execute([$encId]);
-            $this->processarPagamento($encId, $db);
+        // sem pagamento confirmado não há "encomenda confirmada": mostro-a tal como está
+        if ($encomenda['status'] === 'pendente' || $encomenda['status'] === 'cancelado') {
+            if ($encomenda['status'] === 'pendente') {
+                setFlash('warning', 'Ainda não recebemos a confirmação do pagamento desta encomenda.');
+            }
+            redirect('/conta/encomenda/' . $encId);
         }
 
-        // limpo a sessão de checkout
-        unset($_SESSION['pending_encomenda_id'], $_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+        // limpo a sessão de checkout, se ainda for desta encomenda
+        if ((int)($_SESSION['pending_encomenda_id'] ?? 0) === $encId) {
+            unset($_SESSION['pending_encomenda_id'], $_SESSION['pending_encomenda_total'],
+                  $_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+        }
 
         $pageTitle = 'Encomenda confirmada';
         require BASE_PATH . '/views/checkout/sucesso.php';
@@ -373,10 +419,12 @@ class CheckoutController {
 
     // AJAX — cancela a encomenda pendente quando o popup é fechado
     public function cancelarEnc(): void {
+        requireLogin();
         header('Content-Type: application/json');
         $data  = json_decode(file_get_contents('php://input'), true) ?? [];
+        verifyCsrfToken(csrfDoPedido($data));
         $encId = (int)($data['enc_id'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
-        if ($encId && isLoggedIn()) {
+        if ($encId) {
             getDB()->prepare('UPDATE encomendas SET status="cancelado" WHERE id=? AND user_id=? AND status="pendente"')
                    ->execute([$encId, currentUserId()]);
         }
@@ -423,18 +471,44 @@ class CheckoutController {
             $enc->execute([$encId]);
             $encomenda = $enc->fetch();
 
-            // só processo se ainda estiver pendente (evita processar duas vezes)
+            // só processo se ainda estiver pendente e se o valor e a moeda baterem certo com a encomenda
             if ($encomenda && $encomenda['status'] === 'pendente') {
-                $db->prepare('UPDATE encomendas SET status = "pago" WHERE id = ?')->execute([$encId]);
-                $db->prepare(
-                    'INSERT INTO pagamentos (encomenda_id, valor, metodo, paypal_tx_id, status)
-                     VALUES (?, ?, "paypal", ?, "pago")'
-                )->execute([$encId, $valor, $txId]);
-                $this->processarPagamento($encId, $db);
+                if (!$this->valorIgual($data['mc_gross'] ?? '', (float)$encomenda['total'])
+                    || ($data['mc_currency'] ?? '') !== PAYPAL_CURRENCY) {
+                    error_log('[PayPal IPN] a encomenda ' . $encId . ' custa ' . $encomenda['total'] . ' mas o IPN trouxe '
+                        . ($data['mc_gross'] ?? '?') . ' ' . ($data['mc_currency'] ?? '?'));
+                } elseif ($this->marcarPago($db, $encId)) {
+                    $db->prepare(
+                        'INSERT INTO pagamentos (encomenda_id, valor, metodo, paypal_tx_id, status)
+                         VALUES (?, ?, "paypal", ?, "pago")'
+                    )->execute([$encId, $valor, $txId]);
+                    $this->processarPagamento($encId, $db);
+                }
             }
         }
         http_response_code(200); // o PayPal precisa de 200 ou volta a tentar
         exit;
+    }
+
+    // encomenda do cliente com sessão iniciada que ainda está à espera de pagamento (null se não for)
+    private function encomendaPendente(PDO $db, int $encId): ?array {
+        if ($encId <= 0) return null;
+        $s = $db->prepare("SELECT * FROM encomendas WHERE id = ? AND user_id = ? AND status = 'pendente' LIMIT 1");
+        $s->execute([$encId, currentUserId()]);
+        return $s->fetch() ?: null;
+    }
+
+    // passa a encomenda de "pendente" a "pago"; devolve false se já não estava pendente
+    // o UPDATE só apanha a encomenda uma vez, por isso o mesmo pagamento nunca é processado duas vezes
+    private function marcarPago(PDO $db, int $encId): bool {
+        $upd = $db->prepare("UPDATE encomendas SET status = 'pago' WHERE id = ? AND status = 'pendente'");
+        $upd->execute([$encId]);
+        return $upd->rowCount() === 1;
+    }
+
+    // compara um valor do PayPal ("12.50") com o total da encomenda, ao cêntimo
+    private function valorIgual($valor, float $esperado): bool {
+        return is_numeric($valor) && (int)round((float)$valor * 100) === (int)round($esperado * 100);
     }
 
     // após confirmação de pagamento: baixa o stock, limpa o carrinho, gera fatura
@@ -565,37 +639,19 @@ class CheckoutController {
             echo json_encode(['success' => false, 'message' => 'Código inválido.']); return;
         }
 
-        $db   = getDB();
-        $stmt = $db->prepare(
-            'SELECT * FROM v_codigos_desconto
-             WHERE codigo = ? AND ativo = 1
-               AND (validade IS NULL OR validade >= CURDATE())
-               AND (usos_max IS NULL OR usos_atuais < usos_max)
-             LIMIT 1'
-        );
-        $stmt->execute([$codigo]);
-        $cod = $stmt->fetch();
+        $db  = getDB();
+        $cod = $this->codigoAtivo($db, $codigo);
 
         if (!$cod) {
             echo json_encode(['success' => false, 'message' => 'Código inválido ou expirado.']); return;
         }
-
-        // verificar limite por conta
-        if ($cod['usos_max_por_conta'] && isLoggedIn()) {
-            $usosContaStmt = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=? AND codigo_desconto_id=? AND status NOT IN ('cancelado','pendente')");
-            $usosContaStmt->execute([currentUserId(), $cod['id']]);
-            if ((int)$usosContaStmt->fetchColumn() >= $cod['usos_max_por_conta']) {
-                echo json_encode(['success' => false, 'message' => 'Já atingiste o limite de usos deste código.']); return;
-            }
+        if ($this->limiteContaAtingido($db, $cod)) {
+            echo json_encode(['success' => false, 'message' => 'Já atingiste o limite de usos deste código.']); return;
         }
 
         $items    = $this->getCartItems($db);
         $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
-
-        // tipo "percentagem" → % do subtotal; senão → valor fixo (limitado ao subtotal)
-        $desconto = $cod['tipo'] === 'percentagem'
-            ? round($subtotal * $cod['desconto'] / 100, 2)
-            : min($cod['desconto'], $subtotal);
+        $desconto = $this->valorDesconto($cod, $subtotal);
 
         // guardo na sessão para usar no processar()
         $_SESSION['checkout_desconto'] = $desconto;
@@ -608,6 +664,50 @@ class CheckoutController {
             'total'    => max(0, $subtotal - $desconto),
             'codigo'   => $codigo,
         ]);
+    }
+
+    // código de desconto ativo, dentro da validade e com usos disponíveis (null se não houver)
+    private function codigoAtivo(PDO $db, string $codigo): ?array {
+        $stmt = $db->prepare(
+            'SELECT * FROM v_codigos_desconto
+             WHERE codigo = ? AND ativo = 1
+               AND (validade IS NULL OR validade >= CURDATE())
+               AND (usos_max IS NULL OR usos_atuais < usos_max)
+             LIMIT 1'
+        );
+        $stmt->execute([$codigo]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // true se o cliente já usou o código todas as vezes que o código permite por conta
+    private function limiteContaAtingido(PDO $db, array $cod): bool {
+        if (!$cod['usos_max_por_conta']) return false;
+        $s = $db->prepare("SELECT COUNT(*) FROM encomendas WHERE user_id=? AND codigo_desconto_id=? AND status NOT IN ('cancelado','pendente')");
+        $s->execute([currentUserId(), $cod['id']]);
+        return (int)$s->fetchColumn() >= $cod['usos_max_por_conta'];
+    }
+
+    // tipo "percentagem" → % do subtotal; senão → valor fixo (limitado ao subtotal)
+    private function valorDesconto(array $cod, float $subtotal): float {
+        return $cod['tipo'] === 'percentagem'
+            ? round($subtotal * $cod['desconto'] / 100, 2)
+            : min((float)$cod['desconto'], $subtotal);
+    }
+
+    // desconto do código guardado na sessão, recalculado agora com as regras de hoje
+    // (o valor guardado pode estar velho: o código expirou, esgotou ou o carrinho mudou)
+    // se o código deixou de servir, sai da sessão e o desconto passa a 0
+    private function descontoAtual(PDO $db, float $subtotal): float {
+        $codigo = $_SESSION['checkout_codigo'] ?? '';
+        if ($codigo === '') return 0.0;
+        $cod = $this->codigoAtivo($db, $codigo);
+        if (!$cod || $this->limiteContaAtingido($db, $cod)) {
+            unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
+            return 0.0;
+        }
+        $desconto = $this->valorDesconto($cod, $subtotal);
+        $_SESSION['checkout_desconto'] = $desconto;
+        return $desconto;
     }
 
     // confirma, antes de criar a encomenda, que cada artigo ainda pode ser vendido nessa quantidade

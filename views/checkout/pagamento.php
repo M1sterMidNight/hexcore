@@ -30,7 +30,7 @@ paypal.Buttons({
   createOrder: function() {
     return fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': '<?= generateCsrfToken() ?>' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<?= generateCsrfToken() ?>' },
       body: JSON.stringify({ enc_id: <?= $encId ?> })
     })
     .then(r => r.json())
@@ -42,7 +42,7 @@ paypal.Buttons({
   onApprove: function(data) {
     return fetch('<?= BASE_URL ?>/checkout/paypal/capturar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF': '<?= generateCsrfToken() ?>' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<?= generateCsrfToken() ?>' },
       body: JSON.stringify({ order_id: data.orderID, enc_id: <?= $encId ?> })
     })
     .then(r => r.json())

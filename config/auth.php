@@ -46,6 +46,11 @@ function verifyCsrfToken(string $token): bool {
     return true;
 }
 
+// token CSRF de um pedido AJAX: no corpo (JSON ou formulário) ou no cabeçalho X-CSRF-Token
+function csrfDoPedido(array $dados = []): string {
+    return (string)($dados['csrf_token'] ?? $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+}
+
 // helper para meter directamente no HTML dos formulários
 // <input type="hidden" name="csrf_token" value="...">
 function csrfInput(): string {

@@ -113,7 +113,8 @@ document.getElementById('newsletter-form')?.addEventListener('submit', async e =
   try {
     const r = await fetch('<?= BASE_URL ?>/newsletter', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest',
+                 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
       body: new URLSearchParams({ email })
     });
     const d = await r.json();
