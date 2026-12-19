@@ -116,9 +116,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                   </span>
                 </div>
                 <?php if ($portes === 0.0): ?>
-                <p style="font-size:.78rem;color:var(--success);margin:.2rem 0 0 1.7rem;">Envio grátis — encomenda acima de <?= number_format(PORTES_GRATIS_ACIMA,0,',','.') ?>€</p>
+                <p style="font-size:.78rem;color:var(--success);margin:.2rem 0 0 1.7rem;">Envio grátis — encomenda acima de <?= valorCurto(portesGratisAcima()) ?>€</p>
                 <?php else: ?>
-                <p style="font-size:.78rem;color:var(--text-dim);margin:.2rem 0 0 1.7rem;">Envio grátis em encomendas acima de <?= number_format(PORTES_GRATIS_ACIMA,0,',','.') ?>€</p>
+                <p style="font-size:.78rem;color:var(--text-dim);margin:.2rem 0 0 1.7rem;">Envio grátis em encomendas acima de <?= valorCurto(portesGratisAcima()) ?>€</p>
                 <?php endif; ?>
               </div>
             </label>
@@ -130,7 +130,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
                   <strong>Levantar na loja</strong>
                   <span class="ms-auto" style="font-size:.82rem;color:var(--success);">Grátis</span>
                 </div>
-                <p style="font-size:.78rem;color:var(--text-dim);margin:.2rem 0 0 1.7rem;"><?= LOJA_MORADA ?></p>
+                <p style="font-size:.78rem;color:var(--text-dim);margin:.2rem 0 0 1.7rem;"><?= htmlspecialchars(lojaMorada()) ?></p>
               </div>
             </label>
           </div>
@@ -325,6 +325,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <i class="bi bi-paypal" style="font-size:1.4rem;color:#003087;"></i>
             <span style="font-size:.85rem;color:var(--text-muted);">Pagamento seguro via PayPal</span>
           </div>
+          <?php if (PAYPAL_CLIENT_ID === ''): ?>
+          <p style="font-size:.83rem;color:var(--danger);margin:0;">O PayPal não está configurado (faltam as chaves em config/secrets.php).</p>
+          <?php endif; ?>
           <div id="paypal-button-container"></div>
           <div id="paypal-erro" style="display:none;color:var(--danger);font-size:.83rem;margin-top:.5rem;"></div>
 
@@ -400,7 +403,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 </div>
 
 <script>
-const PORTES        = <?= PORTES_VALOR ?>;
+const PORTES        = <?= json_encode(portesValor()) ?>;
+const GRATIS_ACIMA  = <?= json_encode(portesGratisAcima()) ?>;
+const IVA           = <?= json_encode(IVA_TAXA) ?>;
 const subtotalBruto = <?= $subtotal - $desconto ?>;
 const temMoradas    = <?= !empty($moradasGuardadas) ? 'true' : 'false' ?>;
 
@@ -423,15 +428,18 @@ function toggleEntrega(tipo) {
   if (inpMorada) inpMorada.required = envio && !temMoradas;
   if (inpCidade) inpCidade.required = envio && !temMoradas;
 
-  const portes = (envio && subtotalBruto < <?= PORTES_GRATIS_ACIMA ?>) ? PORTES : 0;
+  // o preço do envio mostra-se sempre na opção "Envio para morada", mesmo com "Levantar na loja" escolhido;
+  // só entra no total quando o envio está escolhido
+  const portesEnvio = subtotalBruto < GRATIS_ACIMA ? PORTES : 0;
+  const portes = envio ? portesEnvio : 0;
   const total  = subtotalBruto + portes;
-  const iva    = Math.round(total * 0.23 / 1.23 * 100) / 100;
+  const iva    = Math.round(total * IVA / (1 + IVA) * 100) / 100;
   const base   = Math.round((total - iva) * 100) / 100;
   const fmt    = v => v.toFixed(2).replace('.', ',');
 
   linhaPortes.style.display = envio ? '' : 'none';
   valPortes.innerHTML  = portes > 0 ? fmt(portes) + '€' : '<span style="color:var(--success);">Grátis</span>';
-  badgePortes.innerHTML = portes > 0 ? fmt(portes) + '€' : '<span style="color:var(--success);">Grátis</span>';
+  badgePortes.innerHTML = portesEnvio > 0 ? fmt(portesEnvio) + '€' : '<span style="color:var(--success);">Grátis</span>';
   valTotal.textContent = fmt(total) + '€';
   valIva.textContent   = fmt(iva);
   valBase.textContent  = fmt(base);
@@ -533,6 +541,7 @@ function mostrarErroPaypal(msg) {
 }
 </script>
 
+<?php if (PAYPAL_CLIENT_ID !== ''): // sem a chave o script do PayPal não carrega e o resto dava erro ?>
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 const overlay    = document.getElementById('paypal-overlay');
@@ -604,5 +613,6 @@ paypal.Buttons({
   style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 48 }
 }).render('#paypal-button-container');
 </script>
+<?php endif; ?>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

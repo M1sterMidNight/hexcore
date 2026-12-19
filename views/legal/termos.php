@@ -19,7 +19,7 @@
     <section>
       <h5 style="font-family:'Rajdhani',sans-serif;color:var(--accent);">3. Entrega</h5>
       <p>Os prazos de entrega são estimativos e podem variar conforme a transportadora e a zona geográfica. As encomendas são enviadas para o endereço indicado no momento da compra. A HEXCORE não é responsável por atrasos provocados por terceiros ou eventos fora do seu controlo.</p>
-      <p>O envio é gratuito em encomendas acima de <?= number_format(PORTES_GRATIS_ACIMA, 0, ',', '.') ?>€. Abaixo desse valor aplica-se uma taxa de <?= number_format(PORTES_VALOR, 2, ',', '.') ?>€.</p>
+      <p>O envio é gratuito em encomendas acima de <?= valorCurto(portesGratisAcima()) ?>€. Abaixo desse valor aplica-se uma taxa de <?= number_format(portesValor(), 2, ',', '.') ?>€.</p>
     </section>
 
     <section>
