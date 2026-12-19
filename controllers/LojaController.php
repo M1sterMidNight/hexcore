@@ -3,6 +3,16 @@ require_once BASE_PATH . '/models/Produto.php';
 
 class LojaController {
 
+    // filtro "Disponibilidade" da loja: valor no URL => estados de Produto::estadoStock() que apanha
+    // os nomes são os mesmos das etiquetas dos produtos
+    const FILTRO_DISP = [
+        'em_stock'      => ['disponivel', 'poucas_unidades'],
+        '3_5_dias'      => ['3_5_dias'],
+        'por_encomenda' => ['por_encomenda'],
+        'em_transito'   => ['em_transito'],
+        'esgotado'      => ['esgotado'],
+    ];
+
     public function index(): void {
         $db   = getDB();
         $data = $this->buildListing($db, []);
@@ -60,9 +70,10 @@ class LojaController {
 
         $db   = getDB();
         $like = '%' . $q . '%';
+        // o preço da sugestão é o de hoje: uma promoção fora das datas não conta
         $st   = $db->prepare(
             'SELECT p.titulo, p.slug, p.imagem_principal,
-                    COALESCE(p.preco_promo, p.preco) AS preco_final,
+                    ' . Produto::sqlPrecoAtivo('p') . ' AS preco_final,
                     c.titulo AS cat_titulo
              FROM v_produtos p JOIN categorias c ON p.categoria_id = c.id
              WHERE p.ativo = 1 AND (p.titulo LIKE ? OR EXISTS (SELECT 1 FROM produto_keywords k WHERE k.produto_id = p.id AND k.keyword LIKE ?))
@@ -93,7 +104,7 @@ class LojaController {
         $offset        = ($page - 1) * $perPage;
         $marcasFiltro  = array_filter((array)($_GET['marca'] ?? []));
         $dispFiltro    = array_filter((array)($_GET['disp']  ?? []));
-        $dispValidos   = ['em_stock','3_5_dias','por_encomenda','esgotado','em_transito'];
+        $dispValidos   = array_keys(self::FILTRO_DISP);
 
         $where  = ['p.ativo = 1'];
         $params = [];
@@ -105,10 +116,11 @@ class LojaController {
         }
         if ($catId)    { $where[] = 'p.categoria_id = ?';    $params[] = $catId; }
         if ($subcatId) { $where[] = 'p.subcategoria_id = ?'; $params[] = $subcatId; }
-        if ($promo)    { $where[] = 'p.preco_promo IS NOT NULL AND (p.promo_fim IS NULL OR p.promo_fim >= CURDATE())'; }
+        // preco_final, promo_ativa e estado_stock vêm de Produto::sqlCatalogo(), com as mesmas regras das etiquetas
+        if ($promo)    { $where[] = 'p.promo_ativa = 1'; }
         if ($destaque) { $where[] = 'p.destaque = 1'; }
-        if ($precoMin) { $where[] = 'COALESCE(p.preco_promo, p.preco) >= ?'; $params[] = $precoMin; }
-        if ($precoMax !== null) { $where[] = 'COALESCE(p.preco_promo, p.preco) <= ?'; $params[] = $precoMax; }
+        if ($precoMin) { $where[] = 'p.preco_final >= ?'; $params[] = $precoMin; }
+        if ($precoMax !== null) { $where[] = 'p.preco_final <= ?'; $params[] = $precoMax; }
         if ($marcasFiltro) {
             $marcasFiltro = array_map('intval', $marcasFiltro);
             $ph = implode(',', array_fill(0, count($marcasFiltro), '?'));
@@ -117,40 +129,43 @@ class LojaController {
         }
         $dispFiltro = array_values(array_intersect($dispFiltro, $dispValidos));
         if ($dispFiltro) {
-            $ph = implode(',', array_fill(0, count($dispFiltro), '?'));
-            $where[] = "p.disponibilidade_efetiva IN ($ph)";
-            $params  = array_merge($params, $dispFiltro);
+            $estados = array_merge(...array_map(fn($d) => self::FILTRO_DISP[$d], $dispFiltro));
+            $ph = implode(',', array_fill(0, count($estados), '?'));
+            $where[] = "p.estado_stock IN ($ph)";
+            $params  = array_merge($params, $estados);
         }
 
+        // p.id no fim desempata: sem ele, produtos com o mesmo preço podiam repetir-se ou faltar entre páginas
         $orderMap = [
             'novidade'       => 'p.created_at DESC',
-            'preco_asc'      => 'preco_final ASC',
-            'preco_desc'     => 'preco_final DESC',
+            'preco_asc'      => 'p.preco_final ASC',
+            'preco_desc'     => 'p.preco_final DESC',
             'avaliacao'      => 'rating_avg DESC',
             'nome'           => 'p.titulo ASC',
             'mais_vendidos'  => 'total_vendido DESC',
         ];
-        $orderBy  = $orderMap[$sort] ?? 'p.created_at DESC';
+        $orderBy  = ($orderMap[$sort] ?? 'p.created_at DESC') . ', p.id DESC';
         $whereStr = implode(' AND ', $where);
+        $catalogo = Produto::sqlCatalogo();
 
-        $stmtCount = $db->prepare("SELECT COUNT(*) FROM v_produtos p WHERE $whereStr");
+        $stmtCount = $db->prepare("SELECT COUNT(*) FROM $catalogo p WHERE $whereStr");
         $stmtCount->execute($params);
         $total      = (int)$stmtCount->fetchColumn();
         $totalPages = max(1, (int)ceil($total / $perPage));
 
+        // avaliações e vendas em subqueries: com JOINs as duas listas multiplicavam-se uma pela outra
+        // e o "mais vendidos" contava também encomendas por pagar e canceladas
         $stmtProd = $db->prepare(
             "SELECT p.*, c.titulo AS cat_titulo, m.nome AS marca_nome,
-                    COALESCE(p.preco_promo, p.preco) AS preco_final,
-                    COALESCE(AVG(a.rating), 0) AS rating_avg,
-                    COUNT(DISTINCT a.id) AS rating_count,
-                    COALESCE(SUM(ei.quantidade), 0) AS total_vendido
-             FROM v_produtos p
+                    (SELECT COALESCE(AVG(a.rating), 0) FROM avaliacoes a WHERE a.produto_id = p.id AND a.aprovado = 1) AS rating_avg,
+                    (SELECT COUNT(*) FROM avaliacoes a WHERE a.produto_id = p.id AND a.aprovado = 1) AS rating_count,
+                    (SELECT COALESCE(SUM(ei.quantidade), 0)
+                       FROM encomendas_itens ei JOIN encomendas en ON en.id = ei.encomenda_id
+                      WHERE ei.produto_id = p.id AND en.status IN ('pago','processando','enviado','entregue')) AS total_vendido
+             FROM $catalogo p
              JOIN categorias c ON p.categoria_id = c.id
              LEFT JOIN marcas m ON m.id = p.marca_id
-             LEFT JOIN avaliacoes a ON a.produto_id = p.id AND a.aprovado = 1
-             LEFT JOIN encomendas_itens ei ON ei.produto_id = p.id
-             LEFT JOIN encomendas en ON en.id = ei.encomenda_id AND en.status IN ('pago','enviado','entregue')
-             WHERE $whereStr GROUP BY p.id ORDER BY $orderBy
+             WHERE $whereStr ORDER BY $orderBy
              LIMIT $perPage OFFSET $offset"
         );
         $stmtProd->execute($params);

@@ -122,7 +122,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               '3_5_dias'      => '3-5 dias úteis',
               'por_encomenda' => 'Por encomenda',
               'em_transito'   => 'Em trânsito',
-              'esgotado'      => 'Esgotado',
+              'esgotado'      => 'Sem stock',
             ];
             function filterSection(string $id, string $label, int $count, bool $open): void { ?>
           <div class="mb-1">
@@ -253,6 +253,9 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
               'sort'     => $sort !== 'novidade' ? $sort : null,
               'promo'    => $promo ? 1 : null,
               'destaque' => $destaque ? 1 : null,
+              // sem estes dois, mudar de página perdia os filtros de marca e de disponibilidade
+              'marca'    => $marcasFiltro ?: null,
+              'disp'     => $dispFiltro ?: null,
             ]));
             ?>
             <a href="<?= $baseUrl ?>&p=<?= max(1,$page-1) ?>"
