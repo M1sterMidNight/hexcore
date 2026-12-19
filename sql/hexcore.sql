@@ -1116,7 +1116,8 @@ INSERT INTO `configuracoes` (`chave`, `valor`) VALUES
 ('buffer_api_key',   ''),
 -- sistema
 ('modo_manutencao',  '0'),
-('registos_abertos', '1');
+('registos_abertos', '1'),
+('pagamentos_ativos', '1'); -- 0 = checkout mostra um aviso em vez do PayPal (ex.: alojamento sem acesso ao PayPal)
 
 -- audit_log — gravado pela função auditLog() em config/auth.php
 -- dados_anteriores e dados_novos em JSON para diff completo de cada acção sensível

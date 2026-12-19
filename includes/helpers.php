@@ -39,6 +39,19 @@ function calcularPortes(float $valor, string $tipoEntrega = 'envio'): float {
     return ($tipoEntrega === 'envio' && $valor < portesGratisAcima()) ? portesValor() : 0.0;
 }
 
+// pagamentos online: devolve '' se estão disponíveis, senão a frase a mostrar ao cliente
+// desligam-se nas Definições do painel (o alojamento grátis do site não deixa o servidor contactar o PayPal)
+function motivoSemPagamentos(): string {
+    if ((getSiteConfigs()['pagamentos_ativos'] ?? '1') === '0') {
+        return 'Esta loja é um projeto de demonstração: os pagamentos online estão desligados.';
+    }
+    if (PAYPAL_CLIENT_ID === '' || PAYPAL_CLIENT_SECRET === '') {
+        error_log('[PayPal] faltam as chaves PAYPAL_CLIENT_ID e PAYPAL_CLIENT_SECRET em config/secrets.php');
+        return 'Os pagamentos online estão indisponíveis de momento. Tenta mais tarde.';
+    }
+    return '';
+}
+
 // morada da loja (levantamentos, emails), também das Definições do painel
 function lojaMorada(): string {
     $v = trim(getSiteConfigs()['morada'] ?? '');
