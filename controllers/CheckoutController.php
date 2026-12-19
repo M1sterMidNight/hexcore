@@ -633,7 +633,7 @@ class CheckoutController {
 
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
         $codigo = strtoupper(trim($data['codigo'] ?? ''));
-        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido($data);
 
         if (!verifyCsrfToken($csrf) || empty($codigo)) {
             echo json_encode(['success' => false, 'message' => 'Código inválido.']); return;

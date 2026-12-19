@@ -98,7 +98,7 @@ class ProdutoController {
         header('Content-Type: application/json');
         requireLogin();
 
-        $csrf   = $_POST['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido();
         $prodId = (int)($_POST['produto_id'] ?? 0);
         $rating = (int)($_POST['rating']     ?? 0);
         $titulo = trim($_POST['titulo']      ?? '');
