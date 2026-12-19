@@ -313,7 +313,7 @@ class ContaController {
             echo json_encode(['success' => false, 'redirect' => BASE_URL . '/login']); return;
         }
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
-        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido($data);
         $prodId = (int)($data['produto_id'] ?? 0);
 
         if (!verifyCsrfToken($csrf) || !$prodId) {
