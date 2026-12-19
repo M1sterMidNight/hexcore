@@ -98,6 +98,13 @@ function paypalCaptureOrder(string $orderId, string $token): array {
     return $data;
 }
 
+// lê uma ordem do PayPal (referência, valor e estado) — usado para a confirmar antes de cobrar
+function paypalGetOrder(string $orderId, string $token): array {
+    [$http, $data] = paypalPaymentsRequest('/v2/checkout/orders/' . rawurlencode($orderId), $token);
+    if ($http !== 200) paypalLogFalha('ler a ordem ' . $orderId, $http, '', json_encode($data));
+    return $data;
+}
+
 // ---------- reembolsos (Payments API v2) ----------
 
 // devolve dinheiro de uma captura; $valor no formato "12.50"

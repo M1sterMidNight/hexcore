@@ -547,6 +547,7 @@ function mostrarErroPaypal(msg) {
 const overlay    = document.getElementById('paypal-overlay');
 const overlayMsg = document.getElementById('overlay-msg');
 let encIdAtual   = null;
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
 
 function mostrarOverlay() { overlay.style.display = 'flex'; }
 function esconderOverlay() { overlay.style.display = 'none'; }
@@ -568,7 +569,7 @@ paypal.Buttons({
     encIdAtual = r.enc_id;
 
     const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
       body: JSON.stringify({ enc_id: r.enc_id })
     });
     const ord = await resp2.json().catch(() => ({ error: 'Erro PayPal' }));
@@ -581,7 +582,7 @@ paypal.Buttons({
     overlayMsg.textContent = 'A confirmar pagamento...';
     const r = await fetch('<?= BASE_URL ?>/checkout/paypal/capturar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
       body: JSON.stringify({ order_id: data.orderID })
     }).then(r => r.json()).catch(() => ({ error: 'Erro ao capturar' }));
     if (r.redirect) {
@@ -597,7 +598,7 @@ paypal.Buttons({
     const enc = encIdAtual;
     if (enc) {
       fetch('<?= BASE_URL ?>/checkout/cancelar-enc', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
         body: JSON.stringify({ enc_id: enc })
       }).finally(() => { window.location.href = '<?= BASE_URL ?>/checkout/cancelado?enc=' + enc; });
     } else {

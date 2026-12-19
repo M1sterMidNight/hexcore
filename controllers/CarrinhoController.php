@@ -99,6 +99,7 @@ class CarrinhoController {
     // remove o código de desconto da sessão
     public function removerDesconto(): void {
         header('Content-Type: application/json');
+        verifyCsrfToken(csrfDoPedido(json_decode(file_get_contents('php://input'), true) ?? []));
         unset($_SESSION['checkout_desconto'], $_SESSION['checkout_codigo']);
         echo json_encode(['success' => true]);
     }
