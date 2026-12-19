@@ -129,15 +129,29 @@ class ContaController {
         requireLogin();
         verifyCsrfToken($_POST['csrf_token'] ?? '');
         require_once BASE_PATH . '/models/Reembolso.php';
+        // quem cancelou a partir da página das devoluções volta para lá
+        $voltarDevolucoes = ($_POST['voltar'] ?? '') === 'devolucoes';
         try {
             Reembolso::cancelar((int)$id, currentUserId());
             setFlash('success', 'Pedido de reembolso cancelado.');
             $encId = (int)Reembolso::encontrar((int)$id)['encomenda_id'];
         } catch (DomainException $e) {
             setFlash('error', $e->getMessage());
-            redirect('/conta/encomendas');
+            redirect($voltarDevolucoes ? '/conta/devolucoes' : '/conta/encomendas');
         }
-        redirect('/conta/encomenda/' . $encId);
+        redirect($voltarDevolucoes ? '/conta/devolucoes' : '/conta/encomenda/' . $encId);
+    }
+
+    // página das devoluções — os pedidos de reembolso do cliente e as encomendas em que ainda pode fazer um
+    // o pedido em si continua a fazer-se na página da encomenda (pedirReembolso)
+    public function devolucoes(): void {
+        requireLogin();
+        require_once BASE_PATH . '/models/Reembolso.php';
+        $pedidos     = Reembolso::doCliente(currentUserId());
+        $porDevolver = Reembolso::encomendasPorDevolver(currentUserId());
+
+        $pageTitle = 'Devoluções';
+        require BASE_PATH . '/views/conta/devolucoes.php';
     }
 
     // fatura de uma encomenda — faz download do PDF; só o dono consegue aceder
@@ -204,6 +218,16 @@ class ContaController {
         $stmt = $db->prepare('SELECT * FROM tickets WHERE user_id = ? ORDER BY created_at DESC');
         $stmt->execute([currentUserId()]);
         $tickets   = $stmt->fetchAll();
+
+        // encomendas do cliente, para o campo "Encomenda (opcional)" do novo ticket
+        $stmt = $db->prepare('SELECT id, total, created_at FROM encomendas WHERE user_id = ? ORDER BY created_at DESC LIMIT 50');
+        $stmt->execute([currentUserId()]);
+        $encomendasCliente = $stmt->fetchAll();
+        // vindo do botão "Suporte" de uma encomenda (?encomenda=ID), o novo ticket abre já com ela escolhida
+        $encomendaEscolhida = (int)($_GET['encomenda'] ?? 0);
+        if (!in_array($encomendaEscolhida, array_map('intval', array_column($encomendasCliente, 'id')), true)) $encomendaEscolhida = 0;
+
+        require_once BASE_PATH . '/models/Ticket.php';
         $pageTitle = 'Os meus tickets';
         require BASE_PATH . '/views/conta/tickets.php';
     }

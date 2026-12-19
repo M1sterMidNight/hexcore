@@ -31,7 +31,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <div class="flex-grow-1">
               <p style="font-weight:600;margin:0;font-size:.9rem;"><?= htmlspecialchars($t['assunto']) ?></p>
               <p class="text-muted mb-0" style="font-size:.75rem;">
-                <?= ucfirst($t['tipo']) ?> · <?= date('d/m/Y', strtotime($t['created_at'])) ?>
+                <?= Ticket::TIPOS[$t['tipo']] ?? ucfirst($t['tipo']) ?> · <?= date('d/m/Y', strtotime($t['created_at'])) ?><?= $t['encomenda_id'] ? ' · Encomenda #' . (int)$t['encomenda_id'] : '' ?>
               </p>
             </div>
             <!-- badge: verde se resolvido, azul se em análise, amarelo se aberto -->
@@ -60,13 +60,28 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <form method="POST" action="<?= BASE_URL ?>/conta/ticket">
         <?= csrfInput() ?>
         <div class="hx-form-group">
-          <label class="hx-label">Tipo</label>
-          <select name="tipo" class="hx-input">
+          <label class="hx-label" for="ticket-tipo">Tipo</label>
+          <select id="ticket-tipo" name="tipo" class="hx-input">
             <option value="suporte">Suporte</option>
             <option value="reclamacao">Reclamação</option>
             <option value="devolucao">Devolução</option>
           </select>
+          <!-- o pedido de reembolso faz-se na página Devoluções; este tipo de ticket é para conversar com a equipa -->
+          <p id="ticket-aviso-devolucao" class="text-muted mt-2 mb-0" style="display:none;font-size:.8rem;">
+            Para pedir o reembolso de uma encomenda usa a página <a href="<?= BASE_URL ?>/conta/devolucoes" style="color:var(--accent);">Devoluções</a>. Este ticket é só para dúvidas.
+          </p>
         </div>
+        <?php if ($encomendasCliente): ?>
+        <div class="hx-form-group">
+          <label class="hx-label" for="ticket-encomenda">Encomenda (opcional)</label>
+          <select id="ticket-encomenda" name="encomenda_id" class="hx-input">
+            <option value="">Nenhuma</option>
+            <?php foreach ($encomendasCliente as $e): ?>
+            <option value="<?= $e['id'] ?>" <?= (int)$e['id'] === $encomendaEscolhida ? 'selected' : '' ?>>#<?= $e['id'] ?> · <?= date('d/m/Y', strtotime($e['created_at'])) ?> · <?= number_format((float)$e['total'], 2, ',', '.') ?>€</option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
         <div class="hx-form-group">
           <label class="hx-label">Assunto *</label>
           <input type="text" name="assunto" class="hx-input" maxlength="255" data-counter placeholder="Descreve brevemente..." required>
@@ -83,5 +98,16 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
     </div>
   </div>
 </div>
+
+<script>
+// o aviso das devoluções só aparece com o tipo "Devolução"
+document.getElementById('ticket-tipo').addEventListener('change', function () {
+  document.getElementById('ticket-aviso-devolucao').style.display = this.value === 'devolucao' ? '' : 'none';
+});
+<?php if ($encomendaEscolhida): ?>
+// vindo do botão "Suporte" de uma encomenda: abre logo o novo ticket
+document.addEventListener('DOMContentLoaded', function () { openModal('modal-ticket'); });
+<?php endif; ?>
+</script>
 
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>
