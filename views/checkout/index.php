@@ -325,10 +325,13 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <i class="bi bi-paypal" style="font-size:1.4rem;color:#003087;"></i>
             <span style="font-size:.85rem;color:var(--text-muted);">Pagamento seguro via PayPal</span>
           </div>
-          <?php if (PAYPAL_CLIENT_ID === ''): ?>
-          <p style="font-size:.83rem;color:var(--danger);margin:0;">O PayPal não está configurado (faltam as chaves em config/secrets.php).</p>
-          <?php endif; ?>
+          <?php if ($semPagamentos !== ''): ?>
+          <div class="hx-alert hx-alert-warning mb-0">
+            <i class="bi bi-info-circle-fill"></i> <?= htmlspecialchars($semPagamentos) ?>
+          </div>
+          <?php else: ?>
           <div id="paypal-button-container"></div>
+          <?php endif; ?>
           <div id="paypal-erro" style="display:none;color:var(--danger);font-size:.83rem;margin-top:.5rem;"></div>
 
           <!-- overlay de pagamento em curso -->
@@ -541,7 +544,7 @@ function mostrarErroPaypal(msg) {
 }
 </script>
 
-<?php if (PAYPAL_CLIENT_ID !== ''): // sem a chave o script do PayPal não carrega e o resto dava erro ?>
+<?php if ($semPagamentos === ''): // sem pagamentos o script do PayPal não carrega e o resto dava erro ?>
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 const overlay    = document.getElementById('paypal-overlay');

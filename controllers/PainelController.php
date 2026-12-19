@@ -1439,7 +1439,7 @@ class PainelController {
         $chavesPermitidas = [
             'site_nome', 'site_descricao', 'email_contacto', 'telefone', 'morada',
             'envio_custo', 'envio_gratis_acima',
-            'modo_manutencao', 'registos_abertos',
+            'modo_manutencao', 'registos_abertos', 'pagamentos_ativos',
             'buffer_api_key',
             // dados fiscais — usados nas faturas
             'empresa_nome', 'empresa_nif', 'empresa_capital',
