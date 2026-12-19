@@ -113,6 +113,7 @@ $routes = [
     'GET /conta/encomenda/{id}'      => ['ContaController',     'encomenda'],
     'POST /conta/encomenda/{id}/reembolso' => ['ContaController', 'pedirReembolso'],
     'POST /conta/reembolso/{id}/cancelar'  => ['ContaController', 'cancelarReembolso'],
+    'GET /conta/devolucoes'          => ['ContaController',     'devolucoes'],
     'GET /conta/fatura/{id}'         => ['ContaController',     'fatura'],
     'GET /conta/reparacoes'          => ['ContaController',     'reparacoes'],
     'GET /conta/reparacao/{id}'      => ['ContaController',     'reparacao'],

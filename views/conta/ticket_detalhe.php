@@ -25,6 +25,10 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
         <p class="hx-label">Assunto</p><h5><?= htmlspecialchars($ticket['assunto']) ?></h5>
         <p class="hx-label mt-3">Descrição</p>
         <p class="text-muted"><?= nl2br(htmlspecialchars($ticket['descricao'])) ?></p>
+        <?php if ($ticket['encomenda_id']): ?>
+        <p class="hx-label mt-3">Encomenda</p>
+        <p class="mb-0"><a href="<?= BASE_URL ?>/conta/encomenda/<?= (int)$ticket['encomenda_id'] ?>" style="color:var(--accent);">#<?= (int)$ticket['encomenda_id'] ?></a></p>
+        <?php endif; ?>
       </div>
 
       <!-- respostas da equipa — escritas no painel admin pelo trabalhador/gerente -->

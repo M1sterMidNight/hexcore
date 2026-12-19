@@ -54,7 +54,10 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
           </div>
           <div class="col-12">
             <label class="hx-label">Resposta</label>
-            <div id="ticket-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:120px;"></div>
+            <!-- o Quill põe a barra de ferramentas antes do #ticket-quill-editor, por isso o estilo vai no invólucro -->
+            <div class="ticket-editor">
+              <div id="ticket-quill-editor"></div>
+            </div>
             <input type="hidden" id="resposta" name="resposta">
             <small class="text-muted">Deixa em branco para mudar só o estado.</small>
           </div>
@@ -67,12 +70,13 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
-#ticket-quill-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
-#ticket-quill-editor .ql-container{border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
-#ticket-quill-editor .ql-editor{color:var(--text);min-height:100px;}
-#ticket-quill-editor .ql-stroke{stroke:var(--text-muted)!important;}
-#ticket-quill-editor .ql-fill{fill:var(--text-muted)!important;}
-#ticket-quill-editor .ql-picker-label{color:var(--text-muted)!important;}
+/* o Quill dá height:100% à caixa do texto; dentro de uma coluna do Bootstrap ela crescia por cima do botão Guardar */
+.ticket-editor .ql-toolbar{border-color:var(--border)!important;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}
+.ticket-editor .ql-container{height:auto;background:var(--surface2);border-color:var(--border)!important;border-radius:0 0 var(--radius) var(--radius);font-size:.88rem;}
+.ticket-editor .ql-editor{color:var(--text);min-height:120px;}
+.ticket-editor .ql-stroke{stroke:var(--text-muted)!important;}
+.ticket-editor .ql-fill{fill:var(--text-muted)!important;}
+.ticket-editor .ql-picker-label{color:var(--text-muted)!important;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>
@@ -101,6 +105,12 @@ $pageTitle = 'Ticket #'.$ticket['id']; ?>
       <div class="p-3">
         <p class="hx-label mb-0">Nome</p><p><?= htmlspecialchars($ticket['cliente']) ?></p>
         <p class="hx-label mb-0">Email</p><p><a href="mailto:<?= htmlspecialchars($ticket['email']) ?>"><?= htmlspecialchars($ticket['email']) ?></a></p>
+        <p class="hx-label mb-0">Tipo</p><p><?= htmlspecialchars(Ticket::TIPOS[$ticket['tipo']] ?? $ticket['tipo']) ?></p>
+        <?php if ($ticket['encomenda_id']): ?>
+        <!-- o link só aparece a quem pode abrir encomendas no painel -->
+        <p class="hx-label mb-0">Encomenda</p>
+        <p><?php if (temPermissao('encomendas.gerir')): ?><a href="<?= BASE_URL ?>/painel/encomenda/<?= (int)$ticket['encomenda_id'] ?>">#<?= (int)$ticket['encomenda_id'] ?></a><?php else: ?>#<?= (int)$ticket['encomenda_id'] ?><?php endif; ?></p>
+        <?php endif; ?>
         <p class="hx-label mb-0">Aberto em</p><p class="text-muted"><?= date('d/m/Y H:i',strtotime($ticket['created_at'])) ?></p>
         <!-- última actualização só aparece se o ticket já tiver sido respondido/tratado -->
         <?php if ($respostas): ?><p class="hx-label mb-0">Última atualização</p><p class="text-muted"><?= date('d/m/Y H:i',strtotime($ticket['updated_at'])) ?></p><?php endif; ?>

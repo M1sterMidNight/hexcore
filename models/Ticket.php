@@ -8,6 +8,9 @@ class Ticket {
 
     const ESTADOS = ['aberto', 'em_analise', 'resolvido', 'fechado'];
 
+    // tipo => texto para mostrar
+    const TIPOS = ['suporte' => 'Suporte', 'reclamacao' => 'Reclamação', 'devolucao' => 'Devolução'];
+
     // encontra um ticket pelo id
     // $userId opcional — garante que o cliente só vê os seus tickets
     public static function findById(int $id, ?int $userId = null): ?array {

@@ -74,7 +74,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 
             <?php $itensReembolso = array_filter($sitReembolso['itens'], fn($i) => $i['quantidade_disponivel'] > 0); ?>
             <?php if ($sitReembolso['elegivel'] && $itensReembolso): ?>
-            <details>
+            <!-- vindo da página das devoluções (?devolver=1) o formulário já aparece aberto -->
+            <details<?= isset($_GET['devolver']) ? ' open' : '' ?>>
               <summary style="cursor:pointer;font-size:.9rem;color:var(--accent);">Pedir reembolso</summary>
               <form method="POST" action="<?= BASE_URL ?>/conta/encomenda/<?= $encomenda['id'] ?>/reembolso" class="mt-3">
                 <?= csrfInput() ?>
@@ -120,7 +121,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             </a>
             <?php endif; ?>
             <!-- abrir ticket de suporte para esta encomenda -->
-            <a href="<?= BASE_URL ?>/conta/tickets" class="btn-hex btn-hex-ghost" style="flex:1;justify-content:center;font-size:.82rem;">
+            <a href="<?= BASE_URL ?>/conta/tickets?encomenda=<?= $encomenda['id'] ?>" class="btn-hex btn-hex-ghost" style="flex:1;justify-content:center;font-size:.82rem;">
               <i class="bi bi-headset"></i> Suporte
             </a>
           </div>

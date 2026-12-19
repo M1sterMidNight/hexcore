@@ -28,6 +28,7 @@ $user = currentUser();
   $links = [
     '/conta'            => ['bi-house',    'Dashboard'],
     '/conta/encomendas' => ['bi-box-seam', 'Encomendas'],
+    '/conta/devolucoes' => ['bi-arrow-counterclockwise', 'Devoluções'],
     '/conta/reparacoes' => ['bi-tools',    'Reparações'],
     '/conta/tickets'    => ['bi-headset',  'Tickets / Suporte'],
     '/conta/wishlist'   => ['bi-heart',    'Wishlist'],

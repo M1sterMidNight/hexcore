@@ -77,6 +77,57 @@ class Reembolso {
         return $st->fetchAll();
     }
 
+    // todos os pedidos de um cliente, do mais recente para o mais antigo, cada um com os seus produtos em 'itens'
+    public static function doCliente(int $clienteId): array {
+        $db = getDB();
+        $st = $db->prepare(
+            'SELECT r.* FROM reembolsos r
+             JOIN encomendas e ON e.id = r.encomenda_id
+             WHERE e.user_id = ? ORDER BY r.id DESC'
+        );
+        $st->execute([$clienteId]);
+        $pedidos = [];
+        foreach ($st->fetchAll() as $r) $pedidos[(int)$r['id']] = $r + ['itens' => []];
+
+        // os produtos de todos os pedidos de uma vez, em vez de uma consulta por pedido
+        $st = $db->prepare(
+            'SELECT ri.reembolso_id, ri.quantidade, COALESCE(ei.titulo_snapshot, p.titulo) AS titulo
+             FROM reembolsos_itens ri
+             JOIN reembolsos r        ON r.id = ri.reembolso_id
+             JOIN encomendas e        ON e.id = r.encomenda_id
+             JOIN encomendas_itens ei ON ei.id = ri.encomenda_item_id
+             LEFT JOIN produtos p     ON p.id = ei.produto_id
+             WHERE e.user_id = ? ORDER BY ei.id'
+        );
+        $st->execute([$clienteId]);
+        foreach ($st->fetchAll() as $it) $pedidos[(int)$it['reembolso_id']]['itens'][] = $it;
+
+        return array_values($pedidos);
+    }
+
+    // encomendas do cliente em que ainda pode pedir um reembolso, da mais recente para a mais antiga
+    // usa as mesmas regras do formulário da página da encomenda; 'artigos' = unidades que ainda pode devolver
+    public static function encomendasPorDevolver(int $clienteId): array {
+        // primeiro um filtro barato na BD, para só calcular a situação das que têm hipótese
+        $marcas = implode(',', array_fill(0, count(self::ESTADOS_ENCOMENDA), '?'));
+        $st = getDB()->prepare(
+            "SELECT e.id FROM encomendas e
+             WHERE e.user_id = ? AND e.status IN ($marcas)
+               AND EXISTS (SELECT 1 FROM pagamentos p WHERE p.encomenda_id = e.id AND p.status IN ('pago','reembolsado'))
+             ORDER BY e.id DESC"
+        );
+        $st->execute([$clienteId, ...self::ESTADOS_ENCOMENDA]);
+
+        $lista = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $encId) {
+            $sit     = self::situacao((int)$encId);
+            $artigos = array_sum(array_column($sit['itens'], 'quantidade_disponivel'));
+            if (!$sit['elegivel'] || $artigos === 0) continue;
+            $lista[] = $sit['encomenda'] + ['artigos' => $artigos];
+        }
+        return $lista;
+    }
+
     // tudo o que é preciso para decidir se uma encomenda pode ser reembolsada e em quanto
     // pago / reembolsado / disponivel vêm em cêntimos
     public static function situacao(int $encId): array {
