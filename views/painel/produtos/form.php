@@ -133,6 +133,9 @@ $isEdit    = !empty($produto['id']);
           <div class="col-6 col-md-3">
             <label class="hx-label" for="stock">Stock</label>
             <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
+            <?php if (($produto['stock_reservado'] ?? 0) > 0): ?>
+            <small class="text-muted" style="font-size:.75rem;"><?= (int)$produto['stock_reservado'] ?> já paga(s), à espera de restock</small>
+            <?php endif; ?>
           </div>
           <div class="col-6 col-md-3">
             <label class="hx-label" for="stock_minimo">Stock mínimo</label>
@@ -255,11 +258,14 @@ $isEdit    = !empty($produto['id']);
         <div class="hx-form-group mb-3">
           <label class="hx-label" for="disponibilidade">Disponibilidade</label>
           <select id="disponibilidade" name="disponibilidade" class="hx-input">
-            <option value="">Automática (em stock / esgotado)</option>
-            <option value="3_5_dias"      <?= ($produto['disponibilidade'] ?? '') === '3_5_dias'      ? 'selected' : '' ?>>3-5 dias úteis</option>
-            <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda</option>
-            <option value="em_transito"   <?= ($produto['disponibilidade'] ?? '') === 'em_transito'   ? 'selected' : '' ?>>Em trânsito</option>
+            <option value="">Automática (pelo stock e pelo restock a caminho)</option>
+            <option value="por_encomenda" <?= ($produto['disponibilidade'] ?? '') === 'por_encomenda' ? 'selected' : '' ?>>Por encomenda (vende-se mesmo sem stock)</option>
           </select>
+        </div>
+        <div class="hx-form-group mb-3">
+          <label class="hx-label" for="limite_por_encomenda">Limite por encomenda <small class="text-muted" style="font-weight:400;">vazio = sem limite</small></label>
+          <input type="number" id="limite_por_encomenda" name="limite_por_encomenda" class="hx-input" min="1" autocomplete="off"
+                 placeholder="Sem limite" value="<?= htmlspecialchars((string)($produto['limite_por_encomenda'] ?? '')) ?>">
         </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100 mb-2"><i class="bi bi-floppy"></i> Guardar produto</button>
         <?php if ($isEdit && !empty($produto['slug'])): ?>

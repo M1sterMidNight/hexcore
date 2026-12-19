@@ -3,7 +3,19 @@
 // paypal_orders.php — PayPal Orders API v2 (JS SDK popup)
 // ============================================================
 
+// escreve no log do PHP porque é que um pedido ao PayPal falhou
+// (para o cliente só aparece "Erro ao contactar PayPal"; o motivo verdadeiro fica aqui)
+function paypalLogFalha(string $onde, int $http, string $erroCurl, $resposta): void {
+    error_log('[PayPal] falhou ao ' . $onde . ' — HTTP ' . $http
+        . ($erroCurl !== '' ? ' — cURL: ' . $erroCurl : '')
+        . ' — resposta: ' . substr(is_string($resposta) ? $resposta : '', 0, 500));
+}
+
 function paypalGetAccessToken(): string {
+    if (PAYPAL_CLIENT_ID === '' || PAYPAL_CLIENT_SECRET === '') {
+        error_log('[PayPal] faltam as chaves PAYPAL_CLIENT_ID e PAYPAL_CLIENT_SECRET em config/secrets.php');
+        return '';
+    }
     $ch = curl_init(PAYPAL_API_BASE . '/v1/oauth2/token');
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
@@ -14,9 +26,12 @@ function paypalGetAccessToken(): string {
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
-    $res = curl_exec($ch);
+    $res  = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $erro = curl_error($ch);
     curl_close($ch);
-    $data = json_decode($res, true);
+    $data = json_decode((string)$res, true);
+    if (empty($data['access_token'])) paypalLogFalha('pedir o token', $http, $erro, $res);
     return $data['access_token'] ?? '';
 }
 
@@ -51,9 +66,12 @@ function paypalCreateOrder(float $total, int $encId, string $token): string {
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
-    $res = curl_exec($ch);
+    $res  = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $erro = curl_error($ch);
     curl_close($ch);
-    $data = json_decode($res, true);
+    $data = json_decode((string)$res, true);
+    if (empty($data['id'])) paypalLogFalha('criar a ordem da encomenda ' . $encId, $http, $erro, $res);
     return $data['id'] ?? '';
 }
 
@@ -70,9 +88,14 @@ function paypalCaptureOrder(string $orderId, string $token): array {
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
-    $res = curl_exec($ch);
+    $res  = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $erro = curl_error($ch);
     curl_close($ch);
-    return json_decode($res, true) ?? [];
+    $data = json_decode((string)$res, true);
+    if (!is_array($data)) $data = [];
+    if (($data['status'] ?? '') !== 'COMPLETED') paypalLogFalha('capturar a ordem ' . $orderId, $http, $erro, $res);
+    return $data;
 }
 
 // ---------- reembolsos (Payments API v2) ----------

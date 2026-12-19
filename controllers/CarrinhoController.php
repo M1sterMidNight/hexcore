@@ -3,7 +3,9 @@
 // CarrinhoController.php — gestão do carrinho de compras
 // funciona para guests (via session_id) e utilizadores logados
 // todas as acções de adicionar/atualizar/remover são AJAX (JSON)
+// quantas unidades cabem de cada artigo vem de Produto::estadoAtual()
 // ============================================================
+require_once BASE_PATH . '/models/Produto.php';
 
 class CarrinhoController {
 
@@ -58,6 +60,16 @@ class CarrinhoController {
         $db       = getDB();
         $items    = $this->getCartItems($db);
         $subtotal = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
+
+        // máximo de cada linha: o que o artigo permite menos o que está nas outras linhas do mesmo artigo (variantes)
+        $noCarrinho = [];
+        foreach ($items as $i) $noCarrinho[$i['produto_id']] = ($noCarrinho[$i['produto_id']] ?? 0) + $i['qt'];
+        $maxArtigo = [];
+        foreach ($items as &$i) {
+            $maxArtigo[$i['produto_id']] ??= Produto::estadoAtual((int)$i['produto_id'])['max'];
+            $i['max_linha'] = max(0, $maxArtigo[$i['produto_id']] - ($noCarrinho[$i['produto_id']] - $i['qt']));
+        }
+        unset($i);
         $codigo   = $_SESSION['checkout_codigo'] ?? '';
         $desconto = 0.0;
 
@@ -107,14 +119,15 @@ class CarrinhoController {
         }
 
         $db   = getDB();
-        $prod = $db->prepare('SELECT id, stock FROM produtos WHERE id = ? AND ativo = 1 LIMIT 1');
+        $prod = $db->prepare('SELECT id FROM produtos WHERE id = ? AND ativo = 1 LIMIT 1');
         $prod->execute([$prodId]);
         $produto = $prod->fetch();
 
         if (!$produto) {
             echo json_encode(['success' => false, 'error' => 'Produto não encontrado.']); return;
         }
-        if ($produto['stock'] <= 0) {
+        $max = Produto::estadoAtual($prodId)['max'];
+        if ($max <= 0) {
             echo json_encode(['success' => false, 'error' => 'Produto esgotado.']); return;
         }
 
@@ -145,9 +158,16 @@ class CarrinhoController {
         }
         $row = $exist->fetch();
 
+        // o limite é por artigo: as variantes do mesmo produto contam juntas
+        $noCarrinho = $this->quantidadeNoCarrinho($db, $prodId);
+        if ($noCarrinho >= $max) {
+            echo json_encode(['success' => false, 'error' => "Já tens o máximo ($max) deste artigo no carrinho.", 'csrf' => generateCsrfToken()]); return;
+        }
+        $qt = min($qt, $max - $noCarrinho);
+
         if ($row) {
-            // já existe → somo mas não deixo ultrapassar o stock
-            $newQt = min($row['qt'] + $qt, $produto['stock']);
+            // já existe → somo à linha que lá está
+            $newQt = $row['qt'] + $qt;
             $db->prepare('UPDATE carrinho SET qt = ? WHERE id = ?')->execute([$newQt, $row['id']]);
         } else {
             $db->prepare(
@@ -176,21 +196,23 @@ class CarrinhoController {
             ? ['user_id = ?', [currentUserId()]]
             : ['session_id = ? AND user_id IS NULL', [$this->getSessionId()]];
 
-        // busca preço e stock real do produto para validar e devolver ao JS
+        // busca o preço e o artigo da linha, só se pertencer a este carrinho
         $infoStmt = $db->prepare(
-            'SELECT COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') AS preco_final, p.stock
+            'SELECT COALESCE(pv.preco, ' . self::PRECO_ATIVO . ') AS preco_final, c.produto_id, c.qt
              FROM carrinho c JOIN produtos p ON p.id = c.produto_id
-             LEFT JOIN produto_variantes pv ON pv.id = c.variante_id WHERE c.id = ? LIMIT 1'
+             LEFT JOIN produto_variantes pv ON pv.id = c.variante_id WHERE c.id = ? AND c.' . $cond[0] . ' LIMIT 1'
         );
-        $infoStmt->execute([$itemId]);
+        $infoStmt->execute(array_merge([$itemId], $cond[1]));
         $info = $infoStmt->fetch();
 
         if (!$info) {
             echo json_encode(['success' => false]); return;
         }
 
-        $stock = (int)$info['stock'];
-        $qt    = max(1, min($stock, $qtPed));
+        $max    = Produto::estadoAtual((int)$info['produto_id'])['max'];
+        $outras = $this->quantidadeNoCarrinho($db, (int)$info['produto_id']) - (int)$info['qt'];
+        $limite = max(0, $max - $outras);
+        $qt     = max(1, min($limite, $qtPed));
 
         $db->prepare("UPDATE carrinho SET qt = ? WHERE id = ? AND {$cond[0]}")
            ->execute(array_merge([$qt, $itemId], $cond[1]));
@@ -200,8 +222,8 @@ class CarrinhoController {
         echo json_encode([
             'success'          => true,
             'qt'               => $qt,
-            'stock'            => $stock,
-            'at_max'           => $qt >= $stock,
+            'max'              => $limite,
+            'at_max'           => $qt >= $limite,
             'count'            => $this->cartCount($db),
             'item_total'       => round((float)$info['preco_final'] * $qt, 2),
             'subtotal'         => $subtotal,
@@ -270,6 +292,18 @@ class CarrinhoController {
         header('Content-Type: application/json');
         $db = getDB();
         echo json_encode(['count' => $this->cartCount($db)]);
+    }
+
+    // unidades de um artigo que já estão neste carrinho
+    private function quantidadeNoCarrinho(PDO $db, int $prodId): int {
+        if (isLoggedIn()) {
+            $s = $db->prepare('SELECT COALESCE(SUM(qt),0) FROM carrinho WHERE produto_id = ? AND user_id = ?');
+            $s->execute([$prodId, currentUserId()]);
+        } else {
+            $s = $db->prepare('SELECT COALESCE(SUM(qt),0) FROM carrinho WHERE produto_id = ? AND session_id = ? AND user_id IS NULL');
+            $s->execute([$prodId, $this->getSessionId()]);
+        }
+        return (int)$s->fetchColumn();
     }
 
     // conta o total de itens (soma das quantidades, não nº de linhas)

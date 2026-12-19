@@ -2,33 +2,10 @@
 // Helpers de display reutilizáveis em views
 
 // Devolve o HTML do badge de disponibilidade de um produto.
-// Se disponibilidade != 'em_stock' mostra o label manual do admin.
-// Se for 'em_stock', decide automaticamente pelo stock real:
-//   stock = 0        → Sem Stock   (vermelho)
-//   stock 1–10       → Poucas unidades (laranja)
-//   stock > 10       → Disponível  (verde)
-function stockBadgeHtml(array $p): string {
-    $disp  = $p['disponibilidade'] ?? 'em_stock';
-    $stock = (int)($p['stock'] ?? 0);
-
-    if ($disp === 'por_encomenda') {
-        return '<span class="hx-badge hx-badge-info"><i class="bi bi-clock"></i> Por encomenda</span>';
-    }
-    if ($disp === '3_5_dias') {
-        return '<span class="hx-badge hx-badge-info"><i class="bi bi-truck"></i> 3-5 dias úteis</span>';
-    }
-    if ($disp === 'em_transito') {
-        return '<span class="hx-badge hx-badge-info"><i class="bi bi-arrow-repeat"></i> Em trânsito</span>';
-    }
-
-    // em_stock ou esgotado — automático pelo stock real
-    if ($stock <= 0) {
-        return '<span class="hx-badge hx-badge-danger"><i class="bi bi-x-circle-fill"></i> Sem Stock</span>';
-    }
-    if ($stock <= 10) {
-        return '<span class="hx-badge hx-badge-warning"><i class="bi bi-exclamation-triangle-fill"></i> Poucas unidades</span>';
-    }
-    return '<span class="hx-badge hx-badge-success"><i class="bi bi-check-circle-fill"></i> Disponível</span>';
+// $estado vem de Produto::estadoAtual() — os textos e as cores estão em Produto::ESTADOS_STOCK
+function stockBadgeHtml(string $estado): string {
+    [$texto, $classe, $icone] = Produto::ESTADOS_STOCK[$estado] ?? Produto::ESTADOS_STOCK['esgotado'];
+    return '<span class="hx-badge ' . $classe . '"><i class="bi bi-' . $icone . '"></i> ' . $texto . '</span>';
 }
 
 // Tipos de ticket que o utilizador logado pode ver, conforme as permissões.
@@ -43,4 +20,32 @@ function tiposTicketVisiveis(): array {
 function ticketsLabel(array $tipos): string {
     if (count($tipos) === 3) return 'Tickets Abertos';
     return in_array('suporte', $tipos, true) ? 'Tickets Suporte' : 'Tickets Vendas';
+}
+
+// portes de envio: vêm das Definições do painel (envio_custo, envio_gratis_acima);
+// os valores de config/config.php só contam se a BD não tiver nenhum
+function portesValor(): float {
+    $v = getSiteConfigs()['envio_custo'] ?? '';
+    return is_numeric($v) ? max(0.0, (float)$v) : PORTES_VALOR;
+}
+
+function portesGratisAcima(): float {
+    $v = getSiteConfigs()['envio_gratis_acima'] ?? '';
+    return is_numeric($v) ? max(0.0, (float)$v) : PORTES_GRATIS_ACIMA;
+}
+
+// portes a cobrar numa encomenda deste valor (já com o desconto); levantar na loja é sempre grátis
+function calcularPortes(float $valor, string $tipoEntrega = 'envio'): float {
+    return ($tipoEntrega === 'envio' && $valor < portesGratisAcima()) ? portesValor() : 0.0;
+}
+
+// morada da loja (levantamentos, emails), também das Definições do painel
+function lojaMorada(): string {
+    $v = trim(getSiteConfigs()['morada'] ?? '');
+    return $v !== '' ? $v : LOJA_MORADA;
+}
+
+// valor em euros sem casas decimais quando é redondo: 150 → "150", 49.9 → "49,90"
+function valorCurto(float $v): string {
+    return number_format($v, floor($v) == $v ? 0 : 2, ',', '.');
 }

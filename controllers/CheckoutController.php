@@ -4,6 +4,7 @@
 // index → processar → PayPal → sucesso/cancelado
 // também trata o IPN (webhook do PayPal) e códigos de desconto
 // ============================================================
+require_once BASE_PATH . '/models/Produto.php';
 
 class CheckoutController {
 
@@ -22,7 +23,7 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = $afterDiscount < PORTES_GRATIS_ACIMA ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount);
         $total         = $afterDiscount + $portes;
         $user          = currentUser();
 
@@ -49,6 +50,11 @@ class CheckoutController {
         $db    = getDB();
         $items = $this->getCartItems($db);
         if (empty($items)) redirect('/carrinho');
+
+        if ($erro = $this->validarStock($db, $items)) {
+            setFlash('error', $erro);
+            redirect('/carrinho');
+        }
 
         require_once BASE_PATH . '/includes/validation.php';
         $lenErrors = validateMaxLength($_POST, [
@@ -113,7 +119,7 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
         $total         = max(0.01, $afterDiscount + $portes);
         $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
@@ -124,7 +130,7 @@ class CheckoutController {
              VALUES (?, ?, ?, ?, ?, (SELECT id FROM codigos_desconto WHERE codigo = ?), "pendente", ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo,
                     $tipoEntrega,
-                    $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                    $tipoEntrega === 'levantamento' ? lojaMorada() : $morada,
                     $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
                     $codigoPostal ?: null,
                     $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
@@ -200,6 +206,7 @@ class CheckoutController {
         $db    = getDB();
         $items = $this->getCartItems($db);
         if (empty($items)) { echo json_encode(['success' => false, 'error' => 'Carrinho vazio.']); exit; }
+        if ($erro = $this->validarStock($db, $items)) { echo json_encode(['success' => false, 'error' => $erro]); exit; }
 
         require_once BASE_PATH . '/includes/validation.php';
         $lenErrors = validateMaxLength($_POST, ['morada'=>200,'cidade'=>100,'pais'=>100,'contacto'=>20,'notas'=>300,'fat_morada'=>200,'fat_cidade'=>100,'fat_pais'=>100]);
@@ -239,13 +246,13 @@ class CheckoutController {
         $subtotal      = array_sum(array_map(fn($i) => $i['preco_final'] * $i['qt'], $items));
         $desconto      = (float)($_SESSION['checkout_desconto'] ?? 0);
         $afterDiscount = max(0, $subtotal - $desconto);
-        $portes        = ($tipoEntrega === 'envio' && $afterDiscount < PORTES_GRATIS_ACIMA) ? PORTES_VALOR : 0.0;
+        $portes        = calcularPortes($afterDiscount, $tipoEntrega);
         $total         = max(0.01, $afterDiscount + $portes);
         $codigo        = $_SESSION['checkout_codigo'] ?? null;
 
         $db->prepare('INSERT INTO encomendas (user_id, subtotal, desconto, portes, total, codigo_desconto_id, status, tipo_entrega, morada_entrega, cidade, codigo_postal, pais, contacto, nif, faturacao_json, notas) VALUES (?,?,?,?,?,(SELECT id FROM codigos_desconto WHERE codigo = ?),"pendente",?,?,?,?,?,?,?,?,?)')
            ->execute([currentUserId(), $subtotal, $desconto, $portes, $total, $codigo, $tipoEntrega,
-                      $tipoEntrega === 'levantamento' ? LOJA_MORADA : $morada,
+                      $tipoEntrega === 'levantamento' ? lojaMorada() : $morada,
                       $tipoEntrega === 'levantamento' ? 'Aveiro' : $cidade,
                       $codigoPostal ?: null, $pais, $contacto ?: null, $nif ?: null, $faturacaoJson, $notas ?: null]);
         $encId = (int)$db->lastInsertId();
@@ -437,9 +444,10 @@ class CheckoutController {
         $items = $db->prepare('SELECT * FROM encomendas_itens WHERE encomenda_id = ?');
         $items->execute([$encId]);
         foreach ($items->fetchAll() as $item) {
-            // GREATEST(0, ...) para não ir negativo se houver race condition
-            $db->prepare('UPDATE produtos SET stock = GREATEST(0, stock - ?) WHERE id = ?')
-               ->execute([$item['quantidade'], $item['produto_id']]);
+            // o que o armazém não cobre fica reservado nas remessas por chegar
+            // a ordem importa: stock_reservado tem de ser calculado com o stock antigo
+            $db->prepare('UPDATE produtos SET stock_reservado = stock_reservado + GREATEST(0, ? - stock), stock = GREATEST(0, stock - ?) WHERE id = ?')
+               ->execute([$item['quantidade'], $item['quantidade'], $item['produto_id']]);
 
             // se o stock ficou abaixo do mínimo, crio um alerta para o painel e envio email ao armazém
             $prod = $db->prepare('SELECT stock, stock_minimo, titulo FROM produtos WHERE id = ? LIMIT 1');
@@ -600,6 +608,28 @@ class CheckoutController {
             'total'    => max(0, $subtotal - $desconto),
             'codigo'   => $codigo,
         ]);
+    }
+
+    // confirma, antes de criar a encomenda, que cada artigo ainda pode ser vendido nessa quantidade
+    // devolve a mensagem de erro, ou null se estiver tudo bem
+    private function validarStock(PDO $db, array $items): ?string {
+        // variantes do mesmo produto contam para o mesmo limite
+        $quantidades = [];
+        $titulos     = [];
+        foreach ($items as $i) {
+            $quantidades[$i['produto_id']] = ($quantidades[$i['produto_id']] ?? 0) + $i['qt'];
+            $titulos[$i['produto_id']]     = $i['titulo'];
+        }
+
+        foreach ($quantidades as $id => $qt) {
+            $max = Produto::estadoAtual((int)$id)['max'];
+            if ($qt > $max) {
+                return $max > 0
+                    ? "Só podes encomendar $max unidade(s) de {$titulos[$id]}."
+                    : "{$titulos[$id]} está esgotado.";
+            }
+        }
+        return null;
     }
 
     // busca os itens do carrinho do utilizador logado (só para checkout, não suporta guest)

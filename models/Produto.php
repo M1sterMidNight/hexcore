@@ -13,8 +13,9 @@ class Produto
     // campos do formulário e das views, pela ordem de produto_imagens.ordem (0 = principal)
     const CAMPOS_IMAGEM = ['imagem_principal', 'imagem2', 'imagem3', 'imagem4', 'imagem5'];
 
-    // disponibilidades que se escolhem à mão — NULL na BD significa "calculada pelo stock"
-    const DISPONIBILIDADES = ['3_5_dias', 'por_encomenda', 'em_transito'];
+    // disponibilidade que se escolhe à mão — NULL na BD significa "calculada pelo stock e pelo restock a caminho"
+    // a coluna ainda aceita '3_5_dias' e 'em_transito', mas agora esses estados são calculados e o valor guardado é ignorado
+    const DISPONIBILIDADES = ['por_encomenda'];
 
     // encontra um produto activo pelo id — inclui nome da categoria
     public static function findById(int $id): ?array
@@ -48,14 +49,6 @@ class Produto
     public static function hasPromo(array $produto): bool
     {
         return self::precoFinal($produto) < (float)$produto['preco'];
-    }
-
-    // decrementa o stock — usa GREATEST para não ir negativo
-    // chamado em CheckoutController::processarPagamento() para cada item
-    public static function decrementStock(int $id, int $qty): void
-    {
-        getDB()->prepare('UPDATE produtos SET stock = GREATEST(0, stock - ?) WHERE id = ?')
-            ->execute([$qty, $id]);
     }
 
     // devolve os produtos relacionados (mesma categoria, sem o próprio)
@@ -259,26 +252,79 @@ class Produto
             }
         }
     }
-    // -------- disponibilidade e stock ----------
-    // calcula o estado do artigo e o máximo por encomenda, a partir do stock
-    // em armazém e do restock aprovado (com e sem data de entrega)
-    public const LIMITE_POR_ENCOMENDA = 5;
 
-    public static function estadoStock(int $stock, int $minimo, int $comData, int $semData, ?string $disponibilidade): array
+    // ---------- disponibilidade e stock ----------
+    // stock                — unidades no armazém que ainda ninguém pagou
+    // stock_reservado      — unidades já pagas que o armazém não tinha; as que entram servem-nas primeiro
+    // limite_por_encomenda — máximo de unidades do artigo numa encomenda; NULL = sem limite
+
+    // sem limite definido, o máximo é este — o carrinho também não aceita mais de 99 de uma vez
+    const MAX_SEM_LIMITE = 99;
+
+    // etiqueta de cada estado: [texto, classe do badge, ícone]
+    const ESTADOS_STOCK = [
+        'disponivel'      => ['Disponível',      'hx-badge-success', 'check-circle-fill'],
+        'poucas_unidades' => ['Poucas unidades', 'hx-badge-warning', 'exclamation-triangle-fill'],
+        '3_5_dias'        => ['3-5 dias úteis',  'hx-badge-info',    'truck'],
+        'em_transito'     => ['Em trânsito',     'hx-badge-info',    'arrow-repeat'],
+        'por_encomenda'   => ['Por encomenda',   'hx-badge-info',    'clock'],
+        'esgotado'        => ['Sem Stock',       'hx-badge-danger',  'x-circle-fill'],
+    ];
+
+    // estado de um artigo e quantas unidades dele cabem numa encomenda
+    // a etiqueta, o botão "Adicionar", o carrinho e o checkout usam todos esta função
+    // devolve ['estado' => chave de ESTADOS_STOCK, 'max' => unidades, 'limite' => limite_por_encomenda ou null]
+    public static function estadoAtual(int $id): array
     {
-        // artigos que só se mandam vir a pedido
-        if ($disponibilidade === 'por_encomenda' && $stock <= 0) {
-            return ['estado' => 'por_encomenda', 'max' => self::LIMITE_POR_ENCOMENDA];
+        $st = getDB()->prepare(
+            "SELECT p.stock - p.stock_reservado AS livre, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda,
+                    COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NOT NULL THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS com_data,
+                    COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NULL     THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS sem_data
+             FROM produtos p
+             LEFT JOIN restock_pedidos r ON r.produto_id = p.id AND r.status = 'aprovado'
+             WHERE p.id = ?
+             GROUP BY p.id, p.stock, p.stock_reservado, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda"
+        );
+        $st->execute([$id]);
+        $p = $st->fetch();
+        if (!$p) return ['estado' => 'esgotado', 'max' => 0, 'limite' => null];
+
+        $limite = $p['limite_por_encomenda'] === null ? null : (int)$p['limite_por_encomenda'];
+        return self::estadoStock((int)$p['livre'], (int)$p['stock_minimo'], (int)$p['com_data'], (int)$p['sem_data'], $p['disponibilidade'], $limite);
+    }
+
+    // a regra em si, sem a query
+    // $livre pode ser negativo: são unidades já vendidas que o restock a caminho vai ter de cobrir
+    // $comData / $semData — restock aprovado, com e sem data de entrega prevista
+    public static function estadoStock(int $livre, int $minimo, int $comData, int $semData, ?string $disponibilidade, ?int $limite): array
+    {
+        $teto = $limite ?? self::MAX_SEM_LIMITE;
+
+        // artigos que se mandam vir a pedido: vendem-se mesmo sem stock
+        if ($disponibilidade === 'por_encomenda' && $livre <= 0) {
+            return ['estado' => 'por_encomenda', 'max' => $teto, 'limite' => $limite];
         }
 
-        $total = $stock + $comData + $semData;
+        $total = $livre + $comData + $semData;
 
-        if ($total <= 0)                $estado = 'esgotado';
-        elseif ($stock > $minimo)       $estado = 'disponivel';
-        elseif ($stock > 0)             $estado = 'poucas_unidades';
-        elseif ($stock + $comData > 0)  $estado = '3_5_dias';
-        else                            $estado = 'em_transito';
+        if ($total <= 0)               $estado = 'esgotado';
+        elseif ($livre > $minimo)      $estado = 'disponivel';
+        elseif ($livre > 0)            $estado = 'poucas_unidades';
+        elseif ($livre + $comData > 0) $estado = '3_5_dias';
+        else                           $estado = 'em_transito';
 
-        return ['estado' => $estado, 'max' => max(0, min(self::LIMITE_POR_ENCOMENDA, $total))];
+        return ['estado' => $estado, 'max' => max(0, min($teto, $total)), 'limite' => $limite];
+    }
+
+    // entrada de unidades no armazém: restock recebido, stock adicionado no painel, reembolso com reposição
+    // servem primeiro quem já pagou e estava à espera; só o que sobra fica livre para vender
+    public static function darEntrada(int $id, int $qt): void
+    {
+        // a ordem importa: o stock tem de ser calculado com o stock_reservado antigo
+        getDB()->prepare(
+            'UPDATE produtos SET stock = stock + GREATEST(0, ? - stock_reservado),
+                                 stock_reservado = GREATEST(0, stock_reservado - ?)
+             WHERE id = ?'
+        )->execute([$qt, $qt, $id]);
     }
 }

@@ -183,7 +183,7 @@ $slogans = [
                 <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
                 <input type="number" step="0.01" min="0" name="envio_custo" class="hx-input"
                        style="padding-left:1.8rem;"
-                       value="<?= htmlspecialchars($configs['envio_custo'] ?? '4.99') ?>">
+                       value="<?= htmlspecialchars($configs['envio_custo'] ?? (string)PORTES_VALOR) ?>">
               </div>
             </div>
           </div>
@@ -194,7 +194,7 @@ $slogans = [
                 <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.9rem;">€</span>
                 <input type="number" step="0.01" min="0" name="envio_gratis_acima" class="hx-input"
                        style="padding-left:1.8rem;"
-                       value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? '50') ?>">
+                       value="<?= htmlspecialchars($configs['envio_gratis_acima'] ?? (string)PORTES_GRATIS_ACIMA) ?>">
               </div>
             </div>
           </div>
