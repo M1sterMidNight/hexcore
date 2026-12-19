@@ -77,7 +77,10 @@ $isEdit    = !empty($produto['id']);
           </div>
           <div class="col-12">
             <label class="hx-label">Descrição</label>
-            <div id="produto-quill-editor" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:140px;"></div>
+            <!-- o Quill põe a barra de ferramentas antes do #produto-quill-editor, por isso o estilo vai no invólucro -->
+            <div class="produto-editor">
+              <div id="produto-quill-editor"></div>
+            </div>
             <input type="hidden" id="descricao" name="descricao" value="<?= htmlspecialchars($produto['descricao'] ?? '') ?>">
           </div>
           <div class="col-12">
@@ -351,13 +354,15 @@ $isEdit    = !empty($produto['id']);
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" integrity="sha384-cPa8kzsYWhqpAfWOLWYIw3V0BhPi/m3lrd8tBTPxr2NrYCHRVZ7xy1cEoRGOM/03" crossorigin="anonymous">
 <style>
 /* integrar Quill no tema dark do painel */
-#produto-quill-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
-#produto-quill-editor .ql-container { border-color: var(--border) !important; border-radius: 0 0 var(--radius) var(--radius); font-size: .9rem; }
-#produto-quill-editor .ql-editor { color: var(--text); min-height: 120px; }
-#produto-quill-editor .ql-editor.ql-blank::before { color: var(--text-dim); }
-#produto-quill-editor .ql-stroke { stroke: var(--text-muted) !important; }
-#produto-quill-editor .ql-fill { fill: var(--text-muted) !important; }
-#produto-quill-editor .ql-picker-label { color: var(--text-muted) !important; }
+/* o Quill dá height:100% à caixa do texto; dentro de uma coluna do Bootstrap ela crescia por cima do campo seguinte */
+.produto-editor .ql-toolbar { border-color: var(--border) !important; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; }
+.produto-editor .ql-container { height: auto; background: var(--surface2); border-color: var(--border) !important; border-radius: 0 0 var(--radius) var(--radius); font-size: .9rem; }
+.produto-editor .ql-editor { color: var(--text); min-height: 140px; }
+.produto-editor .ql-editor.ql-blank::before { color: var(--text-dim); }
+.produto-editor .ql-stroke { stroke: var(--text-muted) !important; }
+.produto-editor .ql-fill { fill: var(--text-muted) !important; }
+.produto-editor .ql-picker-label, .produto-editor .ql-picker-item { color: var(--text-muted) !important; }
+.produto-editor .ql-picker-options { background: var(--surface) !important; border-color: var(--border) !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js" integrity="sha384-QUJ+ckWz1M+a7w0UfG1sEn4pPrbQwSxGm/1TIPyioqXBrwuT9l4f9gdHWLDLbVWI" crossorigin="anonymous"></script>
 <script>
