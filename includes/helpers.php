@@ -39,6 +39,15 @@ function calcularPortes(float $valor, string $tipoEntrega = 'envio'): float {
     return ($tipoEntrega === 'envio' && $valor < portesGratisAcima()) ? portesValor() : 0.0;
 }
 
+// interruptores do cartão "Manutenção" nas Configurações do painel
+function modoManutencao(): bool {
+    return (getSiteConfigs()['modo_manutencao'] ?? '0') === '1';
+}
+
+function registosAbertos(): bool {
+    return (getSiteConfigs()['registos_abertos'] ?? '1') !== '0';
+}
+
 // pagamentos online: devolve '' se estão disponíveis, senão a frase a mostrar ao cliente
 // desligam-se nas Definições do painel (o alojamento grátis do site não deixa o servidor contactar o PayPal)
 function motivoSemPagamentos(): string {

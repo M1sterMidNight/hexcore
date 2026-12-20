@@ -21,7 +21,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <?php if (!isLoggedIn()): ?>
       <div class="hx-alert hx-alert-info mb-4">
         <i class="bi bi-info-circle"></i>
-        Para acompanhar o estado da tua reparação, <a href="<?= BASE_URL ?>/login?redirect=/reparacoes">inicia sessão</a> ou <a href="<?= BASE_URL ?>/registo">cria uma conta</a>.
+        Para acompanhar o estado da tua reparação, <a href="<?= BASE_URL ?>/login?redirect=/reparacoes">inicia sessão</a><?php if (registosAbertos()): ?> ou <a href="<?= BASE_URL ?>/registo">cria uma conta</a><?php endif; ?>.
       </div>
       <?php endif; ?>
 

@@ -93,7 +93,9 @@ class ReparacaoController {
                ->execute([$token, $tipoId, $marcaId, $modelo, $problema, $metodoEntrega]);
 
             $_SESSION['pending_reparacao_token'] = $token;
-            setFlash('info', 'O teu pedido foi guardado. Entra ou cria uma conta para confirmar a submissão.');
+            setFlash('info', registosAbertos()
+                ? 'O teu pedido foi guardado. Entra ou cria uma conta para confirmar a submissão.'
+                : 'O teu pedido foi guardado. Entra na tua conta para confirmar a submissão.');
             redirect('/login?from=reparacao');
         }
 

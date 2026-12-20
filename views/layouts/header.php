@@ -547,6 +547,14 @@ $uri = str_replace('/hexcore', '', $uri);
 
 <!-- O conteúdo de cada página começa aqui — o footer.php fecha o </main> -->
 <main>
+<?php if (modoManutencao() && temPermissao('painel.aceder')): // o público nem chega aqui: vê a página de manutenção ?>
+<div class="container-xxl px-3 px-lg-4 pt-3">
+  <div class="hx-alert hx-alert-warning d-flex align-items-center gap-2">
+    <i class="bi bi-cone-striped"></i>
+    Modo manutenção ligado: só a equipa vê o site, o público vê a página de manutenção. Desliga-o no painel, em Configurações.
+  </div>
+</div>
+<?php endif; ?>
 <?php foreach (getFlash() as $_flash): ?>
 <div class="container-xxl px-3 px-lg-4 pt-3">
   <div class="hx-alert hx-alert-<?= $_flash['type'] === 'success' ? 'success' : 'danger' ?> d-flex align-items-center gap-2">

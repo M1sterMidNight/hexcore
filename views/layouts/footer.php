@@ -61,7 +61,9 @@
           <li><a href="<?= BASE_URL ?>/conta/tickets">Suporte</a></li>
           <?php else: ?>
           <li><a href="<?= BASE_URL ?>/login">Entrar</a></li>
+          <?php if (registosAbertos()): ?>
           <li><a href="<?= BASE_URL ?>/registo">Registar</a></li>
+          <?php endif; ?>
           <li><a href="<?= BASE_URL ?>/conta/encomendas">Encomendas</a></li>
           <li><a href="<?= BASE_URL ?>/conta/tickets">Suporte</a></li>
           <?php endif; ?>
