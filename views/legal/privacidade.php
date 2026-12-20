@@ -68,9 +68,16 @@
       <p>As passwords são armazenadas com hash bcrypt. A comunicação com o servidor utiliza HTTPS com certificado SSL. Os dados de pagamento são processados exclusivamente pela PayPal e nunca ficam armazenados nos nossos servidores.</p>
     </section>
 
-    <section>
+    <section id="cookies">
       <h5 style="font-family:'Rajdhani',sans-serif;color:var(--accent);">9. Cookies</h5>
-      <p>Utilizamos apenas cookies de sessão estritamente necessários ao funcionamento do website (autenticação, carrinho de compras). Não utilizamos cookies de rastreio ou publicidade.</p>
+      <p>Os cookies são pequenos ficheiros que o website guarda no teu browser. Usamos dois tipos:</p>
+      <ul style="padding-left:1.2rem;">
+        <li><strong>Essenciais</strong>, sempre ativos, porque sem eles o website não funciona: o cookie de sessão, que mantém o login e o carrinho de compras; o cookie que guarda a tua escolha sobre cookies (180 dias); os do Google reCAPTCHA, que protegem os formulários de contacto e de reparações contra spam; e os da PayPal, só quando escolhes pagar por PayPal. O tema claro/escuro fica guardado no teu browser e não nos é enviado.</li>
+        <li><strong>Opcionais</strong>, só com a tua autorização: os do YouTube e do Vimeo, quando vês um vídeo no blog. Se escolheres "Só essenciais", esses vídeos não são carregados e aparece um aviso no lugar deles.</li>
+      </ul>
+      <p>Não utilizamos cookies de rastreio ou publicidade.</p>
+      <p>Podes mudar a tua escolha a qualquer momento, no link "Cookies" no fundo de cada página ou aqui:</p>
+      <button type="button" class="btn-hex btn-hex-outline" data-cookies-abrir>Alterar preferências de cookies</button>
     </section>
 
     <section>

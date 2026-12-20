@@ -17,7 +17,7 @@ $pageTitle = 'Subcategorias'; ?>
     <form method="POST" id="subForm">
       <?= csrfInput() ?>
       <div class="row g-3">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="hx-label" for="fTitulo">Título *</label>
           <input type="text" id="fTitulo" name="titulo" class="hx-input" autocomplete="off" required placeholder="Ex: Placas Gráficas">
         </div>
@@ -34,7 +34,12 @@ $pageTitle = 'Subcategorias'; ?>
           <label class="hx-label" for="fOrdem">Ordem</label>
           <input type="number" id="fOrdem" name="ordem" class="hx-input" value="0" min="0" style="max-width:100px;">
         </div>
-        <div class="col-md-3 d-flex align-items-end gap-3">
+        <div class="col-md-2">
+          <!-- máximo de unidades de cada produto desta subcategoria num carrinho; um produto com limite próprio usa o seu -->
+          <label class="hx-label" for="fLimite" title="Máximo de unidades de cada produto desta subcategoria numa encomenda. Se o produto tiver um limite próprio, conta o do produto.">Máx. por encomenda</label>
+          <input type="number" id="fLimite" name="limite_por_encomenda" class="hx-input" min="1" placeholder="Sem limite" autocomplete="off" style="max-width:120px;">
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-3">
           <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
             <input type="checkbox" name="ativo" id="fAtivo" value="1" checked style="width:16px;height:16px;">
             <span style="font-size:.9rem;">Ativa</span>
@@ -58,6 +63,7 @@ $pageTitle = 'Subcategorias'; ?>
           <th>Categoria pai</th>
           <th>Slug</th>
           <th>Ordem</th>
+          <th>Máx. / encomenda</th>
           <th>Produtos</th>
           <th>Estado</th>
           <th></th>
@@ -65,7 +71,7 @@ $pageTitle = 'Subcategorias'; ?>
       </thead>
       <tbody>
         <?php if (empty($subcategorias)): ?>
-        <tr><td colspan="6" class="text-center text-muted" style="padding:2rem;">Nenhuma subcategoria criada.</td></tr>
+        <tr><td colspan="8" class="text-center text-muted" style="padding:2rem;">Nenhuma subcategoria criada.</td></tr>
         <?php endif; ?>
         <?php foreach ($subcategorias as $s): ?>
         <tr>
@@ -77,6 +83,7 @@ $pageTitle = 'Subcategorias'; ?>
           </td>
           <td class="text-muted" style="font-size:.82rem;font-family:monospace;"><?= htmlspecialchars($s['slug']) ?></td>
           <td class="text-muted" style="font-size:.85rem;"><?= $s['ordem'] ?></td>
+          <td class="text-muted" style="font-size:.85rem;"><?= $s['limite_por_encomenda'] !== null ? (int)$s['limite_por_encomenda'] : '—' ?></td>
           <td>
             <a href="<?= BASE_URL ?>/painel/produtos?subcat=<?= $s['id'] ?>" class="text-muted" style="font-size:.9rem;text-decoration:none;" title="Ver produtos desta subcategoria">
               <?= $s['total_produtos'] ?> <i class="bi bi-box-arrow-up-right" style="font-size:.7rem;"></i>
@@ -85,7 +92,7 @@ $pageTitle = 'Subcategorias'; ?>
           <td><span class="hx-badge <?= $s['ativo'] ? 'hx-badge-success' : 'hx-badge-muted' ?>"><?= $s['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
           <td><div class="d-flex gap-1">
             <button type="button" class="btn-hex btn-hex-ghost" style="padding:.2rem .6rem;font-size:.8rem;" title="Editar"
-              onclick="editarSub(<?= $s['id'] ?>, <?= htmlspecialchars(json_encode($s['titulo'])) ?>, <?= $s['categoria_id'] ?>, <?= $s['ordem'] ?>, <?= $s['ativo'] ?>)">
+              onclick="editarSub(<?= $s['id'] ?>, <?= htmlspecialchars(json_encode($s['titulo'])) ?>, <?= $s['categoria_id'] ?>, <?= $s['ordem'] ?>, <?= $s['ativo'] ?>, <?= $s['limite_por_encomenda'] !== null ? (int)$s['limite_por_encomenda'] : 'null' ?>)">
               <i class="bi bi-pencil"></i>
             </button>
             <?php if (temPermissao('categorias.gerir')): ?>
@@ -116,17 +123,19 @@ function abrirForm() {
   document.getElementById('fTitulo').value   = '';
   document.getElementById('fCategoria').value = '';
   document.getElementById('fOrdem').value    = '0';
+  document.getElementById('fLimite').value   = '';
   document.getElementById('fAtivo').checked  = true;
   formCard.style.display = '';
   document.getElementById('fTitulo').focus();
 }
 
-function editarSub(id, titulo, catId, ordem, ativo) {
+function editarSub(id, titulo, catId, ordem, ativo, limite) {
   subForm.action = BASE + '/painel/subcategoria/' + id + '/guardar';
   document.getElementById('formTitulo').textContent = 'Editar subcategoria';
   document.getElementById('fTitulo').value    = titulo;
   document.getElementById('fCategoria').value = catId;
   document.getElementById('fOrdem').value     = ordem;
+  document.getElementById('fLimite').value    = limite === null ? '' : limite;
   document.getElementById('fAtivo').checked   = !!ativo;
   formCard.style.display = '';
   document.getElementById('fTitulo').focus();

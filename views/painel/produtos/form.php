@@ -68,6 +68,7 @@ $isEdit    = !empty($produto['id']);
               <?php foreach ($subcategorias as $sc): ?>
               <option value="<?= $sc['id'] ?>"
                       data-cat="<?= $sc['categoria_id'] ?>"
+                      data-limite="<?= $sc['limite_por_encomenda'] !== null ? (int)$sc['limite_por_encomenda'] : '' ?>"
                       <?= ($produto['subcategoria_id'] ?? '') == $sc['id'] ? 'selected' : '' ?>
                       <?= ($produto['categoria_id'] ?? '') && ($produto['categoria_id'] != $sc['categoria_id']) ? 'style="display:none"' : '' ?>>
                 <?= htmlspecialchars($sc['titulo']) ?>
@@ -133,14 +134,19 @@ $isEdit    = !empty($produto['id']);
             </label>
             <input type="number" id="preco_promo" step="0.01" min="0" name="preco_promo" class="hx-input" autocomplete="off" value="<?= htmlspecialchars($produto['preco_promo'] ?? '') ?>">
           </div>
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-md-2">
             <label class="hx-label" for="stock">Stock</label>
             <input type="number" id="stock" name="stock" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock'] ?? '0') ?>">
-            <?php if (($produto['stock_reservado'] ?? 0) > 0): ?>
-            <small class="text-muted" style="font-size:.75rem;"><?= (int)$produto['stock_reservado'] ?> já paga(s), à espera de restock</small>
-            <?php endif; ?>
           </div>
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-md-2">
+            <!-- só de leitura: unidades já pagas que o armazém não tinha; as próximas que entrarem vão para estas encomendas -->
+            <?php $reservado = (int)($produto['stock_reservado'] ?? 0); ?>
+            <label class="hx-label" for="stock_reservado" title="Unidades já pagas que o armazém não tinha. As próximas que entrarem (restock ou stock adicionado) vão primeiro para estas encomendas.">Reservado</label>
+            <input type="number" id="stock_reservado" class="hx-input" value="<?= $reservado ?>" readonly tabindex="-1"
+                   style="<?= $reservado > 0 ? 'color:var(--warning);font-weight:700;' : 'opacity:.7;' ?>cursor:default;">
+            <small class="text-muted" style="font-size:.72rem;">pago, sem stock</small>
+          </div>
+          <div class="col-6 col-md-2">
             <label class="hx-label" for="stock_minimo">Stock mínimo</label>
             <input type="number" id="stock_minimo" name="stock_minimo" class="hx-input" min="0" autocomplete="off" value="<?= htmlspecialchars($produto['stock_minimo'] ?? '5') ?>">
           </div>
@@ -266,9 +272,11 @@ $isEdit    = !empty($produto['id']);
           </select>
         </div>
         <div class="hx-form-group mb-3">
-          <label class="hx-label" for="limite_por_encomenda">Limite por encomenda <small class="text-muted" style="font-weight:400;">vazio = sem limite</small></label>
+          <label class="hx-label" for="limite_por_encomenda">Limite por encomenda <small class="text-muted" style="font-weight:400;">vazio = o da subcategoria</small></label>
           <input type="number" id="limite_por_encomenda" name="limite_por_encomenda" class="hx-input" min="1" autocomplete="off"
                  placeholder="Sem limite" value="<?= htmlspecialchars((string)($produto['limite_por_encomenda'] ?? '')) ?>">
+          <!-- preenchido pelo JS com o limite da subcategoria escolhida -->
+          <small class="text-muted" id="limite-sub-info" style="font-size:.75rem;"></small>
         </div>
         <button type="submit" class="btn-hex btn-hex-primary w-100 mb-2"><i class="bi bi-floppy"></i> Guardar produto</button>
         <?php if ($isEdit && !empty($produto['slug'])): ?>
@@ -565,6 +573,22 @@ const SPEC_MAP = {
     if (sel && catId && sel.dataset.cat !== catId) subcatSel.value = '';
   }
   catSel.addEventListener('change', filter);
+})();
+
+// ── Limite por encomenda: mostra o da subcategoria quando o produto não tem um próprio ──
+(function () {
+  const subcatSel = document.getElementById('subcategoria_id');
+  const limiteEl  = document.getElementById('limite_por_encomenda');
+  const infoEl    = document.getElementById('limite-sub-info');
+  if (!subcatSel || !limiteEl || !infoEl) return;
+  function mostrar() {
+    const opt = subcatSel.options[subcatSel.selectedIndex];
+    const lim = opt && opt.dataset.limite ? opt.dataset.limite : '';
+    limiteEl.placeholder = lim ? 'Subcategoria: ' + lim : 'Sem limite';
+    infoEl.textContent   = lim ? 'Se ficar vazio, vale o máximo da subcategoria (' + lim + ' por encomenda).' : '';
+  }
+  subcatSel.addEventListener('change', mostrar);
+  mostrar();
 })();
 
 // ── Calculadora % desconto ────────────────────────────────────────────────

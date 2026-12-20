@@ -378,6 +378,55 @@ document.addEventListener('submit', e => {
   });
 })();
 
+// aviso de cookies
+// a escolha fica no cookie hx_cookies ("todos" ou "essenciais") durante 180 dias; o PHP também o lê
+// (footer.php esconde o aviso, blog/post.php só mete o vídeo do YouTube/Vimeo com "todos")
+(function () {
+  const banner = document.getElementById('hx-cookies');
+  let escolha  = (document.cookie.match(/(?:^|;\s*)hx_cookies=(todos|essenciais)(?:;|$)/) || [])[1] || null;
+
+  // troca os avisos "este vídeo usa cookies de terceiros" pelos vídeos verdadeiros
+  function carregarEmbeds() {
+    document.querySelectorAll('[data-embed-src]').forEach(el => {
+      const src = el.dataset.embedSrc;
+      // só endereços do YouTube e do Vimeo — o PHP já os monta assim, isto é só uma segunda verificação
+      if (!/^https:\/\/(www\.youtube\.com\/embed\/|player\.vimeo\.com\/video\/)[\w-]+$/.test(src)) return;
+      const f = document.createElement('iframe');
+      f.src   = src;
+      f.title = el.dataset.embedTitulo || 'Vídeo';
+      f.allowFullscreen = true;
+      f.style.cssText   = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
+      el.replaceChildren(f);
+      el.removeAttribute('data-embed-src');
+    });
+  }
+
+  function guardar(valor) {
+    if (valor !== 'todos' && valor !== 'essenciais') return;
+    const anterior = escolha;
+    escolha = valor;
+    document.cookie = 'hx_cookies=' + valor + '; Max-Age=15552000; Path=/; SameSite=Lax'
+                    + (location.protocol === 'https:' ? '; Secure' : '');
+    if (banner) banner.hidden = true;
+    if (valor === 'todos') carregarEmbeds();
+    else if (anterior === 'todos') location.reload(); // vídeos já carregados só desaparecem a recarregar a página
+  }
+
+  document.addEventListener('click', e => {
+    const opcao = e.target.closest('[data-cookies]');
+    if (opcao) { guardar(opcao.dataset.cookies); return; }
+    if (e.target.closest('[data-cookies-aceitar-video]')) { guardar('todos'); return; }
+    const abrir = e.target.closest('[data-cookies-abrir]');
+    if (abrir && banner) {
+      e.preventDefault();
+      banner.hidden = false;
+      banner.querySelector('[data-cookies]')?.focus();
+    }
+  });
+
+  if (banner && !escolha) banner.hidden = false;
+})();
+
 // quantity input
 // botões +/- que controlam um <input type="number">
 // data-qty="CSS selector" aponta para o input; data-dir="+" ou "-"

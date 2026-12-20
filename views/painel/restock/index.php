@@ -100,7 +100,8 @@ if ($baixo > 0):
                style="font-weight:600;color:var(--text);">
               <?= htmlspecialchars($r['titulo']) ?>
             </a>
-            <br><span class="text-muted" style="font-size:.75rem;">Stock atual: <?= $r['stock_atual'] ?></span>
+            <br><span class="text-muted" style="font-size:.75rem;">Stock atual: <?= $r['stock_atual'] ?>
+              · Reservado: <?php if ($r['reservado_atual'] > 0): ?><strong style="color:var(--warning);" title="Já pagas, à espera de restock"><?= (int)$r['reservado_atual'] ?></strong><?php else: ?>0<?php endif; ?></span>
           </td>
           <td class="px-3 py-2"><strong><?= $r['qt_aprovada'] ?? $r['qt_pedida'] ?></strong></td>
           <td class="px-3 py-2"><?= htmlspecialchars($r['fornecedor'] ?? '—') ?></td>
