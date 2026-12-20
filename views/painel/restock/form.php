@@ -58,7 +58,7 @@ $pageTitle = 'Novo pedido de restock';
         </div>
         <div id="stockInfo" style="display:none;" class="col-12">
           <div style="font-size:.83rem;padding:.3rem .5rem;background:rgba(0,229,255,.07);border-radius:6px;border:1px solid rgba(0,229,255,.15);">
-            Stock atual: <strong id="stockAtual">—</strong> &nbsp;|&nbsp; Minimo: <strong id="stockMin">—</strong>
+            Stock atual: <strong id="stockAtual">—</strong> &nbsp;|&nbsp; Reservado: <strong id="stockReservado" title="Já pagas, à espera deste restock">—</strong> &nbsp;|&nbsp; Minimo: <strong id="stockMin">—</strong>
             <span id="stockAlerta" style="color:var(--danger);display:none;"> Abaixo do minimo!</span>
           </div>
         </div>
@@ -149,7 +149,7 @@ $pageTitle = 'Novo pedido de restock';
     }).forEach(p => {
       const o = document.createElement('option');
       o.value = p.id;
-      o.textContent = p.titulo + ' (stock: ' + p.stock + ')' + (p.stock <= p.stock_minimo ? ' ! baixo' : '');
+      o.textContent = p.titulo + ' (stock: ' + p.stock + (p.stock_reservado > 0 ? ', reservado: ' + p.stock_reservado : '') + ')' + (p.stock <= p.stock_minimo ? ' ! baixo' : '');
       if (p.stock <= p.stock_minimo) o.style.color = 'var(--danger)';
       selProd.appendChild(o);
     });
@@ -161,6 +161,9 @@ $pageTitle = 'Novo pedido de restock';
     const prod = PRODUTOS.find(p => p.id == pid);
     if (prod) {
       document.getElementById('stockAtual').textContent = prod.stock;
+      const resEl = document.getElementById('stockReservado');
+      resEl.textContent = prod.stock_reservado;
+      resEl.style.color = prod.stock_reservado > 0 ? 'var(--warning)' : '';
       document.getElementById('stockMin').textContent   = prod.stock_minimo;
       const alerta = document.getElementById('stockAlerta');
       alerta.style.display = prod.stock <= prod.stock_minimo ? 'inline' : 'none';

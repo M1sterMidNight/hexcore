@@ -32,6 +32,10 @@ $precoVenda = (float)$pedido['preco_venda'];
             <span style="color:var(--text-muted);">Stock atual</span><br>
             <strong><?= $pedido['stock'] ?> unid.</strong>
           </div>
+          <div title="Unidades já pagas que o armazém não tinha; as primeiras que este restock trouxer vão para estas encomendas">
+            <span style="color:var(--text-muted);">Reservado</span><br>
+            <strong style="<?= $pedido['stock_reservado'] > 0 ? 'color:var(--warning);' : '' ?>"><?= (int)$pedido['stock_reservado'] ?> unid.</strong>
+          </div>
           <div>
             <span style="color:var(--text-muted);">Preco de venda</span><br>
             <strong id="precoVendaDisplay"><?= number_format($precoVenda, 2, ',', '.') ?>€</strong>

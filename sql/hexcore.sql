@@ -298,6 +298,9 @@ CREATE TABLE `subcategorias` (
   `slug`         varchar(100) NOT NULL,
   `descricao`    text         DEFAULT NULL,
   `ordem`        int(11)      NOT NULL DEFAULT 0,
+  -- máximo de unidades de cada produto desta subcategoria numa encomenda; NULL = sem limite
+  -- o limite do próprio produto (produtos.limite_por_encomenda), se existir, passa à frente deste
+  `limite_por_encomenda` int(11) DEFAULT NULL,
   `ativo`        tinyint(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `slug` (`slug`),

@@ -358,7 +358,7 @@ class PainelController {
         $db = $this->db();
         $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
         $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
-        $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
+        $subcategorias = $db->query("SELECT id,titulo,categoria_id,limite_por_encomenda FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
         $this->render('produtos/form', ['produto' => null, 'categorias' => $categorias, 'marcas' => $marcas, 'subcategorias' => $subcategorias, 'variantes' => [], 'especificacoes' => [], 'errors' => []]);
     }
 
@@ -376,7 +376,7 @@ class PainelController {
 
         $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
         $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
-        $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
+        $subcategorias = $db->query("SELECT id,titulo,categoria_id,limite_por_encomenda FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
 
         $this->render('produtos/form', compact('produto', 'variantes', 'especificacoes', 'categorias', 'marcas', 'subcategorias') + ['errors' => []]);
     }
@@ -480,7 +480,7 @@ class PainelController {
         if ($errors) {
             $categorias    = $db->query("SELECT id,titulo AS nome FROM categorias ORDER BY titulo")->fetchAll();
             $marcas        = $db->query("SELECT id,nome FROM marcas WHERE ativo=1 ORDER BY ordem,nome")->fetchAll();
-            $subcategorias = $db->query("SELECT id,titulo,categoria_id FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
+            $subcategorias = $db->query("SELECT id,titulo,categoria_id,limite_por_encomenda FROM subcategorias WHERE ativo=1 ORDER BY titulo")->fetchAll();
             $variantes     = [];
             $especificacoes = [];
             if ($id) {
@@ -1109,6 +1109,8 @@ class PainelController {
         $categoria_id = (int)($_POST['categoria_id'] ?? 0);
         $ativo        = isset($_POST['ativo']) ? 1 : 0;
         $ordem        = (int)($_POST['ordem'] ?? 0);
+        // máximo de unidades de cada produto desta subcategoria numa encomenda; vazio = sem limite (NULL)
+        $limite       = ($_POST['limite_por_encomenda'] ?? '') !== '' ? max(1, (int)$_POST['limite_por_encomenda']) : null;
 
         if (!$titulo || !$categoria_id) {
             setFlash('error', 'Título e categoria são obrigatórios.');
@@ -1126,11 +1128,11 @@ class PainelController {
         }
 
         if ($id) {
-            $db->prepare("UPDATE subcategorias SET titulo=?,slug=?,categoria_id=?,ativo=?,ordem=? WHERE id=?")
-               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem, $id]);
+            $db->prepare("UPDATE subcategorias SET titulo=?,slug=?,categoria_id=?,ativo=?,ordem=?,limite_por_encomenda=? WHERE id=?")
+               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem, $limite, $id]);
         } else {
-            $db->prepare("INSERT INTO subcategorias (titulo,slug,categoria_id,ativo,ordem) VALUES (?,?,?,?,?)")
-               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem]);
+            $db->prepare("INSERT INTO subcategorias (titulo,slug,categoria_id,ativo,ordem,limite_por_encomenda) VALUES (?,?,?,?,?,?)")
+               ->execute([$titulo, $slug, $categoria_id, $ativo, $ordem, $limite]);
         }
 
         setFlash('success', 'Subcategoria guardada.');
@@ -1578,7 +1580,7 @@ class PainelController {
 
         $pedidos = $db->prepare(
             // antes da aprovação ainda não há total: mostra-se a estimativa de quem pediu
-            "SELECT rp.*, p.titulo, p.stock AS stock_atual, f.nome AS fornecedor,
+            "SELECT rp.*, p.titulo, p.stock AS stock_atual, p.stock_reservado AS reservado_atual, f.nome AS fornecedor,
                     IF(rp.status IN ('aprovado','recebido'), rp.total, rp.qt_pedida * rp.preco_unitario) AS valor
              FROM v_restock_pedidos rp
              JOIN produtos p ON p.id = rp.produto_id
@@ -1600,7 +1602,7 @@ class PainelController {
         $categorias = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
         $subcategorias = $db->query("SELECT id, categoria_id, titulo FROM subcategorias ORDER BY titulo")->fetchAll();
         $produtos = $db->query("
-            SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id
+            SELECT p.id, p.titulo, p.stock, p.stock_reservado, p.stock_minimo, p.categoria_id, p.subcategoria_id
             FROM v_produtos p WHERE p.ativo=1 ORDER BY p.titulo
         ")->fetchAll();
         $fornecedores = $this->nomesFornecedores();
@@ -1642,7 +1644,7 @@ class PainelController {
             $categorias    = $db->query("SELECT id, titulo FROM categorias ORDER BY titulo")->fetchAll();
             $subcategorias = $db->query("SELECT id, categoria_id, titulo FROM subcategorias ORDER BY titulo")->fetchAll();
             $produtos      = $db->query(
-                "SELECT p.id, p.titulo, p.stock, p.stock_minimo, p.categoria_id, p.subcategoria_id FROM v_produtos p WHERE p.ativo=1 ORDER BY p.titulo"
+                "SELECT p.id, p.titulo, p.stock, p.stock_reservado, p.stock_minimo, p.categoria_id, p.subcategoria_id FROM v_produtos p WHERE p.ativo=1 ORDER BY p.titulo"
             )->fetchAll();
             $fornecedores  = $this->nomesFornecedores();
             $this->render('restock/form', compact('categorias', 'subcategorias', 'produtos', 'fornecedores', 'errors'));
@@ -1670,7 +1672,7 @@ class PainelController {
         $this->checkAccess('restock.aprovar');
         $db     = $this->db();
         $pedido = $db->prepare("
-            SELECT r.*, p.titulo, p.stock, " . Produto::sqlPrecoAtivo('p') . " AS preco_venda,
+            SELECT r.*, p.titulo, p.stock, p.stock_reservado, " . Produto::sqlPrecoAtivo('p') . " AS preco_venda,
                    u.nome AS criado_por_nome, f.nome AS fornecedor
             FROM restock_pedidos r
             JOIN produtos p ON p.id = r.produto_id

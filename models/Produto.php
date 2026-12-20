@@ -273,7 +273,8 @@ class Produto
     // ---------- disponibilidade e stock ----------
     // stock                — unidades no armazém que ainda ninguém pagou
     // stock_reservado      — unidades já pagas que o armazém não tinha; as que entram servem-nas primeiro
-    // limite_por_encomenda — máximo de unidades do artigo numa encomenda; NULL = sem limite
+    // limite_por_encomenda — máximo de unidades do artigo numa encomenda; o do produto passa à frente do da
+    //                        subcategoria; NULL nos dois = sem limite
 
     // sem limite definido, o máximo é este — o carrinho também não aceita mais de 99 de uma vez
     const MAX_SEM_LIMITE = 99;
@@ -294,13 +295,15 @@ class Produto
     public static function estadoAtual(int $id): array
     {
         $st = getDB()->prepare(
-            "SELECT p.stock - p.stock_reservado AS livre, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda,
+            "SELECT p.stock - p.stock_reservado AS livre, p.stock_minimo, p.disponibilidade,
+                    COALESCE(p.limite_por_encomenda, s.limite_por_encomenda) AS limite_por_encomenda,
                     COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NOT NULL THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS com_data,
                     COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NULL     THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS sem_data
              FROM produtos p
+             LEFT JOIN subcategorias s ON s.id = p.subcategoria_id
              LEFT JOIN restock_pedidos r ON r.produto_id = p.id AND r.status = 'aprovado'
              WHERE p.id = ?
-             GROUP BY p.id, p.stock, p.stock_reservado, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda"
+             GROUP BY p.id, p.stock, p.stock_reservado, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda, s.limite_por_encomenda"
         );
         $st->execute([$id]);
         $p = $st->fetch();
