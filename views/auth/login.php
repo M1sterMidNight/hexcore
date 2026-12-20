@@ -59,8 +59,12 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       </div>
 
       <p class="text-center text-muted mt-3" style="font-size:.88rem;">
+        <?php if (registosAbertos()): ?>
         Não tens conta?
         <a href="<?= BASE_URL ?>/registo">Registar agora</a>
+        <?php else: ?>
+        Os registos de novas contas estão fechados de momento.
+        <?php endif; ?>
       </p>
 
     </div>

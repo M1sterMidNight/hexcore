@@ -136,6 +136,7 @@ class AuthController {
     // formulário de criação de conta
     public function registoForm(): void {
         if (isLoggedIn()) redirect('/');
+        $this->exigirRegistosAbertos();
         $pageTitle = 'Criar conta';
         require BASE_PATH . '/views/auth/registo.php';
     }
@@ -143,6 +144,7 @@ class AuthController {
     // processa o POST do registo
     public function registo(): void {
         if (isLoggedIn()) redirect('/');
+        $this->exigirRegistosAbertos();
 
         $csrf    = $_POST['csrf_token'] ?? '';
         $nome    = trim($_POST['nome']    ?? '');
@@ -201,6 +203,13 @@ class AuthController {
 
         setFlash('success', 'Bem-vindo(a), ' . $nome . '! Conta criada com sucesso. Verifica o teu email para confirmar a conta.');
         redirect('/conta');
+    }
+
+    // "Registos abertos" desligado nas Configurações do painel: não se criam contas novas
+    private function exigirRegistosAbertos(): void {
+        if (registosAbertos()) return;
+        setFlash('error', 'Os registos de novas contas estão fechados de momento.');
+        redirect('/login');
     }
 
     // formulário de recuperação de password (pede o email)

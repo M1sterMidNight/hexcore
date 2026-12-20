@@ -55,6 +55,21 @@ if ($uri === '/index.php') {
     exit;
 }
 
+// modo manutenção (Configurações do painel): o público só vê a página "Em manutenção"
+// quem tem acesso ao painel continua a usar o site todo; o login fica aberto para a equipa poder entrar
+// e o /checkout/ipn também, porque é o PayPal a avisar de um pagamento
+if (modoManutencao() && !temPermissao('painel.aceder')) {
+    $livre = in_array($uri, ['/login', '/logout', '/checkout/ipn'], true)
+          || str_starts_with($uri, '/recuperar-password')
+          || str_starts_with($uri, '/painel'); // o painel tem a sua própria verificação de acesso
+    if (!$livre) {
+        http_response_code(503);
+        header('Retry-After: 3600');
+        require __DIR__ . '/views/errors/manutencao.php';
+        exit;
+    }
+}
+
 // tabela de rotas — formato: 'MÉTODO /caminho' => ['NomeController', 'nomeMetodo']
 // {id}, {slug}, {token} são parâmetros dinâmicos — vão parar ao método como argumentos
 $routes = [
