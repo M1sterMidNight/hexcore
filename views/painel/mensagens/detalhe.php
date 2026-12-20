@@ -40,7 +40,7 @@ require BASE_PATH . '/views/painel/layout/header.php'; ?>
     <?php if ($mensagem['user_id']): ?>
     <div class="col-12">
       <p class="hx-label mb-1">Utilizador</p>
-      <a href="<?= BASE_URL ?>/painel/utilizadores/<?= $mensagem['user_id'] ?>" style="font-size:.88rem;">
+      <a href="<?= BASE_URL ?>/painel/utilizador/<?= $mensagem['user_id'] ?>" style="font-size:.88rem;">
         <i class="bi bi-person-fill"></i> <?= htmlspecialchars($mensagem['user_nome'] ?? '') ?> — ver perfil
       </a>
     </div>

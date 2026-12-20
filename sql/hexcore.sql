@@ -298,6 +298,9 @@ CREATE TABLE `subcategorias` (
   `slug`         varchar(100) NOT NULL,
   `descricao`    text         DEFAULT NULL,
   `ordem`        int(11)      NOT NULL DEFAULT 0,
+  -- máximo de unidades de cada produto desta subcategoria numa encomenda; NULL = sem limite
+  -- o limite do próprio produto (produtos.limite_por_encomenda), se existir, passa à frente deste
+  `limite_por_encomenda` int(11) DEFAULT NULL,
   `ativo`        tinyint(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `slug` (`slug`),
@@ -1116,7 +1119,8 @@ INSERT INTO `configuracoes` (`chave`, `valor`) VALUES
 ('buffer_api_key',   ''),
 -- sistema
 ('modo_manutencao',  '0'),
-('registos_abertos', '1');
+('registos_abertos', '1'),
+('pagamentos_ativos', '1'); -- 0 = checkout mostra um aviso em vez do PayPal (ex.: alojamento sem acesso ao PayPal)
 
 -- audit_log — gravado pela função auditLog() em config/auth.php
 -- dados_anteriores e dados_novos em JSON para diff completo de cada acção sensível

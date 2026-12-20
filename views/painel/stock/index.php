@@ -27,7 +27,7 @@ $pageTitle = 'Stock'; ?>
 <div class="pnl-card overflow-hidden">
   <div class="table-responsive">
     <table class="hx-table">
-      <thead><tr><th>Produto</th><th>SKU</th><th>Categoria</th><th>Stock</th><th>Mínimo</th><th>Preço</th><th></th></tr></thead>
+      <thead><tr><th>Produto</th><th>SKU</th><th>Categoria</th><th>Stock</th><th title="Unidades já pagas à espera de restock">Reservado</th><th>Mínimo</th><th>Preço</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($produtos as $p): ?>
         <?php $baixo = $p['stock'] <= $p['stock_minimo']; ?>
@@ -48,10 +48,11 @@ $pageTitle = 'Stock'; ?>
             <span class="pnl-stock-val <?= $baixo ? 'danger' : '' ?>" data-produto-id="<?= $p['id'] ?>" id="stock-<?= $p['id'] ?>">
               <?= $p['stock'] ?>
             </span>
-            <!-- unidades já pagas que o armazém não tinha — as próximas que entrarem vão para estas encomendas -->
-            <small class="text-muted d-block" id="reservado-<?= $p['id'] ?>" style="font-size:.72rem;"><?= $p['stock_reservado'] > 0 ? $p['stock_reservado'] . ' reservada(s)' : '' ?></small>
           </td>
-          <td class="text-muted"><?= $p['stock_minimo'] ?></td>
+          <!-- unidades já pagas que o armazém não tinha — as próximas que entrarem vão para estas encomendas -->
+          <td><span id="reservado-<?= $p['id'] ?>" title="Já pagas, à espera de restock"
+                    style="<?= $p['stock_reservado'] > 0 ? 'color:var(--warning);font-weight:700;' : 'color:var(--text-muted);' ?>"><?= (int)$p['stock_reservado'] ?></span></td>
+          <td class="text-muted" id="minimo-<?= $p['id'] ?>"><?= $p['stock_minimo'] ?></td>
           <td style="font-family:'Rajdhani',sans-serif;font-weight:700;"><?= number_format((float)$p['preco'],2,',','.') ?>€</td>
           <td>
             <button class="btn-hex btn-hex-ghost pnl-stock-btn"
@@ -136,13 +137,17 @@ document.getElementById('stockForm').addEventListener('submit', async e=>{
     const btn      = document.querySelector('.pnl-stock-btn[data-id=\"'+pid+'\"]');
     if(stockEl) stockEl.textContent = j.stock;
     const resEl = document.getElementById('reservado-'+pid);
-    if(resEl) resEl.textContent = j.reservado > 0 ? j.reservado+' reservada(s)' : '';
+    if(resEl){
+      resEl.textContent = j.reservado;
+      resEl.style.color      = j.reservado > 0 ? 'var(--warning)' : 'var(--text-muted)';
+      resEl.style.fontWeight = j.reservado > 0 ? '700' : '';
+    }
     if(btn)     btn.dataset.minimo  = j.minimo;
     // actualiza a coluna Mínimo na linha da tabela
     if(btn){
       const row = btn.closest('tr');
       if(row){
-        const minimoCell = row.querySelectorAll('td')[4];
+        const minimoCell = document.getElementById('minimo-'+pid);
         if(minimoCell) minimoCell.textContent = j.minimo;
         // re-avalia cor de alerta
         const baixo = j.stock <= j.minimo;

@@ -26,7 +26,7 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <?php if (isLoggedIn()): ?>
       <div class="hx-alert hx-alert-info mb-3" style="font-size:.85rem;">
         <i class="bi bi-ticket-perforated-fill"></i>
-        <span>Tens conta? Usa o <a href="<?= BASE_URL ?>/conta/tickets/novo" style="font-weight:600;color:inherit;text-decoration:underline;">sistema de tickets</a> para acompanhar a conversa no teu painel pessoal.</span>
+        <span>Tens conta? Usa o <a href="<?= BASE_URL ?>/conta/tickets?novo=1" style="font-weight:600;color:inherit;text-decoration:underline;">sistema de tickets</a> para acompanhar a conversa no teu painel pessoal.</span>
       </div>
       <?php endif; ?>
 

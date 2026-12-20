@@ -42,7 +42,8 @@ $uri = str_replace('/hexcore', '', $uri);
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- CSS principal do HEXCORE -->
-  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+  <!-- ?v= muda quando o ficheiro muda: o browser e a Cloudflare (guarda o CSS 4 h) vão buscar o novo logo -->
+  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(BASE_PATH.'/assets/css/style.css') ?>">
   <script>window.BASE_URL = '<?= BASE_URL ?>';</script>
   <?php if (isset($extraCss)): ?>
     <?php foreach ((array)$extraCss as $css): ?>
@@ -547,6 +548,14 @@ $uri = str_replace('/hexcore', '', $uri);
 
 <!-- O conteúdo de cada página começa aqui — o footer.php fecha o </main> -->
 <main>
+<?php if (modoManutencao() && temPermissao('painel.aceder')): // o público nem chega aqui: vê a página de manutenção ?>
+<div class="container-xxl px-3 px-lg-4 pt-3">
+  <div class="hx-alert hx-alert-warning d-flex align-items-center gap-2">
+    <i class="bi bi-cone-striped"></i>
+    Modo manutenção ligado: só a equipa vê o site, o público vê a página de manutenção. Desliga-o no painel, em Configurações.
+  </div>
+</div>
+<?php endif; ?>
 <?php foreach (getFlash() as $_flash): ?>
 <div class="container-xxl px-3 px-lg-4 pt-3">
   <div class="hx-alert hx-alert-<?= $_flash['type'] === 'success' ? 'success' : 'danger' ?> d-flex align-items-center gap-2">

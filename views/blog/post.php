@@ -54,17 +54,33 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
       <?php elseif (!empty($post['video_url'])): ?>
       <div style="margin-bottom:2rem;">
         <?php
-          $vurl = htmlspecialchars($post['video_url']);
-          if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $post['video_url'], $m)):
+          $vurl  = htmlspecialchars($post['video_url']);
+          $embed = null; // endereço do leitor do YouTube/Vimeo, montado só a partir do id do vídeo
+          if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $post['video_url'], $m)) {
+              $embed = 'https://www.youtube.com/embed/' . $m[1];
+              $ver   = 'https://www.youtube.com/watch?v=' . $m[1];
+              $fonte = 'YouTube';
+          } elseif (preg_match('/vimeo\.com\/(\d+)/', $post['video_url'], $m)) {
+              $embed = 'https://player.vimeo.com/video/' . $m[1];
+              $ver   = 'https://vimeo.com/' . $m[1];
+              $fonte = 'Vimeo';
+          }
         ?>
+        <?php if ($embed && ($_COOKIE['hx_cookies'] ?? '') === 'todos'): ?>
         <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
-          <iframe src="https://www.youtube.com/embed/<?= $m[1] ?>" frameborder="0" allowfullscreen
+          <iframe src="<?= $embed ?>" title="Vídeo do <?= $fonte ?>" frameborder="0" allowfullscreen
                   style="position:absolute;top:0;left:0;width:100%;height:100%;"></iframe>
         </div>
-        <?php elseif (preg_match('/vimeo\.com\/(\d+)/', $post['video_url'], $m)): ?>
-        <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
-          <iframe src="https://player.vimeo.com/video/<?= $m[1] ?>" frameborder="0" allowfullscreen
-                  style="position:absolute;top:0;left:0;width:100%;height:100%;"></iframe>
+        <?php elseif ($embed): ?>
+        <!-- sem autorização para cookies de terceiros o vídeo não é carregado; o main.js mete-o se a pessoa aceitar -->
+        <div data-embed-src="<?= $embed ?>" data-embed-titulo="Vídeo do <?= $fonte ?>"
+             style="position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;">
+          <div class="hx-embed-aviso">
+            <i class="bi bi-play-circle"></i>
+            <p>Este vídeo é do <?= $fonte ?>, que usa cookies de terceiros.</p>
+            <button type="button" class="btn-hex btn-hex-primary" data-cookies-aceitar-video>Aceitar cookies e ver o vídeo</button>
+            <a href="<?= $ver ?>" target="_blank" rel="noopener">Ver no <?= $fonte ?></a>
+          </div>
         </div>
         <?php else: ?>
         <video src="<?= $vurl ?>" controls style="width:100%;border-radius:12px;display:block;"></video>

@@ -29,7 +29,11 @@ $pageTitle = 'Encomenda #'.$encomenda['id']; ?>
                   <?php if ($it['imagem_principal']): ?>
                   <img src="<?= BASE_URL ?>/uploads/<?= htmlspecialchars($it['imagem_principal']) ?>" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:4px;background:var(--surface2);">
                   <?php endif; ?>
-                  <a href="<?= BASE_URL ?>/produto/<?= $it['produto_id'] ?>"><?= htmlspecialchars($it['titulo']) ?></a>
+                  <?php if (!empty($it['slug'])): // produto apagado entretanto: fica só o nome ?>
+                  <a href="<?= BASE_URL ?>/produto/<?= htmlspecialchars($it['slug']) ?>"><?= htmlspecialchars($it['titulo']) ?></a>
+                  <?php else: ?>
+                  <?= htmlspecialchars($it['titulo']) ?>
+                  <?php endif; ?>
                 </div>
               </td>
               <td><?= number_format((float)$it['preco_unit'],2,',','.') ?>€</td>

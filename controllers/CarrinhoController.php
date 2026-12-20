@@ -110,7 +110,7 @@ class CarrinhoController {
         header('Content-Type: application/json');
 
         $data    = json_decode(file_get_contents('php://input'), true) ?? [];
-        $csrf    = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf    = csrfDoPedido($data);
         $prodId  = (int)($data['produto_id'] ?? 0);
         $varId   = !empty($data['variante_id']) ? (int)$data['variante_id'] : null;
         $qt      = max(1, min(99, (int)($data['qt'] ?? 1))); // entre 1 e 99
@@ -184,7 +184,7 @@ class CarrinhoController {
         header('Content-Type: application/json');
 
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
-        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido($data);
         $itemId = (int)($data['item_id'] ?? 0);
         $qtPed  = max(1, (int)($data['qt'] ?? 1));
 
@@ -239,7 +239,7 @@ class CarrinhoController {
         header('Content-Type: application/json');
 
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
-        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido($data);
         $itemId = (int)($data['item_id'] ?? 0);
 
         if (!verifyCsrfToken($csrf)) {

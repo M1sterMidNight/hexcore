@@ -328,7 +328,7 @@ $slogans = [
           </div>
 
           <!-- Registos Abertos -->
-          <div style="padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);">
+          <div style="padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);margin-bottom:.75rem;">
             <div class="d-flex align-items-center justify-content-between mb-1">
               <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-person-plus" style="color:var(--success);font-size:1rem;"></i>
@@ -344,6 +344,26 @@ $slogans = [
             </div>
             <p style="font-size:.74rem;color:var(--text-muted);margin:0 0 0 1.6rem;">
               Se desligado, a página de registo fica desativada.
+            </p>
+          </div>
+
+          <!-- Pagamentos online -->
+          <div style="padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-credit-card" style="color:var(--accent);font-size:1rem;"></i>
+                <span style="font-size:.9rem;font-weight:600;">Pagamentos online</span>
+                <span title="No alojamento grátis o servidor não consegue contactar o PayPal: aí convém desligar, para os clientes verem um aviso em vez de um erro." style="cursor:help;color:var(--text-muted);font-size:.78rem;"><i class="bi bi-info-circle-fill" style="font-size:.8rem;opacity:.55;"></i></span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input type="hidden" name="pagamentos_ativos" value="0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       name="pagamentos_ativos" value="1"
+                       <?= ($configs['pagamentos_ativos'] ?? '1') == '1' ? 'checked' : '' ?>>
+              </div>
+            </div>
+            <p style="font-size:.74rem;color:var(--text-muted);margin:0 0 0 1.6rem;">
+              Se desligado, o checkout mostra um aviso de loja de demonstração em vez do botão do PayPal.
             </p>
           </div>
         </div>
@@ -369,7 +389,7 @@ $slogans = [
     <div class="flex-grow-1">
       <h6 style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;margin:0 0 .3rem;">Limpeza automática</h6>
       <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 1rem;">
-        Remove pedidos de reparação abandonados (<strong>pendente_verificacao &gt; 7 dias</strong>) e contas não verificadas vazias.
+        Cancela encomendas por pagar há mais de <strong>3 horas</strong>, remove pedidos de reparação abandonados (<strong>pendente_verificacao &gt; 7 dias</strong>) e contas não verificadas vazias.
         Corre automaticamente 2× por dia — usa este botão para forçar agora.
       </p>
       <form method="POST" action="<?= BASE_URL ?>/painel/cleanup" onsubmit="return confirm('Confirmas a limpeza?');">

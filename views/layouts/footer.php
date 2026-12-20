@@ -61,7 +61,9 @@
           <li><a href="<?= BASE_URL ?>/conta/tickets">Suporte</a></li>
           <?php else: ?>
           <li><a href="<?= BASE_URL ?>/login">Entrar</a></li>
+          <?php if (registosAbertos()): ?>
           <li><a href="<?= BASE_URL ?>/registo">Registar</a></li>
+          <?php endif; ?>
           <li><a href="<?= BASE_URL ?>/conta/encomendas">Encomendas</a></li>
           <li><a href="<?= BASE_URL ?>/conta/tickets">Suporte</a></li>
           <?php endif; ?>
@@ -87,11 +89,27 @@
       <span class="d-flex gap-3">
         <a href="<?= BASE_URL ?>/termos" style="font-size:.8rem;color:var(--text-dim);">Termos e Condições</a>
         <a href="<?= BASE_URL ?>/privacidade" style="font-size:.8rem;color:var(--text-dim);">Privacidade</a>
+        <!-- reabre o aviso de cookies para mudar a escolha; sem JS leva à explicação na página de privacidade -->
+        <a href="<?= BASE_URL ?>/privacidade#cookies" data-cookies-abrir style="font-size:.8rem;color:var(--text-dim);">Cookies</a>
       </span>
       <span>Feito com <i class="bi bi-heart-fill" style="color:var(--danger)"></i> em Aveiro</span>
     </div>
   </div>
 </footer>
+
+<!-- aviso de cookies — aparece até a pessoa escolher; a escolha fica no cookie hx_cookies durante 180 dias (ver main.js)
+     "Só essenciais" e "Aceitar todos" têm o mesmo peso de propósito: recusar tem de ser tão fácil como aceitar -->
+<?php $hxCookies = $_COOKIE['hx_cookies'] ?? ''; ?>
+<div id="hx-cookies" class="hx-cookies" role="region" aria-label="Aviso de cookies" <?= in_array($hxCookies, ['todos', 'essenciais'], true) ? 'hidden' : '' ?>>
+  <div class="hx-cookies-texto">
+    <strong><i class="bi bi-cookie"></i> Cookies</strong>
+    <p>Usamos cookies essenciais para o site funcionar (sessão, carrinho e segurança). Se aceitares todos, usamos também os de terceiros, como os dos vídeos do YouTube e do Vimeo no blog. <a href="<?= BASE_URL ?>/privacidade#cookies">Saber mais</a></p>
+  </div>
+  <div class="hx-cookies-botoes">
+    <button type="button" class="btn-hex btn-hex-outline" data-cookies="essenciais">Só essenciais</button>
+    <button type="button" class="btn-hex btn-hex-outline" data-cookies="todos">Aceitar todos</button>
+  </div>
+</div>
 
 <!-- Bootstrap JS (bundle inclui Popper) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

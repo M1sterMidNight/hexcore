@@ -325,10 +325,13 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
             <i class="bi bi-paypal" style="font-size:1.4rem;color:#003087;"></i>
             <span style="font-size:.85rem;color:var(--text-muted);">Pagamento seguro via PayPal</span>
           </div>
-          <?php if (PAYPAL_CLIENT_ID === ''): ?>
-          <p style="font-size:.83rem;color:var(--danger);margin:0;">O PayPal não está configurado (faltam as chaves em config/secrets.php).</p>
-          <?php endif; ?>
+          <?php if ($semPagamentos !== ''): ?>
+          <div class="hx-alert hx-alert-warning mb-0">
+            <i class="bi bi-info-circle-fill"></i> <?= htmlspecialchars($semPagamentos) ?>
+          </div>
+          <?php else: ?>
           <div id="paypal-button-container"></div>
+          <?php endif; ?>
           <div id="paypal-erro" style="display:none;color:var(--danger);font-size:.83rem;margin-top:.5rem;"></div>
 
           <!-- overlay de pagamento em curso -->
@@ -541,13 +544,25 @@ function mostrarErroPaypal(msg) {
 }
 </script>
 
-<?php if (PAYPAL_CLIENT_ID !== ''): // sem a chave o script do PayPal não carrega e o resto dava erro ?>
+<?php if ($semPagamentos === ''): // sem pagamentos o script do PayPal não carrega e o resto dava erro ?>
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 const overlay    = document.getElementById('paypal-overlay');
 const overlayMsg = document.getElementById('overlay-msg');
 let encIdAtual   = null;
+let erroMostrado = false; // o motivo verdadeiro já está no ecrã: o onError não o tapa com a mensagem genérica
 const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+
+// cancela a encomenda que ficou pendente a meio (ex.: o servidor não conseguiu criar a ordem no PayPal)
+function cancelarEncAtual() {
+  const enc = encIdAtual;
+  encIdAtual = null;
+  if (!enc) return Promise.resolve();
+  return fetch('<?= BASE_URL ?>/checkout/cancelar-enc', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+    body: JSON.stringify({ enc_id: enc })
+  }).catch(() => {});
+}
 
 function mostrarOverlay() { overlay.style.display = 'flex'; }
 function esconderOverlay() { overlay.style.display = 'none'; }
@@ -559,13 +574,14 @@ paypal.Buttons({
     return actions.resolve();
   },
   createOrder: async function() {
+    erroMostrado = false;
     const form = document.getElementById('checkout-form');
     const data = new FormData(form);
     data.append('ajax', '1');
 
     const resp = await fetch('<?= BASE_URL ?>/checkout/processar-ajax', { method: 'POST', body: data });
     const r    = await resp.json().catch(() => ({ success: false, error: 'Erro de rede.' }));
-    if (!r.success) { mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
+    if (!r.success) { erroMostrado = true; mostrarErroPaypal(r.error || 'Erro ao criar encomenda.'); throw new Error(r.error); }
     encIdAtual = r.enc_id;
 
     const resp2 = await fetch('<?= BASE_URL ?>/checkout/paypal/criar-ordem', {
@@ -573,7 +589,12 @@ paypal.Buttons({
       body: JSON.stringify({ enc_id: r.enc_id })
     });
     const ord = await resp2.json().catch(() => ({ error: 'Erro PayPal' }));
-    if (!ord.id) { mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.'); throw new Error(ord.error); }
+    if (!ord.id) {
+      erroMostrado = true;
+      mostrarErroPaypal(ord.error || 'Erro ao contactar PayPal.');
+      await cancelarEncAtual(); // sem ordem no PayPal, esta encomenda nunca vai ser paga
+      throw new Error(ord.error);
+    }
 
     mostrarOverlay();
     return ord.id;
@@ -608,7 +629,8 @@ paypal.Buttons({
   onError: function(err) {
     console.error(err);
     esconderOverlay();
-    mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.');
+    if (!erroMostrado) mostrarErroPaypal('Ocorreu um erro com o PayPal. Tenta novamente.');
+    erroMostrado = false;
   },
   fundingSource: paypal.FUNDING.PAYPAL,
   style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 48 }

@@ -7,10 +7,13 @@
   </div>
 
   <div class="hx-card p-4 mb-4">
-    <?php if (PAYPAL_CLIENT_ID === ''): ?>
-    <p style="font-size:.83rem;color:var(--danger);text-align:center;margin:0;">O PayPal não está configurado (faltam as chaves em config/secrets.php).</p>
-    <?php endif; ?>
+    <?php if ($semPagamentos !== ''): ?>
+    <div class="hx-alert hx-alert-warning mb-0">
+      <i class="bi bi-info-circle-fill"></i> <?= htmlspecialchars($semPagamentos) ?>
+    </div>
+    <?php else: ?>
     <div id="paypal-button-container"></div>
+    <?php endif; ?>
     <p style="font-size:.75rem;color:var(--text-dim);text-align:center;margin:.8rem 0 0;">
       <i class="bi bi-shield-lock"></i> Pagamento seguro via PayPal. Não guardamos dados do cartão.
     </p>
@@ -23,7 +26,7 @@
   </div>
 </div>
 
-<?php if (PAYPAL_CLIENT_ID !== ''): // sem a chave o script do PayPal não carrega e o resto dava erro ?>
+<?php if ($semPagamentos === ''): // sem pagamentos o script do PayPal não carrega e o resto dava erro ?>
 <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars(PAYPAL_CLIENT_ID) ?>&currency=<?= PAYPAL_CURRENCY ?>&intent=capture&locale=pt_PT"></script>
 <script>
 paypal.Buttons({

@@ -28,7 +28,7 @@ $pageTitle = 'Produtos'; ?>
 <div class="pnl-card overflow-hidden">
   <div class="table-responsive">
     <table class="hx-table">
-      <thead><tr><th>Produto</th><th>SKU</th><th>Categoria</th><th>Preço</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Produto</th><th>SKU</th><th>Categoria</th><th>Preço</th><th>Stock</th><th title="Unidades já pagas à espera de restock">Reservado</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($produtos as $pr): ?>
         <tr>
@@ -45,6 +45,8 @@ $pageTitle = 'Produtos'; ?>
           <td style="font-family:'Rajdhani',sans-serif;font-weight:600;"><?= number_format((float)$pr['preco'],2,',','.') ?>€</td>
           <!-- pnl-stock-val danger aparece quando stock <= stock_minimo — fica vermelho como aviso -->
           <td><span class="<?= $pr['stock']<=$pr['stock_minimo'] ? 'pnl-stock-val danger' : '' ?>"><?= $pr['stock'] ?></span></td>
+          <!-- unidades já pagas que o armazém não tinha — as próximas que entrarem vão para estas encomendas -->
+          <td><?php if ($pr['stock_reservado'] > 0): ?><span style="color:var(--warning);font-weight:700;" title="Já pagas, à espera de restock"><?= (int)$pr['stock_reservado'] ?></span><?php else: ?><span class="text-muted">0</span><?php endif; ?></td>
           <td><span class="hx-badge <?=$pr['ativo']?'hx-badge-success':'hx-badge-muted'?>"><?=$pr['ativo']?'Ativo':'Inativo'?></span></td>
           <td>
             <div class="d-flex gap-1">

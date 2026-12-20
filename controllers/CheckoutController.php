@@ -36,6 +36,7 @@ class CheckoutController {
         $moradasGuardadas = $moradasStmt->fetchAll();
 
         $codigoDesconto = $_SESSION['checkout_codigo'] ?? '';
+        $semPagamentos  = motivoSemPagamentos(); // com pagamentos desligados mostra um aviso em vez do PayPal
         $pageTitle = 'Checkout';
         require BASE_PATH . '/views/checkout/index.php';
     }
@@ -47,6 +48,7 @@ class CheckoutController {
         $csrf = $_POST['csrf_token'] ?? '';
         if (!verifyCsrfToken($csrf)) redirect('/checkout');
         if (!currentUser()['email_verificado']) redirect('/checkout'); // a página do checkout explica porquê
+        if (motivoSemPagamentos() !== '') redirect('/checkout');       // idem
 
         $db    = getDB();
         $items = $this->getCartItems($db);
@@ -212,6 +214,7 @@ class CheckoutController {
         if (!currentUser()['email_verificado']) {
             echo json_encode(['success' => false, 'error' => 'Tens de confirmar o teu email antes de fazer uma encomenda.']); exit;
         }
+        if ($msg = motivoSemPagamentos()) { echo json_encode(['success' => false, 'error' => $msg]); exit; }
 
         $db    = getDB();
         $items = $this->getCartItems($db);
@@ -299,6 +302,7 @@ class CheckoutController {
         $row = $enc->fetch();
         if (!$row || $row['status'] !== 'pendente') redirect('/');
         $total = (float)$row['total']; // o valor mostrado é o da BD, o mesmo que vai ser cobrado
+        $semPagamentos = motivoSemPagamentos();
         $pageTitle = 'Pagamento';
         require BASE_PATH . '/views/checkout/pagamento.php';
     }
@@ -309,6 +313,7 @@ class CheckoutController {
         header('Content-Type: application/json');
         $data  = json_decode(file_get_contents('php://input'), true) ?? [];
         verifyCsrfToken(csrfDoPedido($data));
+        if ($msg = motivoSemPagamentos()) { echo json_encode(['error' => $msg]); exit; }
         $encId = (int)($data['enc_id'] ?? $_SESSION['pending_encomenda_id'] ?? 0);
 
         // o valor a cobrar vem sempre da encomenda na BD, nunca do browser nem da sessão
@@ -330,6 +335,7 @@ class CheckoutController {
         header('Content-Type: application/json');
         $data    = json_decode(file_get_contents('php://input'), true) ?? [];
         verifyCsrfToken(csrfDoPedido($data));
+        if ($msg = motivoSemPagamentos()) { echo json_encode(['error' => $msg]); exit; }
         $orderId = trim((string)($data['order_id'] ?? ''));
         $encId   = (int)($_SESSION['pending_encomenda_id'] ?? $data['enc_id'] ?? 0);
         // o ID da ordem vai no endereço do pedido ao PayPal: só letras e números
@@ -633,7 +639,7 @@ class CheckoutController {
 
         $data   = json_decode(file_get_contents('php://input'), true) ?? [];
         $codigo = strtoupper(trim($data['codigo'] ?? ''));
-        $csrf   = $data['csrf_token'] ?? (getallheaders()['X-CSRF-Token'] ?? '');
+        $csrf   = csrfDoPedido($data);
 
         if (!verifyCsrfToken($csrf) || empty($codigo)) {
             echo json_encode(['success' => false, 'message' => 'Código inválido.']); return;

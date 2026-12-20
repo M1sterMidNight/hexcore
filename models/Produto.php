@@ -51,6 +51,23 @@ class Produto
         return self::precoFinal($produto) < (float)$produto['preco'];
     }
 
+    // as mesmas regras de precoFinal(), em SQL, para filtrar e ordenar na BD
+    // $t é o alias da tabela ou vista de produtos na query
+
+    // 1 se a promoção está dentro das datas hoje, 0 se não
+    public static function sqlPromoAtiva(string $t = 'p'): string
+    {
+        return "($t.preco_promo IS NOT NULL
+                 AND ($t.promo_inicio IS NULL OR $t.promo_inicio <= CURDATE())
+                 AND ($t.promo_fim    IS NULL OR $t.promo_fim    >= CURDATE()))";
+    }
+
+    // o preço a pagar hoje: o da promoção só dentro das datas
+    public static function sqlPrecoAtivo(string $t = 'p'): string
+    {
+        return 'CASE WHEN ' . self::sqlPromoAtiva($t) . " THEN $t.preco_promo ELSE $t.preco END";
+    }
+
     // devolve os produtos relacionados (mesma categoria, sem o próprio)
     public static function relacionados(int $produtoId, int $categoriaId, int $limit = 4): array
     {
@@ -256,7 +273,8 @@ class Produto
     // ---------- disponibilidade e stock ----------
     // stock                — unidades no armazém que ainda ninguém pagou
     // stock_reservado      — unidades já pagas que o armazém não tinha; as que entram servem-nas primeiro
-    // limite_por_encomenda — máximo de unidades do artigo numa encomenda; NULL = sem limite
+    // limite_por_encomenda — máximo de unidades do artigo numa encomenda; o do produto passa à frente do da
+    //                        subcategoria; NULL nos dois = sem limite
 
     // sem limite definido, o máximo é este — o carrinho também não aceita mais de 99 de uma vez
     const MAX_SEM_LIMITE = 99;
@@ -277,13 +295,15 @@ class Produto
     public static function estadoAtual(int $id): array
     {
         $st = getDB()->prepare(
-            "SELECT p.stock - p.stock_reservado AS livre, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda,
+            "SELECT p.stock - p.stock_reservado AS livre, p.stock_minimo, p.disponibilidade,
+                    COALESCE(p.limite_por_encomenda, s.limite_por_encomenda) AS limite_por_encomenda,
                     COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NOT NULL THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS com_data,
                     COALESCE(SUM(CASE WHEN r.data_entrega_estimada IS NULL     THEN COALESCE(r.qt_aprovada, r.qt_pedida) END), 0) AS sem_data
              FROM produtos p
+             LEFT JOIN subcategorias s ON s.id = p.subcategoria_id
              LEFT JOIN restock_pedidos r ON r.produto_id = p.id AND r.status = 'aprovado'
              WHERE p.id = ?
-             GROUP BY p.id, p.stock, p.stock_reservado, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda"
+             GROUP BY p.id, p.stock, p.stock_reservado, p.stock_minimo, p.disponibilidade, p.limite_por_encomenda, s.limite_por_encomenda"
         );
         $st->execute([$id]);
         $p = $st->fetch();
@@ -314,6 +334,35 @@ class Produto
         else                           $estado = 'em_transito';
 
         return ['estado' => $estado, 'max' => max(0, min($teto, $total)), 'limite' => $limite];
+    }
+
+    // a vista v_produtos com três colunas a mais, para as listagens poderem filtrar e ordenar por elas:
+    //   preco_final  — sqlPrecoAtivo()
+    //   promo_ativa  — sqlPromoAtiva()
+    //   estado_stock — a mesma regra de estadoStock(), em SQL; se mudares uma, muda a outra
+    // usar em FROM com um alias: "FROM " . Produto::sqlCatalogo() . " p"
+    public static function sqlCatalogo(): string
+    {
+        $livre   = '(v.stock - v.stock_reservado)';
+        $comData = 'COALESCE(rs.com_data, 0)';
+        $semData = 'COALESCE(rs.sem_data, 0)';
+        return "(SELECT v.*,
+                        " . self::sqlPrecoAtivo('v') . " AS preco_final,
+                        " . self::sqlPromoAtiva('v') . " AS promo_ativa,
+                        CASE
+                          WHEN v.disponibilidade = 'por_encomenda' AND $livre <= 0 THEN 'por_encomenda'
+                          WHEN $livre + $comData + $semData <= 0 THEN 'esgotado'
+                          WHEN $livre > v.stock_minimo           THEN 'disponivel'
+                          WHEN $livre > 0                        THEN 'poucas_unidades'
+                          WHEN $livre + $comData > 0             THEN '3_5_dias'
+                          ELSE 'em_transito'
+                        END AS estado_stock
+                 FROM v_produtos v
+                 LEFT JOIN (SELECT produto_id,
+                                   SUM(CASE WHEN data_entrega_estimada IS NOT NULL THEN COALESCE(qt_aprovada, qt_pedida) ELSE 0 END) AS com_data,
+                                   SUM(CASE WHEN data_entrega_estimada IS NULL     THEN COALESCE(qt_aprovada, qt_pedida) ELSE 0 END) AS sem_data
+                            FROM restock_pedidos WHERE status = 'aprovado'
+                            GROUP BY produto_id) rs ON rs.produto_id = v.id)";
     }
 
     // entrada de unidades no armazém: restock recebido, stock adicionado no painel, reembolso com reposição
