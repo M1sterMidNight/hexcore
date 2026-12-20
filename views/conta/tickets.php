@@ -104,8 +104,8 @@ require BASE_PATH . '/views/layouts/header.php'; ?>
 document.getElementById('ticket-tipo').addEventListener('change', function () {
   document.getElementById('ticket-aviso-devolucao').style.display = this.value === 'devolucao' ? '' : 'none';
 });
-<?php if ($encomendaEscolhida): ?>
-// vindo do botão "Suporte" de uma encomenda: abre logo o novo ticket
+<?php if ($encomendaEscolhida || isset($_GET['novo'])): ?>
+// vindo do botão "Suporte" de uma encomenda ou do link da página de contactos: abre logo o novo ticket
 document.addEventListener('DOMContentLoaded', function () { openModal('modal-ticket'); });
 <?php endif; ?>
 </script>

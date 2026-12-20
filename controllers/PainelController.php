@@ -193,7 +193,7 @@ class PainelController {
         $encomenda = $enc->fetch();
         if (!$encomenda) { http_response_code(404); require BASE_PATH . '/views/errors/404.php'; exit; }
 
-        $itens = $db->prepare("SELECT ei.id, ei.produto_id, ei.quantidade, ei.preco_unit, COALESCE(ei.titulo_snapshot, p.titulo) AS titulo, COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal FROM encomendas_itens ei LEFT JOIN v_produtos p ON ei.produto_id=p.id WHERE ei.encomenda_id=?");
+        $itens = $db->prepare("SELECT ei.id, ei.produto_id, p.slug, ei.quantidade, ei.preco_unit, COALESCE(ei.titulo_snapshot, p.titulo) AS titulo, COALESCE(ei.imagem_snapshot, p.imagem_principal) AS imagem_principal FROM encomendas_itens ei LEFT JOIN v_produtos p ON ei.produto_id=p.id WHERE ei.encomenda_id=?");
         $itens->execute([$id]);
         $itens = $itens->fetchAll();
 
@@ -568,6 +568,7 @@ class PainelController {
         $produto     = Produto::completar($produto);
         $varGrupos   = Produto::variantesAgrupadas($id);
         $especGrupos = Produto::especificacoesAgrupadas($id);
+        $estadoStock = Produto::estadoAtual($id); // a página do produto mostra a etiqueta de stock
 
         $avaliacoes  = [];
         $ratingAvg   = 0;
