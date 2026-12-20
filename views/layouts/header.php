@@ -42,7 +42,8 @@ $uri = str_replace('/hexcore', '', $uri);
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- CSS principal do HEXCORE -->
-  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+  <!-- ?v= muda quando o ficheiro muda: o browser e a Cloudflare (guarda o CSS 4 h) vão buscar o novo logo -->
+  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(BASE_PATH.'/assets/css/style.css') ?>">
   <script>window.BASE_URL = '<?= BASE_URL ?>';</script>
   <?php if (isset($extraCss)): ?>
     <?php foreach ((array)$extraCss as $css): ?>
